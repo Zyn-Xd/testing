@@ -81,6 +81,9 @@ export async function bookingFields(orgId: string, id: unknown) {
   return { job, fields: { ...noDetails, ...details, title: job.title, client_id: job.client_id, starts_on: job.starts_on, ends_on: job.ends_on, client: client?.name ?? null } };
 }
 
+/** Only what the edit form changes. Placing options or renaming the client elsewhere shouldn’t stop someone saving. */
+export const editable = ({ client: _client, option_until: _until, ...fields }: Awaited<ReturnType<typeof bookingFields>>["fields"]): BookingFields => fields;
+
 const rows = async <T,>(sql: string, ...binds: unknown[]) => (await env.DB.prepare(sql).bind(...binds).all<T>()).results;
 const scheduleOf = (orgId: string, id: string) => rows<ScheduleItem>("SELECT day, time, what, place FROM booking_schedule WHERE job_id = ? AND org_id = ? ORDER BY day, time, rowid", id, orgId);
 

@@ -8,6 +8,7 @@ Adds, plans and tracks jobs from first enquiry to done. Uses the shared `jobs` a
 - **Saving.** Changes to an existing booking go through `saveChange` in `save.ts`: one batch with the change, a line in the booking's history and one in the workspace's.
   The history line's `action` is set to NULL when a rule is broken. The column is NOT NULL, so the database undoes the whole batch.
   That is what stops two people confirming the same model for the same day at once. It also covers changing dates or adding a model on a confirmed booking.
+- **Two people editing.** The edit form carries a mark of how the booking looked when it opened (`lib/platform/seen.ts`). Saving over a newer change is refused.
 - **Options.** While a booking is on option it holds one row for each model and day. First, second and so on is counted from the live rows ahead, so nobody has to
   move anyone up. Leaving the option status, changing dates or taking a model off removes the rows that no longer fit. Bookings behind get a line in their history.
   An option holds to the end of its last day in the workspace's timezone. Renewing one that has ended puts it at the back.
@@ -50,5 +51,4 @@ A job made by another module may have no `booking_details` row; everything copes
 - A clash is refused, with no way to override it. Two half-day jobs on one day for one model can't both be confirmed.
 - The order of options can't be changed by hand.
 - When an option runs out, the bookings behind move up but get no line in their history, because nothing runs at that moment.
-- If two people edit the details at once, the last one to save wins.
 - Nothing is sent: links and calendar files are copied or downloaded by hand.

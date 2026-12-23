@@ -1,8 +1,9 @@
 import { BookingForm } from "@/components/studio/bookings/booking-form";
 import { PageHead } from "@/components/studio/ui";
 import { orMissing } from "@/lib/platform/bookings/missing";
-import { bookingFields } from "@/lib/platform/bookings/queries";
+import { bookingFields, editable } from "@/lib/platform/bookings/queries";
 import { listCore } from "@/lib/platform/core";
+import { markOf } from "@/lib/platform/seen";
 import { pageMember } from "@/lib/platform/session";
 
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
@@ -13,7 +14,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   return (
     <>
       <PageHead title="Edit booking" note={job.title} />
-      <BookingForm handle={org.handle} id={job.id} start={fields} clients={choices} />
+      <BookingForm handle={org.handle} id={job.id} seen={await markOf(editable(fields))} start={fields} clients={choices} />
     </>
   );
 }

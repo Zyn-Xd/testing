@@ -6,14 +6,14 @@ import { Area, Button, ButtonLink, Card, Input, Problem } from "../ui";
 import { useSend } from "../use-send";
 import { Pick } from "./pick";
 
-type Props = { handle: string; id?: string; start: Partial<BookingFields>; clients: { value: string; name: string }[] };
+type Props = { handle: string; id?: string; seen?: string; start: Partial<BookingFields>; clients: { value: string; name: string }[] };
 
-/** Adds a booking, or edits the one with this id. */
-export function BookingForm({ handle, id, start, clients }: Props) {
+/** Adds a booking, or edits the one with this id. `seen` marks how it looked when the page opened. */
+export function BookingForm({ handle, id, seen, start, clients }: Props) {
   const { send, busy, problem } = useSend();
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    const fields = { ...Object.fromEntries(new FormData(event.currentTarget)), seen };
     const answer = await send<{ id?: string }>(id ? "PUT" : "POST", `${handle}/bookings${id ? `/${id}` : ""}`, fields, false);
     if (answer) location.assign(`/studio/${handle}/bookings/${id ?? answer.id}`);
   };
