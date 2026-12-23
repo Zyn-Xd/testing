@@ -12,6 +12,9 @@ Each workspace can have its own public website at `/m/<handle>`. It is off until
 - A model is shown only while they are in `site_models` and active. Taking someone off works at once, whatever version is live.
 - Photos are served to the public only while the live version uses them. Their descriptions are read live, not from the version.
 - French pages are at `/m/<handle>/fr/...`. Missing French shows the English, marked as English.
+- `/m/<handle>/apply` is the application form, when it is open. Its answers belong to the models module: see `lib/platform/models/applications.ts`.
+- A message sent from a model's page carries that model (`site_messages.model_id`), and the enquiry made from it has them on it.
+- Forms go through `takeForm` in `form.ts`, which also makes them work without JavaScript.
 
 ## Tables
 

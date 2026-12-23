@@ -13,6 +13,8 @@ Adds, plans and tracks jobs from first enquiry to done. Uses the shared `jobs` a
   An option holds to the end of its last day in the workspace's timezone. Renewing one that has ended puts it at the back.
 - **Fees.** Only read from the database for people with the `money` permission. The history says a fee changed, not the amount.
 - **Call sheet.** `loadSheet` reads only what may be shown, for the print page and the private link alike. A contact's phone and email are on it only if someone ticked the box.
+- **Copying.** `copy.ts` makes a new enquiry from a booking, with its schedule moved to the new dates. Options, history and links stay behind, and so do fees when the person copying can't see them.
+- **Calendar link.** `feed.ts` serves options and confirmed work at `/api/s/calendar/<token>`, for a calendar app to follow. It belongs to one person and stops when they leave the workspace.
 
 ## Tables
 

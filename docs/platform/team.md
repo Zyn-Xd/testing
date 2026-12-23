@@ -30,6 +30,8 @@ Under `/api/s/team/<token>`: accept while signed in, and `join` for a new accoun
 Who may change whom is in `rules.ts`. The same facts are checked again in the SQL (`sql.ts`), so two requests at once can't leave a workspace with no owner.
 An invite works until it's used, cancelled or ended, and only while the person who made it could still make it.
 Password checks before serious changes are counted for each account (20 in 15 minutes) as well as each visitor.
+Recovery codes and two-step sign-in are in `codes.ts` (the sums, with no database) and `safety.ts`. Only hashes of recovery codes are kept, and each works once.
+An owner can download the whole workspace (`backup.ts`). When you add a table with an `org_id`, put it in `tables.ts`, in one list or the other. A test fails until you do.
 
 ## Telling people about something
 

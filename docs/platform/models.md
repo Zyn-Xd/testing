@@ -8,6 +8,10 @@ The roster: who the workspace represents, their measurements, photos and dates.
 - **One model**: details, tags, skills, measurements with a dated history, unavailable dates, travel, confirmed bookings, and photos in two ordered books, portfolio and digitals.
 - **Comp card** (`/models/<id>/card`): prints on one A4 page. The cover is on the front. The first four other portfolio photos and the measurements are on the back.
 - Models are archived, never deleted.
+- **Compare** (`/models/compare?m=<id>&m=<id>`): up to four models side by side.
+- **Import and export** (`/models/import`, `GET .../models/export`): a spreadsheet, checked before anything is saved. The headings are the same both ways. Dates with slashes are read day first.
+- **Their own page** (`/s/models/<token>`): a model sees their options and confirmed work and adds dates they can't work. No fees, private notes or staff reasons. Options show their days only. A model can only take off dates with `by_model = 1`.
+- **Applications** (`/models/applications`): people who applied on the agency's website. Off until a manager opens the form. Under-18s must name a parent or guardian, and the form never takes photos. Accepting makes one model, even if two people accept at once.
 
 ## Rules
 
