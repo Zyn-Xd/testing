@@ -31,7 +31,7 @@ export default async function Page({ params, searchParams }: Props) {
       <PageHead title={`Reports for ${year}`} note="Money is from issued invoices, before tax, with credit notes taken off." />
       <nav aria-label="Year" className="mb-6 flex flex-wrap gap-1">{years.slice(0, 5).map((n) => <Link key={n} href={`${base}/reports?year=${n}`} aria-current={n === year ? "page" : undefined} className={tab}>{n}</Link>)}</nav>
       <div className="grid gap-8">
-        <Card title="The year so far">
+        <Card title="The year in short">
           <p className="max-w-[70ch] text-xl leading-snug">
             {total("bookings")} confirmed {total("bookings") === 1 ? "booking" : "bookings"} and {total("days")} model {total("days") === 1 ? "day" : "days"}. You invoiced {money(total("invoiced"))} and earned {money(total("commission"))} of it in commission.
           </p>

@@ -9,7 +9,7 @@ import { COVER } from "./find";
 import { adultIfBornBy, todayIn } from "./rules";
 import type { DatedMeasurements, Details, ModelDate, Photo, Profile } from "./types";
 
-const MOST_MODELS = 1000; // As many as the shared pickers list.
+export const MOST_MODELS = 1000; // As many as the shared pickers list.
 
 type Row = Omit<Profile, "minor" | "tags" | "skills" | "private" | "measurements" | "photos" | "dates" | "bookings"> & { email: string; phone: string; bornOn: string | null; notes: string };
 

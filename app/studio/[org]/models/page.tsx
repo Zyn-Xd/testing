@@ -35,6 +35,8 @@ export default async function Page({ params, searchParams }: Props) {
   return (
     <>
       <PageHead title="Models" note={problem ? undefined : `${total} ${total === 1 ? "model" : "models"}${filtered ? " found" : ""}`}>
+        <ButtonLink href={`${base}/compare`} look="quiet">Compare</ButtonLink>
+        {canWrite && <ButtonLink href={`${base}/import`} look="quiet">Import</ButtonLink>}
         {canWrite && <ButtonLink href={`${base}/new`} look="red">Add a model</ButtonLink>}
       </PageHead>
       {/* The key gives the form fresh values when the address changes. */}
@@ -64,6 +66,7 @@ export default async function Page({ params, searchParams }: Props) {
           ))}
         </ul>
       )}
+      {canWrite && total > 0 && <p className="mt-6"><a href={`/api/studio/${handle}/models/export`} download className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Export all as a spreadsheet</a></p>}
       {pages > 1 && (
         <nav aria-label="Pages" className="mt-8 flex items-center gap-4">
           {page > 1 && <ButtonLink href={linkTo({ page: String(Math.min(page - 1, pages)) })} look="quiet">Previous</ButtonLink>}
