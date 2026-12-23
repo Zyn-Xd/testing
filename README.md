@@ -30,7 +30,7 @@ It clears the test data on your computer first, never the data online.
 | `lib/` | The sample site's words, French, dates and photo spots |
 | `lib/server/` | Sign-in, saved data and checks on everything that comes in |
 | `migrations/` | The database's tables |
-| `docs/platform/` | How each module works. Start with `BUILDING.md` |
+| `docs/platform/` | How each module works. Start with `BUILDING.md`. `PROGRESS.md` says what was added and what is left |
 
 ## Put it online on Vercel
 
