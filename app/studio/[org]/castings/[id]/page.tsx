@@ -41,7 +41,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
             <dl className="grid gap-3 sm:grid-cols-2">{facts.map(([name, value]) => <div key={name}><dt className="text-[15px] text-soft">{name}</dt><dd>{value || "Not set"}</dd></div>)}</dl>
             {casting.brief && <p className="mt-4 whitespace-pre-line wrap-anywhere">{casting.brief}</p>}
           </Card>
-          {roles.map((r) => <RolePeople key={r.id} path={path} status={casting.status} role={r} people={people.filter((p) => p.role_id === r.id)} models={models} faces={faces} canWrite={canWrite} />)}
+          {roles.map((r) => <RolePeople key={r.id} path={path} status={casting.status} role={r} people={people.filter((p) => p.role_id === r.id)} models={models} faces={faces} canWrite={canWrite} me={user.id} />)}
           {!roles.length && <Empty><p>No roles yet.{canWrite && " Use Edit to add who the client is looking for."}</p></Empty>}
         </div>
         <div className="grid gap-5">

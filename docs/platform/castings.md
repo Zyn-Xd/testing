@@ -6,6 +6,7 @@ Castings run from a client's brief to a booking. Packages show a client some mod
 
 - **Castings**: title, client, description, location, shoot days, deadline, and up to 20 roles with how many are wanted and what they need. The list filters by title, status and client.
 - **People**: active models are put forward for a role and move through suggested, sent, shortlisted, callback, chosen or passed. The rules are in `lib/platform/castings/rules.ts`. A draft can't send anyone on, a closed casting can't change, and a role can't have more chosen than it wants.
+- **Scores**: everyone who can change records gives each person put forward a score from 1 to 5. The average shows beside their name, with who gave what. Clients and models never see them.
 - **Notes**: for the team only, about the casting or one person. People delete their own; owners and managers can delete anyone's.
 - **Invitations** (`invites.ts`): a model is asked on their own page whether they want to be put forward, and answers there. Staff see the answer beside their name.
 - **On the website** (`calls.ts`): a manager can advertise a role at `/m/<handle>/castings`. It has its own words and a last day. The client and the brief are never shown; the place and shoot days are. It is public only while the casting is open. Someone who applies becomes an `applications` row, and accepting them puts them forward for the role.
@@ -21,11 +22,11 @@ Client pages get models only from `publicModelDetails` in `lib/platform/castings
 
 ## Tables (0040)
 
-`castings`, `casting_roles`, `casting_people`, `casting_notes`, `casting_slots`, `packages`, `package_models`, `package_links`, `package_answers`. Later: `casting_invites` (0098), `casting_calls` (0100).
+`castings`, `casting_roles`, `casting_people`, `casting_notes`, `casting_slots`, `packages`, `package_models`, `package_links`, `package_answers`. Later: `casting_invites` (0098), `casting_calls` (0100), `casting_scores` (0105).
 
 ## Routes
 
-Under `/api/studio/<org>/castings`: `/`, `/<id>`, `/<id>/status`, `/<id>/people`, `/<id>/notes`, `/<id>/slots`, `/<id>/booking`, `/<id>/invites`, `/<id>/calls/<role>`, `/packages`, `/packages/<id>`, `/packages/<id>/links`. For clients: `PUT /api/s/castings/<token>`.
+Under `/api/studio/<org>/castings`: `/`, `/<id>`, `/<id>/status`, `/<id>/people`, `/<id>/people/<person>/score`, `/<id>/notes`, `/<id>/slots`, `/<id>/booking`, `/<id>/invites`, `/<id>/calls/<role>`, `/packages`, `/packages/<id>`, `/packages/<id>/links`. For clients: `PUT /api/s/castings/<token>`.
 
 ## Not done
 

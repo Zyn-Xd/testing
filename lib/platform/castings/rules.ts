@@ -1,4 +1,4 @@
-import type { Answer, CastingStatus, Stage } from "./types";
+import type { Answer, CastingStatus, Person, Stage } from "./types";
 
 /* Everything here is plain sums and rules, with no database, so it can be tested on its own. */
 
@@ -23,6 +23,11 @@ export function nextStages(status: CastingStatus, from: Stage): readonly Stage[]
   return status === "draft" ? moves[from].filter((to) => to === "suggested" || to === "passed") : moves[from];
 }
 export const canMove = (status: CastingStatus, from: Stage, to: Stage) => nextStages(status, from).includes(to);
+
+/** The team's average to one decimal place. Null when nobody has scored them. */
+export const average = (scores: { score: number }[]) => (scores.length ? Math.round((scores.reduce((sum, { score }) => sum + score, 0) / scores.length) * 10) / 10 : null);
+/** Best first, then those nobody has scored. People with the same average stay in name order. */
+export const byScore = <T extends Pick<Person, "scores">>(people: T[]) => [...people].sort((a, b) => (average(b.scores) ?? 0) - (average(a.scores) ?? 0));
 
 /** What a casting can be changed to. Once it has become a booking it stays closed. */
 export function nextStatuses(status: CastingStatus, booked: boolean): readonly CastingStatus[] {

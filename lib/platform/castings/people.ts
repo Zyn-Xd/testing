@@ -85,6 +85,17 @@ export async function removePerson(member: Member, castingId: string, personId: 
   if (!gone.results.length) throw changedMeanwhile();
 }
 
+/** One person's own score for someone put forward. Null takes it back. The history leaves these out, because opinions change often. */
+export async function scorePerson(member: Member, castingId: string, personId: string, input: Input) {
+  await unfinished(member.org.id, castingId);
+  await getPerson(member.org.id, castingId, personId);
+  const score = input.score === null ? null : whole(input.score, "The score", 1, 5);
+  await (score === null
+    ? env.DB.prepare("DELETE FROM casting_scores WHERE person_id = ? AND user_id = ? AND org_id = ?").bind(personId, member.user.id, member.org.id)
+    : env.DB.prepare("INSERT INTO casting_scores (person_id, user_id, org_id, score, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (person_id, user_id) DO UPDATE SET score = excluded.score, updated_at = excluded.updated_at").bind(personId, member.user.id, member.org.id, score, Date.now())
+  ).run();
+}
+
 export async function addNote(member: Member, castingId: string, input: Input) {
   await getCasting(member.org.id, castingId);
   const body = text(input.body, "The note", 2000);

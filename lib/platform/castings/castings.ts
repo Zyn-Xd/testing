@@ -7,7 +7,7 @@ import { newId } from "../secrets";
 import type { Member } from "../types";
 import { canBook, nextStatuses, statusNames } from "./rules";
 import { changedMeanwhile, loggedIfChanged, refuseFor } from "./save";
-import type { Brief, Casting, CastingDetail, CastingLine, CastingStatus, Note, Person, Role, Slot } from "./types";
+import type { Brief, Casting, CastingDetail, CastingLine, CastingStatus, Note, Person, Role, Score, Slot } from "./types";
 
 export const PAGE = 20;
 const MOST_ROLES = 20;
@@ -43,14 +43,16 @@ const rolesOf = async (orgId: string, id: string) =>
 export async function castingDetail(orgId: string, id: string): Promise<CastingDetail> {
   const casting = await getCasting(orgId, id);
   const all = async <T>(sql: string) => (await env.DB.prepare(sql).bind(id, orgId).all<T>()).results;
-  const [roles, people, notes, slots, packages] = await Promise.all([
+  const [roles, people, scores, notes, slots, packages] = await Promise.all([
     rolesOf(orgId, id),
-    all<Person>("SELECT p.id, p.role_id, p.model_id, m.name, p.stage, i.invited_at, i.answer, i.note AS reply FROM casting_people p JOIN models m ON m.id = p.model_id LEFT JOIN casting_invites i ON i.person_id = p.id WHERE p.casting_id = ? AND p.org_id = ? ORDER BY m.name, p.id"),
+    all<Omit<Person, "scores">>("SELECT p.id, p.role_id, p.model_id, m.name, p.stage, i.invited_at, i.answer, i.note AS reply FROM casting_people p JOIN models m ON m.id = p.model_id LEFT JOIN casting_invites i ON i.person_id = p.id WHERE p.casting_id = ? AND p.org_id = ? ORDER BY m.name, p.id"),
+    all<Score & { person_id: string }>("SELECT s.person_id, s.user_id, u.name, s.score FROM casting_scores s JOIN casting_people p ON p.id = s.person_id JOIN users u ON u.id = s.user_id WHERE p.casting_id = ? AND s.org_id = ? ORDER BY u.name, u.id"),
     all<Note>("SELECT n.id, m.name AS person_name, n.user_id, u.name AS author, n.body, n.created_at FROM casting_notes n LEFT JOIN casting_people p ON p.id = n.person_id LEFT JOIN models m ON m.id = p.model_id LEFT JOIN users u ON u.id = n.user_id WHERE n.casting_id = ? AND n.org_id = ? ORDER BY n.created_at DESC, n.id"),
     all<Slot>("SELECT s.id, s.person_id, m.name AS person_name, s.day, s.starts, s.ends, s.place FROM casting_slots s LEFT JOIN casting_people p ON p.id = s.person_id LEFT JOIN models m ON m.id = p.model_id WHERE s.casting_id = ? AND s.org_id = ? ORDER BY s.day, s.starts"),
     all<{ id: string; title: string }>("SELECT id, title FROM packages WHERE casting_id = ? AND org_id = ? ORDER BY created_at DESC LIMIT 50"),
   ]);
-  return { casting, roles, people, notes, slots, packages };
+  const scoresOf = Map.groupBy(scores, (score) => score.person_id);
+  return { casting, roles, people: people.map((person) => ({ ...person, scores: (scoresOf.get(person.id) ?? []).map(({ user_id, name, score }) => ({ user_id, name, score })) })), notes, slots, packages };
 }
 
 type RoleInput = Omit<Role, "id"> & { id: string | null };
