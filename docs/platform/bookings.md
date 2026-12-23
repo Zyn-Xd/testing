@@ -40,6 +40,7 @@ A job made by another module may have no `booking_details` row; everything copes
 | `POST` /`<id>`/status | Move to another status (`from`, `to`, `until`, `reason`) |
 | `POST` /`<id>`/models, `PUT`, `DELETE` /`<id>`/models/`<model>` | Add a model, set the fee, take off |
 | `PUT`, `DELETE`, `POST` /`<id>`/options | Set the end date, release days, place them again |
+| `POST` /`<id>`/options/first | Put a model's option ahead of the others for some days |
 | `PUT` /`<id>`/travel, `PUT` /`<id>`/schedule, `PUT` /`<id>`/contacts | Save the whole list |
 | `POST` /`<id>`/checklist, `PUT`, `DELETE` /`<id>`/checklist/`<item>` | Checklist items |
 | `POST` /`<id>`/share, `DELETE` /`<id>`/share/`<link>` | Make and cancel private links |
@@ -49,6 +50,5 @@ A job made by another module may have no `booking_details` row; everything copes
 ## Not done
 
 - A clash is refused, with no way to override it. Two half-day jobs on one day for one model can't both be confirmed.
-- The order of options can't be changed by hand.
 - When an option runs out, the bookings behind move up but get no line in their history, because nothing runs at that moment.
 - Nothing is sent: links and calendar files are copied or downloaded by hand.

@@ -69,7 +69,7 @@ export function ModelsPart({ path, status, today, currency, canWrite, canMoney, 
                 <Button small look="quiet" onClick={() => setEditing(null)}>Not now</Button>
               </form>
             )}
-            <Options runs={optionRuns(options.filter((o) => o.model_id === model.model_id))} name={model.name} canWrite={canWrite && status === "option"} busy={busy} change={(method, { from, to }) => send(method, `${path}/options`, { model: model.model_id, from, to })} />
+            <Options runs={optionRuns(options.filter((o) => o.model_id === model.model_id))} name={model.name} canWrite={canWrite && status === "option"} busy={busy} change={(method, { from, to }) => send(method, `${path}/options`, { model: model.model_id, from, to })} first={({ from, to }) => send("POST", `${path}/options/first`, { model: model.model_id, from, to })} />
           </li>
         ))}
       </ul>
@@ -94,9 +94,9 @@ export function ModelsPart({ path, status, today, currency, canWrite, canMoney, 
   );
 }
 
-type OptionsProps = { runs: OptionRun[]; name: string; canWrite: boolean; busy: boolean; change: (method: "POST" | "DELETE", run: OptionRun) => void };
+type OptionsProps = { runs: OptionRun[]; name: string; canWrite: boolean; busy: boolean; change: (method: "POST" | "DELETE", run: OptionRun) => void; first: (run: OptionRun) => void };
 /** One model's place in the queue, with days in a row together. */
-const Options = ({ runs, name, canWrite, busy, change }: OptionsProps) => runs.length > 0 && (
+const Options = ({ runs, name, canWrite, busy, change, first }: OptionsProps) => runs.length > 0 && (
   <ul className="grid gap-1" aria-label={`Options for ${name}`}>
     {runs.map((run) => {
       const days = datesText(run.from, run.to);
@@ -105,6 +105,7 @@ const Options = ({ runs, name, canWrite, busy, change }: OptionsProps) => runs.l
           <Badge tone={run.state !== "live" ? "bad" : run.rank === 1 ? "good" : "warn"}>{run.state === "live" ? rankName(run.rank) : run.state === "released" ? "Released" : "Ended"}</Badge>
           <span className="mr-auto">{days}</span>
           {canWrite && run.state === "released" && <TextButton disabled={busy} aria-label={`Place ${name}’s option again, ${days}`} onClick={() => change("POST", run)}>Place again</TextButton>}
+          {canWrite && run.state === "live" && run.rank > 1 && <TextButton disabled={busy} aria-label={`Put ${name}’s option first, ${days}`} onClick={() => { if (window.confirm(`Put this booking first for ${name} on ${days}? The bookings in front move down one.`)) first(run); }}>Put first</TextButton>}
           {canWrite && run.state === "live" && <TextButton disabled={busy} aria-label={`Release ${name}’s option, ${days}`} onClick={() => { if (window.confirm(`Release the option on ${name} for ${days}? Anyone behind moves up.`)) change("DELETE", run); }}>Release</TextButton>}
         </li>
       );

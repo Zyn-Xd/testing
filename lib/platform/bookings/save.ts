@@ -120,6 +120,18 @@ export const placeAgain = ({ org }: Member, jobId: string, { model, from, to }: 
   env.DB.prepare(`UPDATE booking_options AS o SET released = 0, place = ${nextPlace} WHERE ${own} AND o.model_id = ?3 AND o.day BETWEEN ?4 AND ?5 AND o.released = 1`).bind(jobId, org.id, model, from, to),
 ];
 
+/** Puts live options ahead of everyone else's, and tells the bookings that were in front. Places only have to be in order, so they may go below 1. */
+export const moveFirst = ({ org, user }: Member, jobId: string, { model, from, to }: Span) => [
+  env.DB.prepare(`
+    INSERT INTO booking_history (id, org_id, job_id, user_id, action, detail, created_at)
+    SELECT lower(hex(randomblob(16))), b.org_id, b.job_id, ?4, 'Another option was put first', m.name || ', ' || count(*) || CASE count(*) WHEN 1 THEN ' day' ELSE ' days' END, ?5
+    FROM booking_options o
+    JOIN booking_options b ON b.org_id = o.org_id AND b.model_id = o.model_id AND b.day = o.day AND b.place < o.place
+    JOIN models m ON m.id = b.model_id
+    WHERE ${span} AND ${live("o")} AND ${live("b")} GROUP BY b.job_id`).bind(jobId, org.id, todayIn(org.timezone), user.id, Date.now(), model, from, to),
+  env.DB.prepare(`UPDATE booking_options AS o SET place = (SELECT min(x.place) - 1 FROM booking_options x WHERE x.org_id = o.org_id AND x.model_id = o.model_id AND x.day = o.day) WHERE ${own} AND o.model_id = ?4 AND o.day BETWEEN ?5 AND ?6 AND ${live("o")}`).bind(jobId, org.id, todayIn(org.timezone), model, from, to),
+];
+
 /** Deletes a booking with everything on it. Bookings waiting behind its options are told they moved up. */
 export async function deleteBooking(member: Member, job: JobRow) {
   const { org, user } = member;

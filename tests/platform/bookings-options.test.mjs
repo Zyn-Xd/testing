@@ -102,3 +102,21 @@ test("many people confirming at once: only one booking wins", async () => {
   assert.deepEqual(answers.map((a) => a.status).sort(), [200, 409, 409, 409, 409]);
   assert.equal((await us.send(200, "GET", `bookings?model=${fay}&status=confirmed`)).total, 1);
 });
+
+test("an option can be put first by hand", async () => {
+  const gia = await us.model("Gia");
+  const [one, two, three] = [await us.booking({ title: "One", starts_on: "2027-06-01", ends_on: "2027-06-02" }, [gia], "option"), await us.booking({ title: "Two", starts_on: "2027-06-01" }, [gia], "option"), await us.booking({ title: "Three", starts_on: "2027-06-01" }, [gia], "option")];
+  const span = { model: gia, from: "2027-06-01", to: "2027-06-01" };
+  await us.send(200, "POST", `bookings/${three}/options/first`, span);
+  assert.deepEqual([await options(three), await options(one), await options(two)], [["06-01 1"], ["06-01 2", "06-02 1"], ["06-01 3"]]);
+  await us.send(200, "POST", `bookings/${two}/options/first`, span);
+  assert.deepEqual([await options(two), await options(three), await options(one)], [["06-01 1"], ["06-01 2"], ["06-01 3", "06-02 1"]]);
+  assert.equal((await us.read(one)).history[0].action, "Another option was put first");
+  await us.send(200, "DELETE", `bookings/${one}/options`, span);
+  await us.send(200, "POST", `bookings/${one}/options/first`, span);
+  assert.deepEqual(await options(one), ["06-01 released", "06-02 1"], "a released option stays released");
+  await us.send(409, "POST", `bookings/${await us.booking({})}/options/first`, span);
+  await us.send(403, "POST", `bookings/${two}/options/first`, span, await us.person("viewer"));
+  const other = await agency();
+  await other.send(404, "POST", `bookings/${two}/options/first`, span);
+});
