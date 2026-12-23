@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { AcceptInvite, JoinByInvite, SignInFirst } from "@/components/studio/team/accept";
 import { Card } from "@/components/studio/ui";
 import { roleNames } from "@/lib/platform/permissions";
@@ -14,15 +15,7 @@ export const metadata: Metadata = { title: "Invite", robots: { index: false, fol
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const [invite, user] = await Promise.all([findInvite(token), pageUser()]);
-  if (!invite) {
-    return (
-      <main className="mx-auto max-w-[560px] px-5 py-12">
-        <h1 className="mb-4 text-5xl">This invite doesn’t work</h1>
-        <p>It may have been used, cancelled or ended. Ask the person who sent it for a new one.</p>
-        <p className="mt-4"><a href="/studio" className="font-semibold underline underline-offset-4">Go to your workspaces</a></p>
-      </main>
-    );
-  }
+  if (!invite) notFound();
   return (
     <main className="mx-auto grid max-w-[560px] gap-5 px-5 py-12">
       <h1 className="text-5xl [overflow-wrap:anywhere]">Join {invite.org.name}</h1>

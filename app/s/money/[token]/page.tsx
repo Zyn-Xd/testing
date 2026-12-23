@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Paper } from "@/components/studio/money/paper";
 import { PrintButton } from "@/components/studio/print-button";
 import { QuoteAnswer } from "@/components/studio/money/quote-answer";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Private document", robots: { index: 
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const opened = await openLink(token);
-  if (!opened) return <main className="mx-auto max-w-[640px] px-5 py-20"><h1 className="mb-4 text-5xl">This link doesn’t work</h1><p>It may have ended or been cancelled. Ask whoever sent it for a new one.</p></main>;
+  if (!opened) notFound();
   const { doc, lines, today } = opened;
   const status = statusOf(doc, today);
   return (

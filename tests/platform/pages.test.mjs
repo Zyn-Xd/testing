@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { workspace } from "./helper.mjs";
+import { visitor, workspace } from "./helper.mjs";
 
 const root = new URL("../../app/", import.meta.url);
 const files = (pattern) => globSync(pattern, { cwd: root }).map((name) => ({ name: name.replaceAll("\\", "/"), text: readFileSync(new URL(encodeURI(name.replaceAll("\\", "/")).replaceAll("[", "%5B").replaceAll("]", "%5D"), root), "utf8") }));
@@ -13,4 +13,14 @@ test("every studio page says what it is in the browser's tab", async () => {
   assert.deepEqual(pages.filter(({ text }) => !/export const metadata[^=]*= \{ title: "[^"]+"/.test(text)).map(({ name }) => name), []);
   const me = await workspace();
   for (const [path, title] of [["", "Today"], ["bookings/board", "Bookings board"], ["money/invoices", "Invoices"], ["team/history", "History"]]) assert.match((await me.call("GET", me.page(path))).data, new RegExp(`<title>${title}</title>`), path);
+});
+
+test("a private link that has ended answers with not found, whatever it was for", async () => {
+  const kinds = files("s/*/[[]token[]]/page.tsx").map(({ name }) => name.split("/")[1]);
+  assert.ok(kinds.length >= 7, kinds.join());
+  for (const kind of kinds) {
+    const answer = await visitor()("GET", `/s/${kind}/${"0".repeat(64)}`);
+    assert.equal(answer.status, 404, kind);
+    assert.match(answer.data, /Ask (whoever|the person who) sent it|This link|for a new one/, kind);
+  }
 });
