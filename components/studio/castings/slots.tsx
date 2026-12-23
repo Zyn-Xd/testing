@@ -6,7 +6,7 @@ import { timeText } from "@/lib/platform/castings/rules";
 import type { CastingStatus, Person, Role, Slot } from "@/lib/platform/castings/types";
 import type { Faces } from "@/lib/platform/models/faces";
 import { Face } from "../face";
-import { Button, Card, Input, Problem, TextButton } from "../ui";
+import { Button, ButtonLink, Card, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
 
 type Props = { path: string; status: CastingStatus; slots: Slot[]; people: Person[]; faces: Faces; roles: Role[]; canWrite: boolean };
@@ -25,6 +25,7 @@ export function Slots({ path, status, slots, people, faces, roles, canWrite }: P
   return (
     <Card title="Appointments">
       {!slots.length && <p className="text-soft">No appointments yet.{changing && " Add some times below, then give each one to someone."}</p>}
+      {slots.length > 0 && <ButtonLink small look="quiet" href={`/studio/${path}/times`}>Running order</ButtonLink>}
       {changing && status === "draft" && slots.length > 0 && <p className="text-soft">Open the casting to give these times to people.</p>}
       {days.map((day) => (
         <section key={day} className="mt-3">
