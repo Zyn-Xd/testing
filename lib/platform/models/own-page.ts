@@ -7,6 +7,7 @@ import { logged } from "../orgs";
 import { hashToken, newId, newToken } from "../secrets";
 import { notify } from "../team/notify";
 import type { Member } from "../types";
+import type { Reply } from "./answers";
 import type { ModelDate } from "./types";
 
 /* A model's private page: their own coming work and dates, by link, without an account. It never has fees or staff notes. */
@@ -47,13 +48,13 @@ async function openLink(token: unknown): Promise<Opened | null> {
   const row = await env.DB.prepare("SELECT l.org_id, o.name AS org, o.timezone, l.model_id, m.name, l.expires_on FROM model_links l JOIN orgs o ON o.id = l.org_id JOIN models m ON m.id = l.model_id AND m.org_id = l.org_id WHERE l.hash = ? AND m.status <> 'archived'").bind(await hashToken(token)).first<Opened>();
   return row && row.expires_on >= todayIn(row.timezone) ? row : null;
 }
-async function needLink(token: unknown) {
+export async function needLink(token: unknown) {
   const found = await openLink(token);
   if (!found) throw new Refuse(404, "This link has ended. Ask your agency for a new one.");
-  return found;
+  return { ...found, today: todayIn(found.timezone) };
 }
 
-export type OwnJob = { id: string; title: string; status: "option" | "confirmed"; starts_on: string; ends_on: string | null; client: string | null; location: string; call_time: string; sheet_notes: string; schedule: { day: string; time: string; what: string; place: string }[] };
+export type OwnJob = { id: string; title: string; status: "option" | "confirmed"; starts_on: string; ends_on: string | null; client: string | null; location: string; call_time: string; sheet_notes: string; schedule: { day: string; time: string; what: string; place: string }[]; reply: Reply | null };
 /** `note` is only there on dates the model wrote themselves. */
 export type OwnDate = Omit<ModelDate, "note"> & { note: string | null; mine: boolean };
 
@@ -64,8 +65,9 @@ export async function loadOwnPage(token: string) {
   const given = [link.org_id, link.model_id, today];
   const [jobs, schedule, dates] = await env.DB.batch<Record<string, unknown>>([
     env.DB.prepare(
-      `SELECT j.id, j.title, j.status, j.starts_on, j.ends_on, c.name AS client, coalesce(d.location, '') AS location, coalesce(d.call_time, '') AS call_time, coalesce(d.sheet_notes, '') AS sheet_notes
+      `SELECT j.id, j.title, j.status, j.starts_on, j.ends_on, c.name AS client, coalesce(d.location, '') AS location, coalesce(d.call_time, '') AS call_time, coalesce(d.sheet_notes, '') AS sheet_notes, r.answer, r.note AS reply_note
        FROM job_models jm JOIN jobs j ON j.id = jm.job_id AND j.org_id = jm.org_id LEFT JOIN clients c ON c.id = j.client_id AND c.org_id = j.org_id LEFT JOIN booking_details d ON d.job_id = j.id AND d.org_id = j.org_id
+       LEFT JOIN job_replies r ON r.job_id = j.id AND r.model_id = jm.model_id AND r.starts_on IS j.starts_on AND r.ends_on IS j.ends_on
        WHERE jm.org_id = ?1 AND jm.model_id = ?2 AND j.status IN ('option', 'confirmed') AND coalesce(j.ends_on, j.starts_on) >= ?3 ORDER BY j.starts_on, j.id LIMIT 100`,
     ).bind(...given),
     env.DB.prepare(
@@ -78,7 +80,7 @@ export async function loadOwnPage(token: string) {
   return {
     name: link.name, org: link.org, until: link.expires_on, today,
     // An option isn't work yet, so it shows its dates without the plans for the day.
-    jobs: (jobs.results as Omit<OwnJob, "schedule">[]).map((job): OwnJob => (job.status === "option" ? { ...job, location: "", call_time: "", sheet_notes: "", schedule: [] } : { ...job, schedule: plans.filter((p) => p.job_id === job.id).map(({ day, time, what, place }) => ({ day, time, what, place })) })),
+    jobs: (jobs.results as (Omit<OwnJob, "schedule" | "reply"> & { answer: Reply["answer"] | null; reply_note: string })[]).map(({ answer, reply_note, ...row }) => ({ ...row, reply: answer && { answer, note: reply_note } })).map((job): OwnJob => (job.status === "option" ? { ...job, location: "", call_time: "", sheet_notes: "", schedule: [] } : { ...job, schedule: plans.filter((p) => p.job_id === job.id).map(({ day, time, what, place }) => ({ day, time, what, place })) })),
     dates: (dates.results as (Omit<OwnDate, "mine"> & { mine: number })[]).map((date): OwnDate => ({ ...date, mine: date.mine === 1 })),
   };
 }
@@ -89,7 +91,7 @@ const history = (link: Opened, action: string) =>
 /** Dates a model adds themselves. The people who make bookings are told. */
 export async function addOwnDates(token: string, d: Omit<ModelDate, "id">) {
   const link = await needLink(token);
-  const today = todayIn(link.timezone);
+  const { today } = link;
   if (d.endsOn < today) throw new Refuse(400, "Those days have passed.");
   const count = await env.DB.prepare("SELECT count(*) AS total FROM model_dates WHERE org_id = ? AND model_id = ? AND by_model = 1 AND ends_on >= ?").bind(link.org_id, link.model_id, today).first<{ total: number }>();
   if ((count?.total ?? 0) >= MOST_DATES) throw new Refuse(409, `You can have up to ${MOST_DATES} sets of dates. Take some off first.`);

@@ -13,8 +13,8 @@ export type HistoryLine = { id: string; who: string | null; action: string; deta
 export type ShareLink = { id: string; expires_on: string; created_at: number };
 /** `rank` counts from 1 and only means something while the option is live. */
 export type OptionDay = { model_id: string; day: string; rank: number; expires_on: string | null; state: "live" | "released" | "expired" };
-/** `fee` is only there for people who may see money. */
-export type BookedModel = { model_id: string; name: string; fee?: number };
+/** `fee` is only there for people who may see money. `answer` is what the model said on their own page about these dates. */
+export type BookedModel = { model_id: string; name: string; fee?: number; answer: "yes" | "no" | null; reply: string | null };
 export type Clash = { model_id: string; name: string; job_id: string; title: string; starts_on: string; ends_on: string };
 
 export type Booking = BookingFields & Pick<JobRow, "id" | "status" | "created_at" | "updated_at"> & {

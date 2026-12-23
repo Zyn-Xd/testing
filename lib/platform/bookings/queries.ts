@@ -86,7 +86,7 @@ const scheduleOf = (orgId: string, id: string) => rows<ScheduleItem>("SELECT day
 export async function loadBooking({ org, role }: Member, id: unknown): Promise<Booking> {
   const { job, fields } = await bookingFields(org.id, id);
   const [models, options, schedule, contacts, items, shares, history] = await Promise.all([
-    rows<BookedModel>(`SELECT m.id AS model_id, m.name${can(role, "money") ? ", jm.fee" : ""} FROM job_models jm JOIN models m ON m.id = jm.model_id WHERE jm.job_id = ? AND jm.org_id = ? ORDER BY m.name, m.id`, job.id, org.id),
+    rows<BookedModel>(`SELECT m.id AS model_id, m.name${can(role, "money") ? ", jm.fee" : ""}, r.answer, r.note AS reply FROM job_models jm JOIN models m ON m.id = jm.model_id JOIN jobs j ON j.id = jm.job_id LEFT JOIN job_replies r ON r.job_id = jm.job_id AND r.model_id = jm.model_id AND r.starts_on IS j.starts_on AND r.ends_on IS j.ends_on WHERE jm.job_id = ? AND jm.org_id = ? ORDER BY m.name, m.id`, job.id, org.id),
     rows<OptionDay>(`
       SELECT o.model_id, o.day, o.expires_on, CASE WHEN o.released = 1 THEN 'released' WHEN o.expires_on < ?3 THEN 'expired' ELSE 'live' END AS state,
         1 + (SELECT count(*) FROM booking_options a WHERE a.org_id = o.org_id AND a.model_id = o.model_id AND a.day = o.day AND a.place < o.place AND a.released = 0 AND (a.expires_on IS NULL OR a.expires_on >= ?3)) AS rank

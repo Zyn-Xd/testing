@@ -38,6 +38,29 @@ test("a model sees their own work by link, without fees, private notes or other 
   assert.match((await colleague("GET", me.page("team/notices"))).data, /Ada added dates/);
 });
 
+test("a model answers a job, staff see it, and it stops counting when the dates change", async () => {
+  const me = await agency();
+  const [ada, bea] = [await me.model("Ada"), await me.model("Bea")];
+  const day = addDays(today, 10);
+  const id = await me.booking({ title: "Coat shoot", starts_on: day }, [ada], "option");
+  const beas = await me.booking({ title: "Beas shoot", starts_on: day }, [bea], "option");
+  const enquiry = await me.booking({ title: "Raw", starts_on: day }, [ada]);
+  const { path } = await me.send(201, "POST", `models/${ada}/links`, { until: addDays(today, 30) });
+  const guest = visitor();
+  const answer = (status, body) => expect(status, guest, "POST", `/api${path}/answer`, body);
+  await answer(200, { id, answer: "no", note: "Exam that day" });
+  assert.ok((await guest("GET", path)).data.includes("You said no"));
+  assert.match((await me.call("GET", me.page(`bookings/${id}`))).data, /Said they can’t[\s\S]*Exam that day/);
+  assert.match((await me.call("GET", me.page("team/notices"))).data, /Ada said they can’t work/);
+  await answer(200, { id, answer: "yes", note: "" });
+  assert.equal((await me.read(id)).models[0].answer, "yes");
+  for (const wrong of [beas, enquiry, "nothing"]) await answer(404, { id: wrong, answer: "yes" });
+  await answer(400, { id, answer: "perhaps" });
+  sql("UPDATE jobs SET starts_on = ? WHERE id = ?", addDays(day, 1), id);
+  assert.equal((await me.read(id)).models[0].answer, null);
+  assert.ok((await guest("GET", path)).data.includes("Can you do this?"));
+});
+
 test("model links end, can be cancelled, and stay in their workspace", async () => {
   const me = await agency();
   const ada = await me.model("Ada");

@@ -55,7 +55,7 @@ export function ModelsPart({ path, status, today, currency, canWrite, canMoney, 
           <li key={model.model_id} className="arrive grid gap-3 rounded-[10px] bg-card p-3">
             <div className="flex flex-wrap items-center gap-x-4">
               <Face name={model.name} src={faces[model.model_id]} className="w-14 text-lg" />
-              <b className="mr-auto text-xl">{model.name}</b>
+              <span className="mr-auto"><b className="text-xl">{model.name}</b>{model.answer && <span className="flex flex-wrap items-center gap-x-2"><Badge tone={model.answer === "yes" ? "good" : "bad"}>{model.answer === "yes" ? "Said yes" : "Said they can’t"}</Badge>{model.reply && <span className="text-sm wrap-anywhere">{model.reply}</span>}</span>}</span>
               <div className="flex flex-wrap items-center gap-x-2">
                 {canMoney && editing !== model.model_id && <span>{moneyText(model.fee ?? 0, currency)}</span>}
                 {canMoney && editing !== model.model_id && <TextButton aria-label={`Change ${model.name}’s fee`} onClick={() => setEditing(model.model_id)}>Change fee</TextButton>}

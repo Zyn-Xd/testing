@@ -2,7 +2,7 @@
 export const backedUp = [
   "members", "models", "model_details", "model_measurements", "model_labels", "model_dates", "model_photos", "applications", "application_settings", "files", "comments",
   "clients", "client_details", "client_billing", "client_tags", "client_contacts", "client_log", "client_tasks", "client_merges",
-  "jobs", "job_models", "booking_details", "booking_schedule", "booking_contacts", "booking_items", "booking_options", "booking_history",
+  "jobs", "job_models", "job_replies", "booking_details", "booking_schedule", "booking_contacts", "booking_items", "booking_options", "booking_history",
   "castings", "casting_roles", "casting_people", "casting_notes", "casting_slots", "packages", "package_models", "package_answers",
   "money_settings", "money_documents", "money_lines", "money_payments", "money_expenses", "money_payouts",
   "contract_templates", "contract_template_versions", "contract_documents", "contract_signers", "contract_events",
