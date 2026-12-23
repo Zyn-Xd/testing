@@ -1,8 +1,8 @@
-import { addDays, datesText, todayIn } from "@/lib/platform/bookings/days";
+import { datesText, todayIn } from "@/lib/platform/bookings/days";
 import { MOST } from "@/lib/platform/bookings/input";
 import { saveChange } from "@/lib/platform/bookings/save";
 import { getCore } from "@/lib/platform/core";
-import { day } from "@/lib/platform/input";
+import { readUntil } from "@/lib/platform/links";
 import { hashToken, newId, newToken } from "@/lib/platform/secrets";
 import { requireMember } from "@/lib/platform/session";
 import { env } from "@/lib/server/env";
@@ -12,9 +12,8 @@ import { readJson, Refuse, reply, route } from "@/lib/server/http";
 export const POST = route(async (request, { params }: { params: Promise<{ org: string; id: string }> }) => {
   const { org, id } = await params;
   const member = await requireMember(request, org, "write");
-  const until = day((await readJson(request, 1000)).until, "The last day the link works") as string;
+  const until = readUntil(member.org, (await readJson(request, 1000)).until);
   const today = todayIn(member.org.timezone);
-  if (until < today || until > addDays(today, 366)) throw new Refuse(400, "The link can work for up to a year from today.");
   const job = await getCore("jobs", member.org.id, id);
   const live = await env.DB.prepare("SELECT count(*) AS total FROM booking_shares WHERE job_id = ? AND org_id = ? AND expires_on >= ?").bind(job.id, member.org.id, today).first<{ total: number }>();
   if (live && live.total >= MOST.shares) throw new Refuse(409, `A booking can have up to ${MOST.shares} links. Cancel one first.`);
