@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import { DeleteAccount } from "@/components/studio/account/delete-account";
 import { Devices } from "@/components/studio/account/devices";
 import { EmailForm, NameForm, PasswordForm } from "@/components/studio/account/forms";
+import { RecoveryCodes, TwoStep } from "@/components/studio/account/safety";
 import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { pageUser } from "@/lib/platform/session";
 import { beforeDeleting, listDevices, rememberDevice, sessionHash } from "@/lib/platform/team/account";
+import { getSafety } from "@/lib/platform/team/safety";
 import { dateText, whenText } from "@/lib/platform/team/time";
 
 export const dynamic = "force-dynamic";
@@ -21,17 +23,16 @@ export default async function Page() {
   const visit = await headers();
   const current = await sessionHash(visit);
   await rememberDevice(current, visit.get("user-agent"));
-  const [devices, workspaces] = await Promise.all([listDevices(user.id), beforeDeleting(user.id)]);
+  const [devices, workspaces, safety] = await Promise.all([listDevices(user.id), beforeDeleting(user.id), getSafety(user.id)]);
   return (
     <main className="mx-auto max-w-[820px] px-[max(4vw,18px)] py-12">
       <PageHead title="Your account"><ButtonLink look="quiet" href="/studio">Your workspaces</ButtonLink></PageHead>
       <div className="grid gap-5">
         <Card title="Name"><NameForm name={user.name} /></Card>
         <Card title="Email"><EmailForm key={user.email} email={user.email} /></Card>
-        <Card title="Password">
-          <PasswordForm />
-          <p className="mt-4 text-soft">There’s no “forgot password” email yet. If you lose your password, you can’t get back in, so keep it somewhere safe.</p>
-        </Card>
+        <Card title="Password"><PasswordForm /></Card>
+        <Card title="Recovery codes"><RecoveryCodes left={safety.codesLeft} /></Card>
+        <Card title="Two-step sign-in"><TwoStep on={safety.twoStep} /></Card>
         <Card title="Signed-in devices">
           <Devices devices={devices.map((d) => ({ id: d.id, name: d.name, seen: d.seen_at && whenText(d.seen_at, ZONE), ends: dateText(d.expires_at, ZONE), current: d.id === current }))} />
         </Card>

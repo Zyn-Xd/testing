@@ -18,19 +18,51 @@ const Frame = ({ title, children }: { title: string; children: ReactNode }) => (
 
 export function EnterForm() {
   const { send, busy, problem } = useSend();
+  const [asking, setAsking] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
-    const answer = await send<{ handle: string | null }>("POST", "enter", fields(event), false);
-    if (answer) open(answer.handle);
+    const answer = await send<{ handle: string | null; needsCode?: true }>("POST", "enter", fields(event), false);
+    if (answer?.needsCode) setAsking(true);
+    else if (answer) open(answer.handle);
   };
   return (
     <Frame title="Sign in">
       <form onSubmit={submit} className="grid gap-4">
         <Input label="Email" name="email" type="email" autoComplete="email" required />
         <Input label="Password" name="password" type="password" autoComplete="current-password" required />
+        {asking && (
+          <div>
+            <Input label="Code from your authenticator app" name="code" autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} maxLength={20} autoFocus required />
+            <p className="mt-1.5 text-soft">Lost your phone? Type a recovery code instead.</p>
+          </div>
+        )}
         <Problem>{problem}</Problem>
         <Button type="submit" look="red" disabled={busy} className="justify-center">Sign in</Button>
+        <p><a href="/recover" className="font-semibold underline">Forgot your password?</a></p>
         <p>New here? <a href="/join" className="font-semibold underline">Create an account</a>. Or <a href="/" className="font-semibold underline">see how it works</a>.</p>
       </form>
+    </Frame>
+  );
+}
+
+export function RecoverForm() {
+  const { send, busy, problem } = useSend();
+  const [done, setDone] = useState(false);
+  const submit = async (event: FormEvent<HTMLFormElement>) => setDone(Boolean(await send("POST", "recover", fields(event), false)));
+  return (
+    <Frame title="Choose a new password">
+      {done ? (
+        <div role="status"><p>Your password is changed, and every device is signed out.</p><p className="mt-4"><a href="/enter" className="font-semibold underline">Sign in</a></p></div>
+      ) : (
+        <form onSubmit={submit} className="grid gap-4">
+          <p>You need one of the recovery codes you saved from your account page.</p>
+          <Input label="Email" name="email" type="email" autoComplete="email" required />
+          <Input label="Recovery code" name="code" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCD-EFGH-IJKL" maxLength={20} required />
+          <Input label="New password (12 characters or more)" name="next" type="password" autoComplete="new-password" minLength={12} maxLength={200} required />
+          <Problem>{problem}</Problem>
+          <Button type="submit" look="red" disabled={busy} className="justify-center">Change password</Button>
+          <p>No codes? If someone else owns your workspace, they can invite you again with another email. <a href="/enter" className="font-semibold underline">Back to sign in</a></p>
+        </form>
+      )}
     </Frame>
   );
 }

@@ -26,7 +26,7 @@ test("changing name and email", async () => {
   assert.equal((await me.call("PUT", `${account}/email`, { email, password })).status, 200);
   assert.deepEqual([(await enter(me.email)).status, (await enter(email)).status], [401, 200]);
   const page = (await me.call("GET", "/account")).data;
-  assert.ok(page.includes("New Name") && page.includes(email) && page.includes("forgot password"));
+  assert.ok(page.includes("New Name") && page.includes(email) && page.includes("Recovery codes"));
 });
 
 test("a new password signs out other devices", async () => {

@@ -20,7 +20,8 @@ export function useSend() {
         if (refresh) router.refresh();
         return answer;
       } catch (error) {
-        if (error instanceof ApiError && error.status === 401) location.assign("/enter");
+        // On the sign-in pages a 401 is a wrong password, and reloading would hide the message.
+        if (error instanceof ApiError && error.status === 401 && /^\/(studio|account)/.test(location.pathname)) location.assign("/enter");
         setProblem(error instanceof Error ? error.message : "Something went wrong. Please try again.");
         return null;
       } finally {
