@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ApplyPage } from "@/components/site-builder/apply-page";
 import { CallsPage } from "@/components/site-builder/calls-page";
 import { imagePath, modelPhotoPath } from "@/components/site-builder/parts";
@@ -12,7 +12,7 @@ import { type OpenCall, openCalls } from "@/lib/platform/castings/calls";
 import { modelAbout } from "@/lib/platform/models/about";
 import { type ApplySettings, applySettings } from "@/lib/platform/models/applications";
 import { pageMember } from "@/lib/platform/session";
-import { loadImages, loadLiveSite, loadPhotoSizes, loadPreview, loadPublicModels } from "@/lib/platform/site/public";
+import { loadImages, loadLiveSite, loadPhotoSizes, loadPreview, loadPublicModels, movedTo } from "@/lib/platform/site/public";
 import { letterIcon } from "@/lib/platform/site/icon";
 import { isProgram, pageImages, pagePath, readPath } from "@/lib/platform/site/rules";
 import type { SitePage } from "@/lib/platform/site/types";
@@ -42,6 +42,10 @@ async function find({ params, searchParams }: Props) {
   const applyHere = !written && place?.slug === "apply" && (join?.open === true || call !== null);
   const callsHere = !written && place?.slug === "castings";
   const page = applyHere || callsHere ? site && { ...site.doc.pages[0], id: place.slug, slug: place.slug, sections: [] } : written;
+  if (site && place && !place.model && !page) {
+    const now = await movedTo(site, place.slug);
+    if (now) permanentRedirect(pagePath(handle, now, place.lang) + preview);
+  }
   if (!site || !place || !page || (place.lang === "fr" && !site.doc.settings.french)) notFound();
   const about = typeof query.about === "string" && page.sections.some((s) => s.type === "contact") ? query.about : null;
   const listed = place.model || about || page.sections.some((s) => s.type === "models");

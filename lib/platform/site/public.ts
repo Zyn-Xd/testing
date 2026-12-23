@@ -17,6 +17,13 @@ export const loadLiveSite = cache(async (handle: string): Promise<PublicSite | n
   return row && { orgId: row.org_id, kind: row.kind, handle, timezone: row.timezone, doc: JSON.parse(row.doc) as SiteDoc, publishedAt: row.created_at };
 });
 
+/** Where a page that used to have this address lives now. Null when it never existed, or has been taken down. */
+export async function movedTo(site: PublicSite, slug: string): Promise<string | null> {
+  const row = await env.DB.prepare("SELECT page_id FROM site_moves WHERE org_id = ? AND slug = ?").bind(site.orgId, slug).first<{ page_id: string }>();
+  const page = row && site.doc.pages.find((p) => p.id === row.page_id);
+  return page && page.slug !== slug ? page.slug : null;
+}
+
 /** The draft, or an earlier version by its number. Only for someone already checked with pageMember. */
 export const loadPreview = cache(async ({ id: orgId, kind, handle, timezone }: Org, version: number | null): Promise<PublicSite | null> => {
   if (version === null) {

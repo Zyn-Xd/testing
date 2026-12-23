@@ -11,6 +11,7 @@ Each workspace can have its own public website at `/m/<handle>`. It is off until
 - Page saves send the revision they started from, so two people can't overwrite each other without knowing.
 - A model is shown only while they are in `site_models` and active. Taking someone off works at once, whatever version is live.
 - Photos are served to the public only while the live version uses them. Their descriptions are read live, not from the version.
+- When a page's address changes, the old one is kept in `site_moves` and leads to the page's address in the live version. It does nothing until the change is published.
 - French pages are at `/m/<handle>/fr/...`. Missing French shows the English, marked as English.
 - `/m/<handle>/apply` is the application form, when it is open. Its answers belong to the models module: see `lib/platform/models/applications.ts`.
 - A message sent from a model's page carries that model (`site_messages.model_id`), and the enquiry made from it has them on it.
@@ -21,7 +22,7 @@ Each workspace can have its own public website at `/m/<handle>`. It is off until
 
 ## Tables
 
-`sites`, `site_pages`, `site_versions`, `site_images`, `site_image_files`, `site_models`, `site_messages`, `site_enquiries`, `site_visits`.
+`sites`, `site_pages`, `site_versions`, `site_images`, `site_image_files`, `site_models`, `site_messages`, `site_enquiries`, `site_visits`, `site_moves`.
 The primary key of `site_enquiries` is what makes a message become an enquiry only once.
 
 ## Addresses
