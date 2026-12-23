@@ -15,7 +15,7 @@ export default async function Page({ params, searchParams }: Props) {
   const member = await pageMember((await params).org, "money");
   const { org } = member;
   const { years, year } = reportYears(member, (await searchParams).year);
-  const { months, clients, models, outcomes } = await yearReport(member, year);
+  const { months, clients, models, outcomes, finding } = await yearReport(member, year);
   const base = `/studio/${org.handle}`;
   const money = (pence: number) => moneyText(pence, org.currency);
   const total = (key: "bookings" | "days" | "invoiced" | "commission") => months.reduce((sum, month) => sum + month[key], 0);
@@ -38,6 +38,8 @@ export default async function Page({ params, searchParams }: Props) {
           <p className="mt-3 max-w-[70ch] text-soft">
             {outcomes.asked === 0 ? "No enquiries were added this year." : `Of ${outcomes.asked} ${outcomes.asked === 1 ? "enquiry" : "enquiries"} added this year, ${outcomes.won} went ahead, ${outcomes.lost} ${outcomes.lost === 1 ? "was" : "were"} cancelled and ${outcomes.open} ${outcomes.open === 1 ? "is" : "are"} still open.${decided ? ` That is ${Math.round((outcomes.won / decided) * 100)}% of those decided.` : ""}`}
           </p>
+          {finding.castings > 0 && <p className="mt-3 max-w-[70ch] text-soft">{`You ran ${finding.castings} ${finding.castings === 1 ? "casting" : "castings"} and put models forward ${finding.put_forward} ${finding.put_forward === 1 ? "time" : "times"}. Clients chose them ${finding.chosen} ${finding.chosen === 1 ? "time" : "times"}${finding.put_forward ? `, or ${Math.round((finding.chosen / finding.put_forward) * 100)}%` : ""}.`}</p>}
+          {finding.applied > 0 && <p className="mt-3 max-w-[70ch] text-soft">{`${finding.applied} ${finding.applied === 1 ? "person" : "people"} applied from your website and you accepted ${finding.accepted}.`}</p>}
         </Card>
         <Section title="By model" sheet="models">
           {models.length ? (

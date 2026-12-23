@@ -56,7 +56,7 @@ export default async function Page({ params, searchParams }: Props) {
       {problem ? <Problem>{problem}</Problem> : models.length === 0 ? (
         <Empty><p>{filtered || page > 1 ? "No models match. Try fewer filters." : canWrite ? "No models yet. Add your first one to start your roster." : "No models yet. Someone who can change records needs to add them."}</p></Empty>
       ) : several ? (
-        <Several key={models.map((model) => model.id).join()} handle={handle} models={models} tags={labels.tags} />
+        <Several handle={handle} models={models} tags={labels.tags} />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {models.map((model) => (

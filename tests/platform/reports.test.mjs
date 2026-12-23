@@ -43,3 +43,20 @@ test("reports are only for people who may see money", async () => {
   assert.equal((await me.call("GET", me.api("reports/secrets"))).status, 404);
   assert.equal((await me.call("GET", me.page("reports?year=banana"))).status, 200);
 });
+
+test("the year says how castings and applications went", async () => {
+  const me = await moneyWorkspace();
+  const other = await moneyWorkspace();
+  const casting = (org) => {
+    const [id, role] = [crypto.randomUUID(), crypto.randomUUID()];
+    sql("INSERT INTO castings (id, org_id, title, created_at, updated_at) VALUES (?, ?, 'Counted', ?, 0)", id, org, Date.now());
+    sql("INSERT INTO casting_roles (id, org_id, casting_id, name, wanted, position) VALUES (?, ?, ?, 'Lead', 1, 0)", role, org, id);
+    return [id, role];
+  };
+  const [id, role] = casting(me.ids.org);
+  casting(other.ids.org);
+  sql("INSERT INTO casting_people (id, org_id, casting_id, role_id, model_id, stage, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'chosen', 0, 0)", crypto.randomUUID(), me.ids.org, id, role, me.ids.model);
+  const page = (await me.call("GET", me.page("reports"))).data;
+  assert.ok(page.includes("You ran 1 casting and put models forward 1 time. Clients chose them 1 time, or 100%."));
+  assert.ok(!page.includes("applied from your website"));
+});
