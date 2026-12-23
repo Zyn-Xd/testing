@@ -3,11 +3,11 @@ import type { ComponentProps, ReactNode } from "react";
 import { Badge } from "@/components/studio/ui";
 import { cn } from "@/lib/cn";
 import { starterNote } from "@/lib/platform/contracts/starters";
-import type { Status } from "@/lib/platform/contracts/types";
+import { type Status, statusNames } from "@/lib/platform/contracts/types";
 import { tab } from "../ui";
 
-const names: Record<Status, [string, ComponentProps<typeof Badge>["tone"]]> = { draft: ["Draft", "plain"], sent: ["Waiting for signatures", "warn"], completed: ["Signed by everyone", "good"], declined: ["Declined", "bad"], cancelled: ["Cancelled", "plain"] };
-export const StatusBadge = ({ status, late = false }: { status: Status; late?: boolean }) => (status === "sent" && late ? <Badge tone="bad">Ran out of time</Badge> : <Badge tone={names[status][1]}>{names[status][0]}</Badge>);
+const tones: Record<Status, ComponentProps<typeof Badge>["tone"]> = { draft: "plain", sent: "warn", completed: "good", declined: "bad", cancelled: "plain" };
+export const StatusBadge = ({ status, late = false }: { status: Status; late?: boolean }) => (status === "sent" && late ? <Badge tone="bad">Ran out of time</Badge> : <Badge tone={tones[status]}>{statusNames[status]}</Badge>);
 
 export const TextLink = ({ className, ...rest }: ComponentProps<typeof Link>) => <Link className={cn("inline-flex min-h-11 items-center font-semibold underline underline-offset-4", className)} {...rest} />;
 export const Note = ({ children }: { children: ReactNode }) => <p className="max-w-none rounded-[20px] bg-[light-dark(#fdeccb,#46330f)] px-5 py-3.5 text-[light-dark(#6b4300,#ffdc9a)]">{children}</p>;

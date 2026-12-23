@@ -25,3 +25,5 @@ export const MOST_BLANKS = 80;
 export const PAGE = 25;
 /** Room for the longest text and all its blanks in one request. */
 export const MOST_JSON = 120_000;
+
+export const statusNames: Record<Status, string> = { draft: "Draft", sent: "Waiting for signatures", completed: "Signed by everyone", declined: "Declined", cancelled: "Cancelled" };

@@ -55,16 +55,21 @@ const lineColumns = `d.id, d.title, d.status, d.fees, c.name AS client, m.name A
   FROM contract_documents d LEFT JOIN clients c ON c.id = d.client_id AND c.org_id = d.org_id LEFT JOIN models m ON m.id = d.model_id AND m.org_id = d.org_id`;
 const line = (r: LineRow): DocumentLine => ({ id: r.id, title: r.title, status: r.status, fees: r.fees === 1, client: r.client, model: r.model, signBy: r.sign_by, endsOn: r.ends_on, signed: r.signed, signers: r.signers, updatedAt: r.updated_at });
 
-export async function listDocuments(member: Member, { status, search, client, model, job, page }: Search) {
-  const { results } = await env.DB.prepare(
+const matching = (member: Member, { status, search, client, model, job }: Search, limit: number, from: number) =>
+  env.DB.prepare(
     `SELECT ${lineColumns} WHERE d.org_id = ?1 AND (d.fees = 0 OR ?2 = 1)
       AND (?3 = 'all' OR d.status = ?3 OR (?3 = 'late' AND d.status = 'sent' AND d.sign_by < ?4))
       AND (?5 = '' OR d.client_id = ?5) AND (?6 = '' OR d.model_id = ?6) AND (?7 = '' OR d.job_id = ?7)
       AND (d.title LIKE ?8 ESCAPE '\\' OR c.name LIKE ?8 ESCAPE '\\' OR m.name LIKE ?8 ESCAPE '\\')
       ORDER BY d.updated_at DESC, d.id LIMIT ?9 OFFSET ?10`,
-  ).bind(member.org.id, feesOk(member), status, todayIn(member.org.timezone), client, model, job, likeText(search), PAGE + 1, (page - 1) * PAGE).all<LineRow>();
+  ).bind(member.org.id, feesOk(member), status, todayIn(member.org.timezone), client, model, job, likeText(search), limit, from).all<LineRow>();
+
+export async function listDocuments(member: Member, search: Search) {
+  const { results } = await matching(member, search, PAGE + 1, (search.page - 1) * PAGE);
   return { documents: results.slice(0, PAGE).map(line), more: results.length > PAGE };
 }
+/** Every contract that matches, for a spreadsheet. Those with fees are left out for people who can't see them, as in the list. */
+export const everyDocument = async (member: Member, search: Search) => (await matching(member, search, 10_000, 0)).results.map(line);
 
 /** Signed contracts that end soon, or contracts still waiting whose signing date is near or gone. Soonest first. */
 export async function endingSoon(member: Member, kind: "contracts" | "signing", days: number, page = 1) {

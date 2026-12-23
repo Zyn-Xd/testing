@@ -22,7 +22,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const choices = (rows: { id: string; name: string }[]) => [{ id: "", name: "Any" }, ...rows.map(({ id, name }) => ({ id, name }))];
   return (
     <>
-      <PageHead title="Contracts" note={feesOk(member) ? undefined : "Contracts that contain fees aren’t shown to your role."}>{can(member.role, "write") && <ButtonLink href={`${base}/new`} look="red">New contract</ButtonLink>}</PageHead>
+      <PageHead title="Contracts" note={feesOk(member) ? undefined : "Contracts that contain fees aren’t shown to your role."}>{documents.length > 0 && <ButtonLink look="quiet" href={`/api/studio/${member.org.handle}/contracts/export?${new URLSearchParams(Object.entries(query).filter(([, value]) => value))}`}>Spreadsheet</ButtonLink>}{can(member.role, "write") && <ButtonLink href={`${base}/new`} look="red">New contract</ButtonLink>}</PageHead>
       <SubMenu base={base} open="" />
       <form className="mb-6 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
         <Input label="Search" name="q" type="search" defaultValue={found.search} placeholder="Title, client or model" maxLength={100} />
