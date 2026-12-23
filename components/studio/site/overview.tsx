@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
+import { layouts } from "@/lib/platform/site/start";
 import type { PageKind } from "@/lib/platform/site/types";
 import { Badge, Button, ButtonLink, Card, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
@@ -12,11 +13,20 @@ export function StartSite({ handle }: { handle: string }) {
   const { send, busy, problem } = useSend();
   return (
     <Card title="Start your website">
-      <div className="grid justify-items-start gap-5">
-        <p>You get a first draft with home, about, models and contact pages. Nobody else sees it until you publish.</p>
+      <form className="grid justify-items-start gap-5" onSubmit={(event) => { event.preventDefault(); void send("POST", `${handle}/site`, Object.fromEntries(new FormData(event.currentTarget))); }}>
+        <p>Choose what to begin with. You can add, move and remove everything later, and nobody else sees it until you publish.</p>
+        <fieldset className="grid w-full gap-3 sm:grid-cols-2">
+          <legend className="sr-only">What to begin with</legend>
+          {layouts.map((layout, i) => (
+            <label key={layout.id} className="flex gap-3 rounded-[10px] border border-line p-4 transition-colors has-checked:border-ink has-checked:bg-card">
+              <input type="radio" name="layout" value={layout.id} defaultChecked={i === 0} className="mt-1 size-5 flex-none accent-ink" />
+              <span><b className="text-lg font-semibold">{layout.name}</b><span className="block text-soft">{layout.words}</span></span>
+            </label>
+          ))}
+        </fieldset>
         <Problem>{problem}</Problem>
-        <Button look="red" disabled={busy} onClick={() => send("POST", `${handle}/site`, {})}>Start the draft</Button>
-      </div>
+        <Button type="submit" look="red" disabled={busy}>Start the draft</Button>
+      </form>
     </Card>
   );
 }

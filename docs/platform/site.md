@@ -5,6 +5,7 @@ Each workspace can have its own public website at `/m/<handle>`. It is off until
 ## How it works
 
 - The draft is the look and details (`sites.settings`) and one row for each page (`site_pages`). Every change adds one to `sites.revision`.
+- `layouts` in `start.ts` are the ways a new site can begin. They only choose pages and sections, and leave empty whatever only the agency knows.
 - Publishing checks that nothing looks unfinished (`problems` in `rules.ts`), then copies the whole draft into one `site_versions` row. Visitors only ever get that row.
 - Going back either puts an earlier version online or copies it over the draft. The last 30 versions are kept.
 - `/m/<handle>?draft=1` and `?version=3` are previews for signed-in managers. They say noindex.

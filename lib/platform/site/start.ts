@@ -34,13 +34,35 @@ export function newPage(kind: PageKind, slug: string, name: Both): SitePage {
   return { id: newId(), kind, slug, inMenu: true, name, title: both(), description: both(), sections: sections[kind]() };
 }
 
-export function newSite(org: Org): { settings: SiteSettings; pages: SitePage[] } {
-  const roster = newPage("roster", "models", both("Models", "Mannequins"));
+/** The ways a new website can begin. Each only decides which pages and sections are there, so all of it can be changed later. */
+export const layouts = [
+  { id: "agency", name: "Agency", words: "Home, about, models and contact. The home page shows your models." },
+  { id: "roster", name: "Models first", words: "Your models open the site, with questions clients ask and one contact page." },
+  { id: "story", name: "Tell your story", words: "Home, about, services, models and contact, with room for facts and what people say." },
+  { id: "single", name: "One page", words: "Everything on one page. Good for a small roster or one person." },
+] as const;
+export type Layout = (typeof layouts)[number]["id"];
+
+export function newSite(org: Org, layout: Layout = "agency"): { settings: SiteSettings; pages: SitePage[] } {
+  const models = both("Models", "Mannequins");
+  const about = newPage("about", "about", both("About", "À propos"));
+  const roster = newPage("roster", "models", models);
   const contact = newPage("contact", "contact", both("Contact", "Contact"));
-  const home = { ...newPage("home", "", both("Home", "Accueil")), sections: [newSection("opening", both(org.name)), newSection("models", both("Models", "Mannequins"))] };
-  home.sections.push({ id: newId(), type: "action", heading: both("Get in touch", "Contactez-nous"), text: both(), tone: "strong", button: { label: both("Send a message", "Envoyer un message"), to: `page:${contact.id}` } });
+  const opening = () => newSection("opening", both(org.name));
+  const home = (...sections: Section[]): SitePage => ({ ...newPage("home", "", both("Home", "Accueil")), sections });
+  const getInTouch = (): Section => ({ id: newId(), type: "action", heading: both("Get in touch", "Contactez-nous"), text: both(), tone: "strong", button: { label: both("Send a message", "Envoyer un message"), to: `page:${contact.id}` } });
+  const questions = () => newSection("questions", both("Questions", "Questions"));
+  const pages: Record<Layout, () => SitePage[]> = {
+    agency: () => [home(opening(), newSection("models", models), getInTouch()), about, roster, contact],
+    roster: () => [home(newSection("models", both(org.name)), questions(), getInTouch()), contact],
+    story: () => [
+      home(opening(), newSection("facts", both("In short", "En bref")), newSection("models", models), newSection("quotes", both("What people say", "Ce qu’on dit de nous")), getInTouch()),
+      about, newPage("custom", "services", both("Services", "Services")), roster, contact,
+    ],
+    single: () => [{ ...home(opening(), newSection("text", both("About", "À propos")), newSection("models", models), newSection("contact", both("Contact", "Contact"))), inMenu: false }],
+  };
   return {
     settings: { name: org.name, french: false, theme: { colours: "gallery", accent: "", type: "display", size: "large", corners: "square" }, email: "", phone: "", place: both(), instagram: "" },
-    pages: [home, newPage("about", "about", both("About", "À propos")), roster, contact],
+    pages: pages[layout](),
   };
 }

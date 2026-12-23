@@ -1,9 +1,9 @@
-import { object, whole } from "@/lib/platform/input";
+import { object, oneOf, whole } from "@/lib/platform/input";
 import { logged } from "@/lib/platform/orgs";
 import { requireMember } from "@/lib/platform/session";
 import { siteSettings } from "@/lib/platform/site/check";
 import { checkReferences, clash, getDraft, insertPage } from "@/lib/platform/site/data";
-import { newSite } from "@/lib/platform/site/start";
+import { layouts, newSite } from "@/lib/platform/site/start";
 import { env } from "@/lib/server/env";
 import { readJson, Refuse, reply, route } from "@/lib/server/http";
 
@@ -12,7 +12,8 @@ type Context = { params: Promise<{ org: string }> };
 /** Starts the site with a first draft. */
 export const POST = route(async (request, { params }: Context) => {
   const member = await requireMember(request, (await params).org, "manage");
-  const { settings, pages } = newSite(member.org);
+  const { layout = "agency" } = await readJson(request, 500);
+  const { settings, pages } = newSite(member.org, oneOf(layout, layouts.map((one) => one.id), "The layout"));
   try {
     await env.DB.batch([
       env.DB.prepare("INSERT INTO sites (org_id, settings, updated_at) VALUES (?, ?, ?)").bind(member.org.id, JSON.stringify(settings), Date.now()),
