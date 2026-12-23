@@ -14,7 +14,7 @@ export async function sessionHash(headers: Headers) {
   return token ? hashToken(token) : "";
 }
 
-/** Notes which device a session is on. Sessions are made without that, so it's filled in when the account page opens. */
+/** Notes when a session last opened the account page. The name is there from signing in, but a browser can change its own. */
 export const rememberDevice = (hash: string, agent: string | null) =>
   env.DB.prepare("INSERT INTO account_devices (hash, name, seen_at) SELECT hash, ?2, ?3 FROM user_sessions WHERE hash = ?1 ON CONFLICT (hash) DO UPDATE SET name = excluded.name, seen_at = excluded.seen_at").bind(hash, deviceName(agent), Date.now()).run();
 

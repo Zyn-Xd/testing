@@ -13,5 +13,5 @@ export const POST = route(async (request) => {
   if (!(await checkPassword(String(input.password ?? "").slice(0, 200), user?.password)) || !user) throw new Refuse(401, "That email and password don’t match.");
   if (!(await secondStep(request, user.id, input.code))) return reply({ needsCode: true });
   const [first] = await orgsOf(user.id);
-  return reply({ handle: first?.handle ?? null }, 200, { "set-cookie": await startSession(user.id) });
+  return reply({ handle: first?.handle ?? null }, 200, { "set-cookie": await startSession(request, user.id) });
 });

@@ -21,5 +21,5 @@ export const POST = route(async (request) => {
     env.DB.prepare("INSERT INTO users (id, email, name, password, created_at) VALUES (?, ?, ?, ?, ?)").bind(id, address, name, await hashPassword(password), Date.now()),
     ...newOrg(id, org),
   ]);
-  return reply({ handle: org.handle }, 201, { "set-cookie": await startSession(id) });
+  return reply({ handle: org.handle }, 201, { "set-cookie": await startSession(request, id) });
 });

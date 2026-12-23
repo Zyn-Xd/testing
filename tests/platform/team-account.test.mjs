@@ -101,3 +101,12 @@ test("deleting an account", async () => {
   const next = await workspace();
   assert.equal((await next.call("POST", "/api/studio/workspaces", { name: "Again", handle: me.handle, kind: "solo" })).status, 201);
 });
+
+test("a device has a name from the moment it signs in", async () => {
+  const me = await workspace();
+  const phone = visitor();
+  assert.equal((await phone("POST", "/api/studio/enter", { email: me.email, password: me.password }, { "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Version/26.0 Mobile Safari/604.1" })).status, 200);
+  const { devices } = (await me.call("GET", "/api/studio/account/devices")).data;
+  assert.ok(devices.some((device) => device.name === "Safari on iPhone"), JSON.stringify(devices));
+  assert.ok(devices.every((device) => device.name));
+});
