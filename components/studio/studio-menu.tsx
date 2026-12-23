@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import type { Module } from "@/lib/platform/modules";
 import { MenuIcon } from "./menu-icon";
+import { StudioSearch } from "./search";
 import { useSend } from "./use-send";
 
 type Links = Pick<Module, "path" | "name" | "group" | "icon">[];
@@ -22,10 +23,11 @@ export function StudioMenu(props: Props) {
     <>
       <details ref={phone} className="group border-b border-line bg-side lg:hidden print:hidden">
         <summary className="flex min-h-14 list-none items-center justify-between gap-4 px-5 font-semibold [&::-webkit-details-marker]:hidden"><span className="truncate font-display text-2xl font-extrabold">{props.name}</span><span className="group-open:hidden">Menu</span><span className="hidden group-open:inline">Close</span></summary>
-        <div className="px-3 pb-4"><Links {...props} path={path} /></div>
+        <div className="px-3 pb-4"><StudioSearch handle={props.handle} places={props.links} /><Links {...props} path={path} /></div>
       </details>
       <aside className="sticky top-0 hidden h-svh flex-col overflow-y-auto border-r border-line bg-side px-3 py-4 lg:flex print:hidden">
         <Link href="/studio" title="All workspaces" className="mb-4 rounded-[10px] px-2.5 py-1.5 font-display text-2xl leading-none font-extrabold wrap-anywhere hover:bg-ink/6">{props.name}</Link>
+        <StudioSearch handle={props.handle} places={props.links} />
         <Links {...props} path={path} />
       </aside>
     </>
