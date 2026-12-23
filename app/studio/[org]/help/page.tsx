@@ -18,6 +18,7 @@ const answers: Answer[] = [
   { q: "How do I find new people for a casting?", needs: "manage", a: (to) => <>Open it from {to("castings", "Castings")} and choose Advertise beside a role. It shows on your website until the last day to apply, and people who apply are under {to("models/applications", "Applications")}.</> },
   { q: "How am I warned before something runs out?", a: (to) => <>Give files, checks on models and usage a last day. They show on {to("todo", "To do")} 30 days before.</> },
   { q: "Can I change many models at once?", needs: "write", a: (to) => <>Yes. In {to("models", "Models")} choose Change several, tick them, then add a tag, pause or archive them together.</> },
+  { q: "Who is free on these days?", a: (to) => <>Open {to("bookings/free", "Who’s free")}, put in the days and tick the box to hide everyone who is booked or away.</> },
   { q: "Can I have bookings in my phone’s calendar?", a: (to) => <>Yes. At the foot of the {to("bookings/calendar", "calendar")}, make a link and add it to your calendar app.</> },
   { q: "How do I bring in models or clients from a spreadsheet?", needs: "write", a: (to) => <>Use {to("models/import", "Import models")} or {to("clients/import", "Import clients")}. You see what will be added before anything is saved.</> },
   { q: "A client books the same job every season. Do I type it again?", needs: "write", a: (to) => <>No. Open the last one from {to("bookings", "Bookings")} and choose Copy.</> },

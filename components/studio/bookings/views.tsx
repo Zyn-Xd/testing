@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { tab } from "../ui";
 
-const views = [["", "List"], ["/board", "Board"], ["/calendar", "Calendar"]] as const;
+const views = [["", "List"], ["/board", "Board"], ["/calendar", "Calendar"], ["/free", "Who’s free"]] as const;
 
-/** Switches between the three ways of looking at bookings. */
+/** Switches between the ways of looking at bookings. */
 export const Views = ({ base, now }: { base: string; now: (typeof views)[number][1] }) => (
   <nav aria-label="Ways to see bookings" className="mb-6 flex flex-wrap gap-2">
     {views.map(([path, name]) => (
