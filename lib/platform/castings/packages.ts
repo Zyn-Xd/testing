@@ -95,6 +95,26 @@ export async function deletePackage(member: Member, id: string) {
   ]);
 }
 
+/**
+ * Shortlists everyone a client said yes to in the casting this package is for. Only people still waiting for the client's answer move:
+ * someone at a callback, chosen or passed on has been decided by the team since. A "no" from another person on the client's side stops it.
+ */
+export async function shortlistYeses(member: Member, id: string) {
+  const pack = await getPackage(member.org.id, id);
+  if (!pack.casting_id) throw new Refuse(409, "This package isn’t for a casting.");
+  const casting = await getCasting(member.org.id, pack.casting_id);
+  if (casting.status !== "open") throw new Refuse(409, "Open the casting before you move people on.");
+  const [moved] = await env.DB.batch<{ id: string }>([
+    env.DB.prepare(
+      `UPDATE casting_people SET stage = 'shortlisted', updated_at = ?1 WHERE casting_id = ?2 AND org_id = ?3 AND stage = 'sent' AND (SELECT status FROM castings WHERE id = ?2) = 'open'
+      AND EXISTS (SELECT 1 FROM package_answers a WHERE a.package_id = ?4 AND a.model_id = casting_people.model_id AND a.answer = 'yes')
+      AND NOT EXISTS (SELECT 1 FROM package_answers a WHERE a.package_id = ?4 AND a.model_id = casting_people.model_id AND a.answer = 'no') RETURNING id`,
+    ).bind(Date.now(), casting.id, member.org.id, id),
+    loggedIfChanged(member, "Shortlisted the client’s yeses", casting.title, casting.id),
+  ]);
+  return moved.results.length;
+}
+
 /** Makes a private link. The token is given back once and only its hash is kept, so it can't be shown again. */
 export async function createLink(member: Member, id: string, input: Input) {
   const pack = await getPackage(member.org.id, id);

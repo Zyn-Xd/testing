@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DeletePackage } from "@/components/studio/castings/delete-package";
 import { PackageLinks } from "@/components/studio/castings/package-links";
+import { ShortlistYeses } from "@/components/studio/castings/shortlist-yeses";
 import { Badge, ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
 import { Face } from "@/components/studio/face";
@@ -42,6 +43,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
       <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
         <Card title="Models and answers">
           <p className="text-soft">{given.length ? answerKinds.map((kind) => `${answerNames[kind]}: ${given.filter((a) => a.answer === kind).length}`).join(", ") : "No answers yet."}</p>
+          {canWrite && pack.casting_id && given.some((a) => a.answer === "yes") && <ShortlistYeses handle={org.handle} id={pack.id} />}
           {pack.intro && <p className="mt-4 whitespace-pre-line wrap-anywhere">{pack.intro}</p>}
           <ol className="mt-4 divide-y divide-line">
             {items.map((item, i) => {

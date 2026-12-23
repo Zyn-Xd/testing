@@ -28,9 +28,9 @@ Client pages get models only from `publicModelDetails` in `lib/platform/castings
 
 ## Routes
 
-Under `/api/studio/<org>/castings`: `/`, `/<id>`, `/<id>/status`, `/<id>/people`, `/<id>/people/<person>/score`, `/<id>/notes`, `/<id>/slots`, `/<id>/slots/fill`, `/<id>/booking`, `/<id>/copy`, `/<id>/calendar`, `/<id>/invites`, `/<id>/calls/<role>`, `/packages`, `/packages/<id>`, `/packages/<id>/links`. For clients: `PUT /api/s/castings/<token>`.
+Under `/api/studio/<org>/castings`: `/`, `/<id>`, `/<id>/status`, `/<id>/people`, `/<id>/people/<person>/score`, `/<id>/notes`, `/<id>/slots`, `/<id>/slots/fill`, `/<id>/booking`, `/<id>/copy`, `/<id>/calendar`, `/<id>/invites`, `/<id>/calls/<role>`, `/packages`, `/packages/<id>`, `/packages/<id>/links`, `/packages/<id>/shortlist`. For clients: `PUT /api/s/castings/<token>`.
 
 ## Not done
 
 - Nothing is emailed. Links are copied and sent by hand, and nobody is told about appointments.
-- A client's answers don't move people through a casting's stages; staff do that.
+- A client's answers don't move anyone by themselves. Staff press “Shortlist the yeses” on the package, or move people one by one.
