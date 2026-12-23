@@ -8,16 +8,17 @@ export const sectionNames: Record<SectionType, string> = {
 };
 
 /** Page addresses the site needs for itself. */
-const reserved = new Set(["en", "fr", "image", "model-photo", "sitemap", "api", "apply", "castings"]);
+const reserved = new Set(["en", "fr", "image", "model-photo", "sitemap", "api", "apply", "castings", "news"]);
 export const isSlug = (value: string) => value.length <= 60 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) && !reserved.has(value);
 
 export const pagePath = (handle: string, slug: string, lang: Lang = "en") => `/m/${handle}${lang === "fr" ? "/fr" : ""}${slug && `/${slug}`}`;
 /** What goes after /m/<handle>/ for a model's own page. */
 export const modelSlug = (id: string) => `model/${id}`;
-/** Splits what follows /m/<handle>/ into a language and a page, or a model's own page. Null when it can't be either. */
-export function readPath(path: string[] = []): { lang: Lang; slug: string; model?: string } | null {
+/** Splits what follows /m/<handle>/ into a language and a page, a model's own page or some news. Null when it can't be either. */
+export function readPath(path: string[] = []): { lang: Lang; slug: string; model?: string; post?: string } | null {
   const [lang, rest]: [Lang, string[]] = path[0] === "fr" ? ["fr", path.slice(1)] : ["en", path];
   if (rest.length === 2 && rest[0] === "model" && /^[0-9a-f-]{36}$/.test(rest[1])) return { lang, slug: modelSlug(rest[1]), model: rest[1] };
+  if (rest.length === 2 && rest[0] === "news" && /^[a-z0-9-]{1,80}$/.test(rest[1])) return { lang, slug: `news/${rest[1]}`, post: rest[1] };
   return rest.length > 1 ? null : { lang, slug: rest[0] ?? "" };
 }
 

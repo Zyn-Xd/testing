@@ -24,9 +24,10 @@ export const DELETE = route(async (request, { params }: Context) => {
   const deleted = await env.DB.prepare(
     `DELETE FROM site_images WHERE id = ?1 AND org_id = ?2
       AND NOT EXISTS (SELECT 1 FROM site_pages WHERE org_id = ?2 AND instr(data, ?1))
+      AND NOT EXISTS (SELECT 1 FROM site_posts WHERE org_id = ?2 AND image = ?1)
       AND NOT EXISTS (SELECT 1 FROM sites WHERE org_id = ?2 AND instr(settings, ?1))
       AND NOT EXISTS (SELECT 1 FROM sites s JOIN site_versions v ON v.id = s.live_version WHERE s.org_id = ?2 AND instr(v.doc, ?1)) RETURNING id`,
   ).bind(image, org.id).first();
-  if (!deleted) throw new Refuse(409, "This photo is used on the website. Take it out of its pages, or the logo, publish, then delete it.");
+  if (!deleted) throw new Refuse(409, "This photo is used on the website. Take it out of its pages, its news or the logo, publish, then delete it.");
   return reply({ ok: true });
 });

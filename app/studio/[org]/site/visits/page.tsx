@@ -15,7 +15,7 @@ export default async function Page({ params, searchParams }: Props) {
   const [visits, draft] = await Promise.all([visitsOf(org, length), findDraft(org.id)]);
   const most = Math.max(...visits.days.map((d) => d.views), 1);
   const names = new Map(draft?.pages.map((p) => [p.slug, p.name.en]));
-  const nameOf = (slug: string, model: string | null) => model ?? names.get(slug) ?? (slug === "castings" ? "Castings" : slug === "apply" ? "The application form" : "A page you’ve taken down");
+  const nameOf = (slug: string, model: string | null) => model ?? names.get(slug) ?? (slug === "news" ? "News" : slug.startsWith("news/") ? `News: ${slug.slice(5)}` : slug === "castings" ? "Castings" : slug === "apply" ? "The application form" : "A page you’ve taken down");
   return (
     <div className="grid gap-5">
       <nav aria-label="How many days" className="flex flex-wrap gap-2">{lengths.map((days) => <Link key={days} href={`/studio/${org.handle}/site/visits?days=${days}`} aria-current={days === length ? "page" : undefined} className={tab}>{`Last ${days} days`}</Link>)}</nav>

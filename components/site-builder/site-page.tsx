@@ -55,6 +55,7 @@ export function SitePageView({ view, banner, children }: { view: View; banner?: 
           {settings.phone && <li><a href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`} className="underline underline-offset-4">{settings.phone}</a></li>}
           {settings.instagram && <li><a href={`https://www.instagram.com/${settings.instagram}/`} className="underline underline-offset-4">Instagram</a></li>}
         </ul>
+        {view.news && <a href={pagePath(site.handle, "news", lang) + preview} aria-current={view.slug === "news" ? "page" : undefined} className="flex min-h-11 items-center font-semibold underline underline-offset-4">{words.news}</a>}
         {view.casting && <a href={pagePath(site.handle, "castings", lang) + preview} aria-current={view.slug === "castings" ? "page" : undefined} className="flex min-h-11 items-center font-semibold underline underline-offset-4">{words.calls}</a>}
         {view.applying && <a href={pagePath(site.handle, "apply", lang) + preview} aria-current={view.slug === "apply" ? "page" : undefined} className="flex min-h-11 items-center font-semibold underline underline-offset-4">{words.apply}</a>}
         {settings.french && <a href={pagePath(site.handle, view.slug, other) + preview} lang={other} hrefLang={other} className="flex min-h-11 items-center font-semibold underline underline-offset-4">{words.other}</a>}

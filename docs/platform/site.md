@@ -17,13 +17,14 @@ Each workspace can have its own public website at `/m/<handle>`. It is off until
 - `/m/<handle>/apply` is the application form, when it is open. Its answers belong to the models module: see `lib/platform/models/applications.ts`.
 - A message sent from a model's page carries that model (`site_messages.model_id`), and the enquiry made from it has them on it.
 - `/m/<handle>/castings` lists the roles open to anyone: see `castings.md`.
+- News (`posts.ts`, `site_posts`) is apart from the versions: a post shows once it is live and its day has come, in the workspace's timezone, and a change to it shows at once. `/news`, `/news/<address>` and the feed `/news.xml` are public. The link appears when the first post is out.
 - `settings.logo` is a photo from the library, shown instead of the name. It can't be deleted while the draft or the live version uses it.
 - Opened pages are counted by day in `site_visits` (`visits.ts`), for 400 days. No cookie, address or device is kept. Previews and programs that say what they are aren't counted.
 - Forms go through `takeForm` in `form.ts`, which also makes them work without JavaScript.
 
 ## Tables
 
-`sites`, `site_pages`, `site_versions`, `site_images`, `site_image_files`, `site_models`, `site_messages`, `site_enquiries`, `site_visits`, `site_moves`.
+`sites`, `site_pages`, `site_versions`, `site_images`, `site_image_files`, `site_models`, `site_messages`, `site_enquiries`, `site_visits`, `site_moves`, `site_posts`.
 The primary key of `site_enquiries` is what makes a message become an enquiry only once.
 
 ## Addresses
@@ -33,6 +34,7 @@ The primary key of `site_enquiries` is what makes a message become an enquiry on
 | `/studio/<org>/site` | Publish, pages, menu order. Also `/pages/<id>`, `/look`, `/photos`, `/models`, `/messages`, `/visits`, `/versions` |
 | `/api/studio/<org>/site` | POST starts the draft, PUT saves the look and details |
 | `.../site/pages`, `/pages/<id>`, `/order` | Add, read, save, delete and order pages; `/order` also orders models |
+| `.../site/posts`, `/posts/<id>` | News |
 | `.../site/publish`, `/versions/<id>` | Publish, take offline, go back |
 | `.../site/images`, `/images/<id>`, `/models/<id>` | Photos and chosen models |
 | `.../site/messages/<id>`, `/messages/<id>/enquiry` | Mark, delete, or turn into a client and a `jobs` enquiry |

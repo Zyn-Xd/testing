@@ -71,7 +71,7 @@ export function pageData(input: Input): PageData {
 
 export function slug(value: unknown) {
   const found = text(value, "The page’s address", 60).toLowerCase();
-  if (!isSlug(found)) throw new Refuse(400, "The page’s address can have letters, numbers and single dashes. “fr”, “en”, “image”, “sitemap” and “api” are kept for the site.");
+  if (!isSlug(found)) throw new Refuse(400, "The page’s address can have letters, numbers and single dashes. “fr”, “en”, “image”, “sitemap”, “news” and “api” are kept for the site.");
   return found;
 }
 

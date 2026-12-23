@@ -22,7 +22,7 @@ export const PUT = route(async (request, { params }: Context) => {
   const page = await getPage(org.id, id);
   const sent = pageData(input);
   const data = await checkReferences(org.id, sent, pageImages(sent));
-  const address = page.kind === "home" ? "" : slug(input.slug);
+  const address = page.kind === "home" ? "" : input.slug === page.slug ? page.slug : slug(input.slug);
   let saved: { revision: number } | undefined;
   try {
     const [first] = await env.DB.batch<{ revision: number }>([

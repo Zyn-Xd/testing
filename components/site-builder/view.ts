@@ -23,6 +23,8 @@ export type View = {
   preview: string;
   /** Whether people can apply to join from this site. */
   applying: boolean;
+  /** Whether any news is out. */
+  news: boolean;
   /** Whether there are roles to apply for. */
   casting: boolean;
   /** The board a visitor chose to look at. Empty for everyone. */
