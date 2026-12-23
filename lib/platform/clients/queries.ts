@@ -1,7 +1,7 @@
 import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
 import type { ClientStatus, JobRow, Org } from "../types";
-import type { Billing, Client, ClientType, Contact, LogEntry, Person, Task } from "./types";
+import { type Billing, type Client, type ClientType, type Contact, type LogEntry, type Person, type Task, typeKeys } from "./types";
 
 export const PAGE = 30;
 export const LOG_PAGE = 20;
@@ -29,13 +29,25 @@ export async function needClient(orgId: string, id: unknown): Promise<Client> {
 export type Filters = { q: string; type: ClientType | null; status: ClientStatus | null; tag: string; page: number };
 export type ListedClient = Client & { tags: string | null; contact: string | null; due_on: string | null };
 
-/** One page of clients, with how many match in all. Merged clients are left out. */
-export async function searchClients(orgId: string, { q, type, status, tag, page }: Filters, size = PAGE) {
+/** What the filters mean in the database, with the values for ?1 to ?5. Merged clients are left out. */
+function matching(orgId: string, { q, type, status, tag }: Omit<Filters, "page">) {
   const where = `c.org_id = ?1 AND g.from_id IS NULL AND (?2 IS NULL OR c.status = ?2) AND (?3 IS NULL OR coalesce(d.type, 'other') = ?3)
     AND (?4 = '' OR EXISTS (SELECT 1 FROM client_tags t WHERE t.org_id = ?1 AND t.client_id = c.id AND t.tag = ?4))
     AND (?5 = '' OR instr(lower(c.name || char(10) || c.email || char(10) || coalesce(d.website, '') || char(10) || coalesce(d.phone, '')), lower(?5))
       OR EXISTS (SELECT 1 FROM client_contacts p WHERE p.org_id = ?1 AND p.client_id = c.id AND instr(lower(p.name || char(10) || p.email), lower(?5))))`;
-  const values = [orgId, status, type, tag, q];
+  return { where, values: [orgId, status, type, tag, q] };
+}
+/** Reads the filters from an address, for the page and the spreadsheet. Anything odd is ignored. */
+export function readFilters(asked: Record<string, unknown>) {
+  const one = (key: string) => (typeof asked[key] === "string" ? asked[key].trim().slice(0, 100) : "");
+  const query = { q: one("q"), type: one("type"), status: one("status"), tag: one("tag") };
+  const filters: Omit<Filters, "page"> = { q: query.q, tag: query.tag, type: typeKeys.find((key) => key === query.type) ?? null, status: query.status === "all" ? null : query.status === "archived" ? "archived" : "active" };
+  return { query, filters, filtered: Object.values(query).some(Boolean) };
+}
+
+/** One page of clients, with how many match in all. */
+export async function searchClients(orgId: string, { page, ...filters }: Filters, size = PAGE) {
+  const { where, values } = matching(orgId, filters);
   const [rows, total] = await env.DB.batch<ListedClient & { total: number }>([
     env.DB.prepare(
       `SELECT ${columns}, (SELECT group_concat(tag, ', ') FROM client_tags WHERE org_id = ?1 AND client_id = c.id) AS tags,
@@ -48,7 +60,11 @@ export async function searchClients(orgId: string, { q, type, status, tag, page 
   return { clients: rows.results, total: total.results[0].total };
 }
 
-export const allClients = async (orgId: string) => (await env.DB.prepare(`SELECT ${columns} FROM ${tables} WHERE c.org_id = ? AND g.from_id IS NULL ORDER BY c.created_at, c.id`).bind(orgId).all<Client>()).results;
+/** The clients these filters find, or every one of them, in the order they were added. */
+export async function allClients(orgId: string, filters: Omit<Filters, "page"> = { q: "", type: null, status: null, tag: "" }) {
+  const { where, values } = matching(orgId, filters);
+  return (await env.DB.prepare(`SELECT ${columns} FROM ${tables} WHERE ${where} ORDER BY c.created_at, c.id`).bind(...values).all<Client>()).results;
+}
 
 export const tagsInUse = async (orgId: string) =>
   (await env.DB.prepare("SELECT tag FROM client_tags WHERE org_id = ? GROUP BY tag ORDER BY tag LIMIT 200").bind(orgId).all<{ tag: string }>()).results.map((row) => row.tag);

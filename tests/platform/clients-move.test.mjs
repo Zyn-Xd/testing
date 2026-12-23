@@ -108,3 +108,10 @@ test("a thousand rows at once", async () => {
   const second = (await me.call("GET", me.page("clients?page=2"))).data;
   assert.match(second.replaceAll("<!-- -->", ""), /Page 2 of 34/);
 });
+
+test("a search can be exported on its own", async () => {
+  const me = await workspace();
+  for (const [name, type] of [["Acme", "brand"], ["Vogue", "magazine"], ["Acorn", "brand"]]) await send(me, "POST", "clients", { name, type }, 201);
+  const names = async (query) => (await send(me, "GET", `clients/export?${query}`)).trim().split("\r\n").slice(1).map((line) => line.split(",")[0]).sort().join();
+  assert.deepEqual([await names(""), await names("q=ac&type=&status=&tag="), await names("type=magazine"), await names("status=archived"), await names("type=nothing")], ["Acme,Acorn,Vogue", "Acme,Acorn", "Vogue", "", "Acme,Acorn,Vogue"]);
+});

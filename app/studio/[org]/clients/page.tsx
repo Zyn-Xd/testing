@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Pager, Pick, TextLink } from "@/components/studio/clients/parts";
 import { Badge, Button, ButtonLink, Empty, Input, PageHead, Table } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
-import { PAGE, pageNumber, searchClients, tagsInUse, todayIn } from "@/lib/platform/clients/queries";
+import { PAGE, pageNumber, readFilters, searchClients, tagsInUse, todayIn } from "@/lib/platform/clients/queries";
 import { clientTypes, typeKeys } from "@/lib/platform/clients/types";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
@@ -13,16 +13,14 @@ type Props = { params: Promise<{ org: string }>; searchParams: Promise<Record<st
 export default async function Page({ params, searchParams }: Props) {
   const { org, role } = await pageMember((await params).org);
   const asked = await searchParams;
-  const one = (key: string) => (typeof asked[key] === "string" ? asked[key].trim().slice(0, 100) : "");
-  const query = { q: one("q"), type: one("type"), status: one("status"), tag: one("tag") };
+  const { query, filters, filtered } = readFilters(asked);
   const page = pageNumber(asked.page);
   const [{ clients, total }, tags] = await Promise.all([
-    searchClients(org.id, { q: query.q, tag: query.tag, type: typeKeys.find((key) => key === query.type) ?? null, status: query.status === "all" ? null : query.status === "archived" ? "archived" : "active", page }),
+    searchClients(org.id, { ...filters, page }),
     tagsInUse(org.id),
   ]);
   const base = `/studio/${org.handle}/clients`;
   const canWrite = can(role, "write");
-  const filtered = Object.values(query).some(Boolean);
   const today = todayIn(org);
   return (
     <>
@@ -41,6 +39,7 @@ export default async function Page({ params, searchParams }: Props) {
         <span role="status">{total} found</span>
         {filtered && <TextLink href={base}>Clear filters</TextLink>}
         {canWrite && <TextLink href={`${base}/import`}>Import a spreadsheet</TextLink>}
+        {filtered && total > 0 && <a href={`/api/studio/${org.handle}/clients/export?${new URLSearchParams(query)}`} download className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Export these {total}</a>}
         <a href={`/api/studio/${org.handle}/clients/export`} download className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Export all as a spreadsheet</a>
         <TextLink href={`${base}/duplicates`}>Find duplicates</TextLink>
       </div>

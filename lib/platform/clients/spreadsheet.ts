@@ -9,7 +9,7 @@ import { roomFor } from "./changes";
 import { writeCsv } from "./csv";
 import { billingFields, type ClientInput, clientFields, contactFields, type ContactInput } from "./input";
 import { matchKeys } from "./match";
-import { allClients } from "./queries";
+import { allClients, type Filters } from "./queries";
 import { type Checked, type Preview, readTable } from "./table";
 import { type Billing, clientTypes, typeKeys } from "./types";
 
@@ -27,10 +27,10 @@ const money: Column[] = ["address", "tax_number", "terms_days"];
 const otherNames: Record<string, Column> = { client: "name", "client name": "name", company: "name", "company name": "name", "email address": "email", "e-mail": "email", telephone: "phone", "phone number": "phone", web: "website", contact: "contact_name", "contact name": "contact_name", "payment terms": "terms_days", "vat number": "tax_number" };
 const headings = new Map([...Object.entries(otherNames), ...(Object.entries(columns) as [Column, string][]).map(([key, label]): [string, Column] => [label.toLowerCase(), key])]);
 
-export async function exportCsv({ org, role }: Member) {
+export async function exportCsv({ org, role }: Member, filters?: Omit<Filters, "page">) {
   const withMoney = can(role, "money");
   const [clients, tags, contacts, billing] = await Promise.all([
-    allClients(org.id),
+    allClients(org.id, filters),
     env.DB.prepare("SELECT client_id, group_concat(tag, ', ') AS tags FROM client_tags WHERE org_id = ? GROUP BY client_id").bind(org.id).all<{ client_id: string; tags: string }>(),
     env.DB.prepare("SELECT client_id, name, role, email, phone FROM client_contacts WHERE org_id = ? AND main = 1").bind(org.id).all<ContactInput & { client_id: string }>(),
     withMoney ? env.DB.prepare("SELECT client_id, address, tax_number, terms_days FROM client_billing WHERE org_id = ?").bind(org.id).all<Billing & { client_id: string }>() : { results: [] },
