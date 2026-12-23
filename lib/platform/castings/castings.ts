@@ -102,6 +102,23 @@ export async function createCasting(member: Member, input: Input) {
   return id;
 }
 
+/** Starts a new draft from an earlier casting: its client, brief and roles. Dates, people, notes and appointments belong to the first one. */
+export async function copyCasting(member: Member, id: string) {
+  const { org } = member;
+  const casting = await getCasting(org.id, id);
+  const made = newId();
+  const now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO castings (id, org_id, client_id, title, brief, location, created_at, updated_at)
+      SELECT ?1, c.org_id, (SELECT k.id FROM clients k WHERE k.id = c.client_id AND k.org_id = c.org_id AND k.status = 'active'), c.title, c.brief, c.location, ?2, ?2 FROM castings c WHERE c.id = ?3 AND c.org_id = ?4`,
+    ).bind(made, now, id, org.id),
+    env.DB.prepare("INSERT INTO casting_roles (id, org_id, casting_id, name, wanted, needs, position) SELECT lower(hex(randomblob(16))), org_id, ?1, name, wanted, needs, position FROM casting_roles WHERE casting_id = ?2 AND org_id = ?3").bind(made, id, org.id),
+    logged(member, "Copied a casting", casting.title, made),
+  ]);
+  return made;
+}
+
 export async function updateCasting(member: Member, id: string, input: Input) {
   await getCasting(member.org.id, id);
   const { brief, roles } = await readBrief(member.org.id, input);

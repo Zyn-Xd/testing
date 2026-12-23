@@ -12,6 +12,10 @@ export function CastingActions({ handle, casting, bookable }: { handle: string; 
     if (!confirm(`Delete “${casting.title}”? Its people, notes and appointments go too. You can’t get it back.`)) return;
     if (await send("DELETE", path, undefined, false)) location.assign(`/studio/${handle}/castings`);
   };
+  const copy = async () => {
+    const made = await send<{ id: string }>("POST", `${path}/copy`, {}, false);
+    if (made) location.assign(`/studio/${handle}/castings/${made.id}/edit`);
+  };
   const book = () => {
     if (confirm("Make a booking enquiry from everyone chosen? This closes the casting for good.")) void send("POST", `${path}/booking`, {});
   };
@@ -23,6 +27,7 @@ export function CastingActions({ handle, casting, bookable }: { handle: string; 
           <Button key={status} small look={status === "open" ? "red" : "quiet"} disabled={busy} onClick={() => void send("PUT", `${path}/status`, { status })}>{status === "closed" ? "Close casting" : casting.status === "closed" ? "Open again" : "Open casting"}</Button>
         ))}
         <ButtonLink small look="quiet" href={`/studio/${path}/edit`}>Edit</ButtonLink>
+        <Button small look="quiet" disabled={busy} onClick={copy}>Copy</Button>
         <Button small look="quiet" disabled={busy} onClick={remove}>Delete casting</Button>
       </div>
       <Problem>{problem}</Problem>
