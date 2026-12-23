@@ -5,6 +5,7 @@ import { imagePath, modelPhotoPath } from "@/components/site-builder/parts";
 import { SitePageView } from "@/components/site-builder/site-page";
 import { SiteStructuredData } from "@/components/site-builder/structured-data";
 import type { View } from "@/components/site-builder/view";
+import { modelAbout } from "@/lib/platform/models/about";
 import { type ApplySettings, applySettings } from "@/lib/platform/models/applications";
 import { pageMember } from "@/lib/platform/session";
 import { loadImages, loadLiveSite, loadPhotoSizes, loadPreview, loadPublicModels } from "@/lib/platform/site/public";
@@ -66,7 +67,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function Page(props: Props) {
   const { version, join, ...found } = await find(props);
-  const view: View = { ...found, sizes: found.model ? await loadPhotoSizes(found.site.orgId, found.model.photos) : new Map() };
+  const { model, site } = found;
+  const [sizes, words] = model ? await Promise.all([loadPhotoSizes(site.orgId, model.photos), modelAbout(site.orgId, model.id)]) : [new Map(), undefined];
+  const view: View = { ...found, sizes, words };
   const banner = view.preview && (
     <p className="max-w-none bg-ink px-5 py-3 text-center font-semibold text-page">
       {version === null ? "Draft preview." : `Preview of version ${version}.`} Visitors can’t see this. <a href={`/studio/${view.site.handle}/site${version === null ? "" : "/versions"}`} className="underline underline-offset-4">Back to the studio</a>

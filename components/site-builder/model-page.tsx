@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 import type { PublicModel } from "@/lib/platform/site/public";
 import { pagePath, photoRows } from "@/lib/platform/site/rules";
-import { siteWords } from "@/lib/platform/site/words";
+import { inLang, siteWords } from "@/lib/platform/site/words";
 import { Heading, modelHref, modelPhotoPath, siteButton } from "./parts";
 import { ModelFacts } from "./sections";
 import type { View } from "./view";
@@ -55,6 +55,8 @@ export function ModelPage({ view, model }: { view: View; model: PublicModel }) {
         <Heading main className="arrive lg:col-span-2">{model.name}</Heading>
         <div className="grid content-start gap-8 self-start max-lg:order-last lg:sticky lg:top-8">
           <ModelFacts view={view} model={model} className="mt-0 gap-2.5 text-[18px]" />
+          {view.words?.bio_en && <p className="max-w-[60ch] text-[18px] leading-[1.6] whitespace-pre-line" {...inLang(view.lang, { en: view.words.bio_en, fr: view.words.bio_fr })} />}
+          {view.words?.instagram && <a href={`https://www.instagram.com/${view.words.instagram}/`} className="justify-self-start text-[18px] font-semibold underline underline-offset-4">Instagram</a>}
           {ask && <a href={ask} className={cn(siteButton(), "justify-self-start")}>{words.ask.replace("{name}", () => model.name)}</a>}
         </div>
         <div className={cn("model-cover overflow-hidden rounded-(--corner)", cover.width <= cover.height && "lg:w-[min(100%,82svh)] lg:justify-self-end")}><ModelPicture view={view} model={model} photo={cover} first sizes="(min-width: 1024px) 60vw, 90vw" /></div>
@@ -77,6 +79,14 @@ export function ModelPage({ view, model }: { view: View; model: PublicModel }) {
               </div>
             );
           })}
+        </section>
+      )}
+      {view.words && view.words.credits.length > 0 && (
+        <section className="wide-gutter grid gap-x-14 gap-y-8 pb-[clamp(56px,8vw,120px)] lg:grid-cols-[4fr_8fr]">
+          <h2 className="site-heading font-display text-[clamp(28px,3.4vw,48px)]">{words.work}</h2>
+          <ul>
+            {view.words.credits.map((credit, i) => <li key={i} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-t border-line py-4 text-[18px]"><span className="w-12 flex-none text-soft tabular-nums">{credit.year}</span><b className="font-semibold break-words">{credit.title}</b>{credit.client && <span className="break-words text-soft">{credit.client}</span>}</li>)}
+          </ul>
         </section>
       )}
       {others.length > 1 && (

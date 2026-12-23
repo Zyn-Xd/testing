@@ -121,6 +121,25 @@ test("a model's own page needs its own choice, and shows portfolio photos only",
   assert.deepEqual(await statuses(), [404, 200, 404, 404, 404], "the page can be taken away again");
 });
 
+test("a model's page tells their story, only while they have one", async () => {
+  const me = await publishedSite();
+  await addPhoto(me, me.model);
+  const about = { bio_en: "Ada grew up <b>by the sea</b>.", bio_fr: "", instagram: "@ada.test", credits: [{ year: 2024, title: "Winter coats", client: "Acme" }, { year: 2025, title: "Spring cover", client: "" }] };
+  const save = (body, who = me.call) => who("PUT", me.api(`models/${me.model}/about`), body);
+  ok(await save(about));
+  const path = me.url(`/model/${me.model}`);
+  assert.equal((await visitor()("GET", path)).status, 404);
+  assert.ok(!ok(await visitor()("GET", me.url("/models"))).includes("by the sea"));
+  ok(await me.call("PUT", me.api(`site/models/${me.model}`), { shows: "photo", page: true }));
+  const page = ok(await visitor()("GET", path));
+  assert.ok(page.includes("Ada grew up &lt;b&gt;by the sea") && page.includes("instagram.com/ada.test/") && page.includes("Selected work"));
+  assert.ok(page.indexOf("Spring cover") < page.indexOf("Winter coats"), "newest first");
+  for (const bad of [{ instagram: "a/b" }, { bio_fr: "Seule", bio_en: "" }, { credits: [{ year: 1200, title: "x" }] }, { credits: [{ year: 2020, title: "" }] }]) assert.equal((await save({ ...about, ...bad })).status, 400, JSON.stringify(bad));
+  assert.equal((await save(about, (await publishedSite()).call)).status, 404);
+  ok(await save({ bio_en: "", bio_fr: "", instagram: "", credits: [] }));
+  assert.ok(!ok(await visitor()("GET", path)).includes("Selected work"));
+});
+
 test("a model's page can be previewed before publishing, by managers only", async () => {
   const me = await startedSite();
   const model = await addModel(me, "Ada Test");

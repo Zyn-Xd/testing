@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AboutCard } from "@/components/studio/models/about";
 import { ModelBadges } from "@/components/studio/models/badges";
 import { Comments } from "@/components/studio/comments";
 import { Files } from "@/components/studio/files";
@@ -13,6 +14,7 @@ import { addDays } from "@/lib/platform/bookings/days";
 import { talkAbout } from "@/lib/platform/comments";
 import { listFiles } from "@/lib/platform/files/files";
 import { can } from "@/lib/platform/permissions";
+import { modelAbout } from "@/lib/platform/models/about";
 import { modelLinks } from "@/lib/platform/models/own-page";
 import { todayIn } from "@/lib/platform/models/rules";
 import { loadModel } from "./load";
@@ -25,7 +27,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const path = `${handle}/models/${model.id}`;
   const today = todayIn(timezone);
   const talk = await talkAbout(member, "model", model.id);
-  const [links, files] = canWrite ? await Promise.all([modelLinks(member, model.id), listFiles(member, "model", model.id)]) : [[], []];
+  const [links, files, words] = canWrite ? await Promise.all([modelLinks(member, model.id), listFiles(member, "model", model.id), modelAbout(member.org.id, model.id)]) : [[], [], null];
   const labels = (list: string[]) => (list.length ? <span className="flex flex-wrap gap-1.5">{list.map((label) => <Badge key={label}>{label}</Badge>)}</span> : null);
 
   return (
@@ -62,6 +64,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
             </LinkMaker>
           </Card>
         )}
+        {words && <AboutCard path={path} about={words} year={Number(today.slice(0, 4))} />}
         <Comments {...talk} handle={handle} about="model" record={model.id} me={member.user.id} timezone={timezone} canWrite={canWrite} canManage={can(member.role, "manage")} />
         <PhotoBooks handle={handle} modelId={model.id} name={model.name} photos={model.photos} coverId={model.coverId} canWrite={canWrite} />
       </div>
