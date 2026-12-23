@@ -88,9 +88,14 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: "site/messages", late: false }),
   },
   {
-    key: "applications", needs: "write", title: "People who applied to join", why: "Sent from your website’s application form.",
-    sql: `SELECT ${columns({ id: "id", name: "name", note: "city" })} FROM applications WHERE org_id = ?1 AND status = 'new' ORDER BY created_at, id`,
+    key: "applications", needs: "write", title: "People who applied to join", why: "Sent from your website’s application form. Nobody has looked at them yet.",
+    sql: `SELECT ${columns({ id: "id", name: "name", note: "city" })} FROM applications WHERE org_id = ?1 AND status = 'new' AND stage = '' ORDER BY created_at, id`,
     read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: "models/applications", late: false }),
+  },
+  {
+    key: "meetings", needs: "write", title: "People to meet", why: "Meetings agreed for the next 7 days, and past ones still without an answer.", until: 7,
+    sql: `SELECT ${columns({ id: "id", name: "name", note: "meet_at", day: "meet_on" })} FROM applications WHERE org_id = ?1 AND status = 'new' AND stage = 'meeting' AND meet_on <= ?3 ORDER BY meet_on, meet_at, id`,
+    read: (row, today) => ({ id: row.id, name: row.name, note: `${shortDay(row.day!)}${row.note ? ` at ${row.note}` : ""}`, path: "models/applications?stage=meeting", late: row.day! < today }),
   },
   {
     key: "ages", needs: "write", title: "Models without a date of birth", why: "Add it, so under-18s get the right protection.",

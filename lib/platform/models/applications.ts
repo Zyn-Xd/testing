@@ -7,6 +7,7 @@ import { logged } from "../orgs";
 import { newId } from "../secrets";
 import { notify } from "../team/notify";
 import type { Member } from "../types";
+import { type ApplicationStage, applicationStageNames, applicationStages } from "./application-stages";
 import { MOST_MODELS } from "./profile";
 import { adultIfBornBy, sizes, todayIn } from "./rules";
 
@@ -70,17 +71,39 @@ export async function apply(org: { id: string; timezone: string }, input: Input,
 
 export const applicationStates = ["new", "accepted", "declined"] as const;
 export type ApplicationState = (typeof applicationStates)[number];
-export type Application = { id: string; name: string; email: string; phone: string; city: string; born_on: string; height: number | null; link: string; message: string; guardian_name: string; guardian_email: string; status: ApplicationState; model_id: string | null; created_at: number; minor: boolean; call_title: string };
+export type Application = { id: string; name: string; email: string; phone: string; city: string; born_on: string; height: number | null; link: string; message: string; guardian_name: string; guardian_email: string; status: ApplicationState; model_id: string | null; created_at: number; minor: boolean; call_title: string; stage: ApplicationStage; meet_on: string | null; meet_at: string; meet_place: string; staff_note: string };
 
-export async function listApplications({ org }: Member, status: ApplicationState, page: number) {
-  const { results } = await env.DB.prepare("SELECT id, name, email, phone, city, born_on, height, link, message, guardian_name, guardian_email, status, model_id, created_at, call_title, born_on > ? AS minor FROM applications WHERE org_id = ? AND status = ? ORDER BY created_at DESC, id LIMIT ? OFFSET ?")
-    .bind(adultIfBornBy(todayIn(org.timezone)), org.id, status, PAGE + 1, (page - 1) * PAGE).all<Omit<Application, "minor"> & { minor: number }>();
+export async function listApplications({ org }: Member, status: ApplicationState, page: number, stage?: ApplicationStage) {
+  const { results } = await env.DB.prepare("SELECT id, name, email, phone, city, born_on, height, link, message, guardian_name, guardian_email, status, model_id, created_at, call_title, stage, meet_on, meet_at, meet_place, staff_note, born_on > ?1 AS minor FROM applications WHERE org_id = ?2 AND status = ?3 AND (?6 IS NULL OR stage = ?6) ORDER BY CASE WHEN ?6 = 'meeting' THEN meet_on END, created_at DESC, id LIMIT ?4 OFFSET ?5")
+    .bind(adultIfBornBy(todayIn(org.timezone)), org.id, status, PAGE + 1, (page - 1) * PAGE, stage ?? null).all<Omit<Application, "minor"> & { minor: number }>();
   return { applications: results.slice(0, PAGE).map((row): Application => ({ ...row, minor: row.minor === 1 })), more: results.length > PAGE };
 }
 async function getApplication(orgId: string, id: string) {
   const row = await env.DB.prepare("SELECT * FROM applications WHERE id = ? AND org_id = ?").bind(id, orgId).first<Application>();
   if (!row) throw new Refuse(404, "That application doesn’t exist.");
   return row;
+}
+
+/** How many new applications are at each step. */
+export async function stageCounts(orgId: string): Promise<Record<ApplicationStage, number>> {
+  const { results } = await env.DB.prepare("SELECT stage, count(*) AS total FROM applications WHERE org_id = ? AND status = 'new' GROUP BY stage").bind(orgId).all<{ stage: ApplicationStage; total: number }>();
+  return { "": 0, shortlist: 0, meeting: 0, ...Object.fromEntries(results.map((row) => [row.stage, row.total])) };
+}
+
+/** Moves a new application along and keeps the team's note. A meeting needs a day; leaving that step forgets it. */
+export async function saveProgress(member: Member, id: string, input: Input) {
+  const found = await getApplication(member.org.id, id);
+  if (found.status !== "new") throw new Refuse(409, "This application has already been answered. Put it back first.");
+  const stage = oneOf(input.stage, applicationStages, "The step");
+  const meeting = stage === "meeting";
+  const at = meeting ? text(input.meet_at, "The time", 5, false) : "";
+  if (at && !/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) throw new Refuse(400, "The time should look like 14:30.");
+  const values = [stage, meeting ? day(input.meet_on, "The day of the meeting") : null, at, meeting ? text(input.meet_place, "The place", 200, false) : "", text(input.staff_note, "The note", 2000, false)];
+  const [saved] = await env.DB.batch([
+    env.DB.prepare("UPDATE applications SET stage = ?, meet_on = ?, meet_at = ?, meet_place = ?, staff_note = ? WHERE id = ? AND org_id = ? AND status = 'new' RETURNING id").bind(...values, id, member.org.id),
+    ...(stage === found.stage ? [] : [logged(member, `moved to “${applicationStageNames[stage]}” the application from`, found.name)]),
+  ]);
+  if (!saved.results.length) throw new Refuse(409, "Someone else has just answered this application.");
 }
 
 /** Accepting makes a model with what they wrote. Nothing goes on the website by itself. */
@@ -100,7 +123,7 @@ export async function answerApplication(member: Member, id: string, input: Input
   if ((count?.total ?? 0) >= MOST_MODELS) throw new Refuse(409, `A workspace can have up to ${MOST_MODELS} models.`);
   const model = newId();
   const now = Date.now();
-  const notes = [found.message, found.link && `Link: ${found.link}`, found.guardian_name && `Parent or guardian: ${found.guardian_name}, ${found.guardian_email}`].filter(Boolean).join("\n\n");
+  const notes = [found.message, found.link && `Link: ${found.link}`, found.guardian_name && `Parent or guardian: ${found.guardian_name}, ${found.guardian_email}`, found.staff_note && `From the application: ${found.staff_note}`].filter(Boolean).join("\n\n");
   // The model is only made while the application is still open, so two people accepting at once make one.
   const mine = "WHERE EXISTS (SELECT 1 FROM applications WHERE id = ? AND model_id = ?)";
   await env.DB.batch([

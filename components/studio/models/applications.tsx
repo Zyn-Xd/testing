@@ -2,6 +2,8 @@
 
 import { type FormEvent, useState } from "react";
 import type { Application, ApplySettings } from "@/lib/platform/models/applications";
+import { applicationStageNames, applicationStages } from "@/lib/platform/models/application-stages";
+import { Pick } from "../bookings/pick";
 import { Area, Badge, Button, ButtonLink, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
 
@@ -39,6 +41,7 @@ export function ApplicationCard({ handle, application: a, received, born }: { ha
       <dl className="flex flex-wrap gap-x-8 gap-y-2">{facts.map(([name, value]) => <div key={name}><dt className="text-sm text-soft">{name}</dt><dd className="font-semibold wrap-anywhere">{value}</dd></div>)}</dl>
       {a.guardian_name && <p>Parent or guardian: <b>{a.guardian_name}</b>, <a href={`mailto:${a.guardian_email}`} className="break-all underline underline-offset-4">{a.guardian_email}</a>. Speak to them first.</p>}
       {a.message && <p className="wrap-anywhere whitespace-pre-line">{a.message}</p>}
+      {a.status === "new" ? <Progress path={path} application={a} /> : a.staff_note && <p className="wrap-anywhere whitespace-pre-line">Your team’s note: {a.staff_note}</p>}
       <div className="flex flex-wrap items-center gap-2.5">
         {a.status === "accepted" ? a.model_id && <ButtonLink small look="quiet" href={`/studio/${handle}/models/${a.model_id}`}>Open their model page</ButtonLink> : (
           <>
@@ -51,5 +54,31 @@ export function ApplicationCard({ handle, application: a, received, born }: { ha
       <p className="text-sm text-soft">Nobody is told by us. Write to them yourself.</p>
       <Problem>{problem}</Problem>
     </li>
+  );
+}
+
+/** Where the team has got to with someone, before anyone says yes or no. */
+function Progress({ path, application: a }: { path: string; application: Application }) {
+  const { send, busy, problem } = useSend();
+  const [stage, setStage] = useState(a.stage);
+  const [saved, setSaved] = useState(false);
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaved(Boolean(await send("PUT", `${path}/progress`, Object.fromEntries(new FormData(event.currentTarget)))));
+  };
+  return (
+    <form onSubmit={save} onChange={() => setSaved(false)} className="grid gap-4 rounded-[10px] bg-card p-4 sm:grid-cols-3">
+      <Pick label="How far they’ve got" name="stage" value={stage} onChange={(e) => setStage(e.target.value as typeof stage)} options={applicationStages.map((value) => ({ value, name: applicationStageNames[value] }))} />
+      {stage === "meeting" && (
+        <>
+          <Input label="Meeting on" name="meet_on" type="date" required defaultValue={a.meet_on ?? ""} />
+          <Input label="At" name="meet_at" type="time" defaultValue={a.meet_at} />
+          <Input label="Where" name="meet_place" maxLength={200} defaultValue={a.meet_place} className="sm:col-span-3" />
+        </>
+      )}
+      <Area label="Note for the team" name="staff_note" rows={2} maxLength={2000} defaultValue={a.staff_note} className="sm:col-span-3" />
+      <div className="flex items-center gap-3 sm:col-span-3"><Button type="submit" small look="quiet" disabled={busy}>Save</Button><span role="status">{saved && "Saved."}</span></div>
+      <Problem>{problem}</Problem>
+    </form>
   );
 }
