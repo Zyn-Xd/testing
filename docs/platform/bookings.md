@@ -11,6 +11,7 @@ Adds, plans and tracks jobs from first enquiry to done. Uses the shared `jobs` a
 - **Options.** While a booking is on option it holds one row for each model and day. First, second and so on is counted from the live rows ahead, so nobody has to
   move anyone up. Leaving the option status, changing dates or taking a model off removes the rows that no longer fit. Bookings behind get a line in their history.
   An option holds to the end of its last day in the workspace's timezone. Renewing one that has ended puts it at the back.
+- **Usage.** `usage_until` is the last day the client may use the pictures. To do lists it from 30 days before to 30 days after. A copied booking doesn't keep it.
 - **Fees.** Only read from the database for people with the `money` permission. The history says a fee changed, not the amount.
 - **Call sheet.** `loadSheet` reads only what may be shown, for the print page and the private link alike. A contact's phone and email are on it only if someone ticked the box.
 - **Copying.** `copy.ts` makes a new enquiry from a booking, with its schedule moved to the new dates. Options, history and links stay behind, and so do fees when the person copying can't see them.

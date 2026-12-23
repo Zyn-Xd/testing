@@ -18,6 +18,7 @@ It lives in `lib/platform/money/sums.ts`, and the database checks it too. Quanti
 - Status comes from the sums and the day: draft, issued, part paid, paid, overdue, void. An invoice credited in full is called "credited".
 - A payment can't be more than is owed, and refunds can't be more than was paid. One entered by mistake can be deleted, which is noted in the history.
 - Commission comes out of the model's fee. Their share counts from the day the invoice is issued, before tax and after credits. Payments to a model can't be more than they're owed, so advances can't be recorded.
+- A client's statement (`client-statement.ts`) lists issued invoices, credit notes, payments and refunds with a running balance, one for each currency. It includes clients merged into this one. Void invoices are left out.
 - An expense to charge on can be on one live invoice, and is fixed while it's there.
 - Private links are kept only as a hash, end after 7 to 365 days, and can be cancelled. A quote can be answered once.
 
@@ -52,4 +53,4 @@ A client answers a quote with `POST /api/s/money/<token>`.
 - Sending by email, reminders for late invoices, and invoices that repeat.
 - Discounts or lines below zero, a starting number other than 1, and receipt pictures.
 - Tax on the model's own share, and tax reports.
-- More than one currency. Documents keep the currency they were made in, but the overview and statements add everything together, so a workspace shouldn't change currency once it has invoices.
+- More than one currency. Documents keep the currency they were made in, but the overview and models’ statements add everything together, so a workspace shouldn't change currency once it has invoices.

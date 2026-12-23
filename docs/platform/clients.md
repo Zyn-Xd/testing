@@ -9,6 +9,7 @@ Records of the people and companies who book models: details, contacts, billing,
 | `/` | Search by name, email, phone, website or contact. Filter by type, status and tag. 30 to a page |
 | `/new`, `/<id>/edit` | Add or change a client |
 | `/<id>` | Everything about one client, with its bookings from the shared `jobs` table |
+| `/<id>/statement` | What they were invoiced and paid between two days, to print or download. Needs `money`. See `money.md` |
 | `/tasks` | Everyone's due and overdue follow-ups, or all open ones. Archived clients are left out |
 | `/duplicates` | Clients with the same email, website or name |
 | `/<id>/merge` | Find another client, compare the two, merge |

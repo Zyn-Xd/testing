@@ -14,18 +14,21 @@ Each workspace can have its own public website at `/m/<handle>`. It is off until
 - French pages are at `/m/<handle>/fr/...`. Missing French shows the English, marked as English.
 - `/m/<handle>/apply` is the application form, when it is open. Its answers belong to the models module: see `lib/platform/models/applications.ts`.
 - A message sent from a model's page carries that model (`site_messages.model_id`), and the enquiry made from it has them on it.
+- `/m/<handle>/castings` lists the roles open to anyone: see `castings.md`.
+- `settings.logo` is a photo from the library, shown instead of the name. It can't be deleted while the draft or the live version uses it.
+- Opened pages are counted by day in `site_visits` (`visits.ts`), for 400 days. No cookie, address or device is kept. Previews and programs that say what they are aren't counted.
 - Forms go through `takeForm` in `form.ts`, which also makes them work without JavaScript.
 
 ## Tables
 
-`sites`, `site_pages`, `site_versions`, `site_images`, `site_image_files`, `site_models`, `site_messages`, `site_enquiries`.
+`sites`, `site_pages`, `site_versions`, `site_images`, `site_image_files`, `site_models`, `site_messages`, `site_enquiries`, `site_visits`.
 The primary key of `site_enquiries` is what makes a message become an enquiry only once.
 
 ## Addresses
 
 | Address | What it does |
 | --- | --- |
-| `/studio/<org>/site` | Publish, pages, menu order. Also `/pages/<id>`, `/look`, `/photos`, `/models`, `/messages`, `/versions` |
+| `/studio/<org>/site` | Publish, pages, menu order. Also `/pages/<id>`, `/look`, `/photos`, `/models`, `/messages`, `/visits`, `/versions` |
 | `/api/studio/<org>/site` | POST starts the draft, PUT saves the look and details |
 | `.../site/pages`, `/pages/<id>`, `/order` | Add, read, save, delete and order pages; `/order` also orders models |
 | `.../site/publish`, `/versions/<id>` | Publish, take offline, go back |
@@ -52,7 +55,6 @@ An opening with words only, on a page that also has a models section with at lea
 
 ## Not done
 
-- A message sent from a model’s page doesn’t say which model it is about, unless the visitor writes it.
 - No custom domains, and no email when a message arrives.
 - `<html lang>` comes from the shared layout and follows the visitor's browser. The site sets the right language on its own content.
 - `robots.txt` doesn't list these sitemaps, so each workspace has to give its own to search engines.

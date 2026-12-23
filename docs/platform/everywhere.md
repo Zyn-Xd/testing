@@ -6,7 +6,8 @@ These read from every module, so they are the first to break when a table change
 | --- | --- | --- |
 | Search, Ctrl K | `lib/platform/search.ts` | Models, bookings, clients, castings, packages, contracts, invoices and quotes |
 | To do, `/todo` | `lib/platform/attention.ts` | What is late or due. Each rule says which permission it needs |
-| Reports, `/reports` | `lib/platform/reports.ts` | One year by model, client and month. Needs `money` |
+| Reports, `/reports` | `lib/platform/reports.ts` | One year by model, client and month. Also how castings and applications went. Needs `money` |
+| Files, comments, team tasks | see `shared.md` | Models, clients and bookings |
 | Backup | `lib/platform/team/backup.ts` | Every table in `tables.ts`. Owners only |
 | Help, `/help` | `app/studio/[org]/help/page.tsx` | Nothing. Change its answers when you change how something works |
 
