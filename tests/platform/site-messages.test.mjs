@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { sql } from "./clients-db.mjs";
 import { site, visitor } from "./helper.mjs";
 import { ok, publishedSite, startedSite } from "./site-helper.mjs";
 
@@ -82,4 +83,20 @@ test("messages are marked, deleted and kept apart", async () => {
   assert.equal((await me.call("PUT", mine, { status: "x" })).status, 400);
   ok(await me.call("DELETE", mine));
   assert.deepEqual(await inbox(me, "done"), []);
+});
+
+test("a message sent from a model's page says who it is about", async () => {
+  const me = await publishedSite();
+  const other = await publishedSite();
+  const guest = visitor();
+  const path = `/api/m/${me.handle}/contact`;
+  assert.match(ok(await guest("GET", me.url(`/contact?about=${me.model}`))), /About Ada Test/);
+  assert.doesNotMatch(ok(await guest("GET", me.url(`/contact?about=${other.model}`))), /name="about"/);
+  ok(await guest("POST", path, form({ about: me.model })), 201);
+  ok(await guest("POST", path, form({ about: other.model, name: "Second" })), 201);
+  const rows = sql("SELECT id, name, model_id FROM site_messages WHERE org_id = (SELECT id FROM orgs WHERE handle = ?) ORDER BY created_at", me.handle);
+  assert.deepEqual(rows.map((row) => row.model_id), [me.model, null], "a model from elsewhere is never named");
+  assert.ok(ok(await me.call("GET", me.page("site/messages"))).includes("Ada Test"));
+  const { job } = ok(await me.call("POST", me.api(`site/messages/${rows[0].id}/enquiry`), { title: "For Ada", client: "", name: "Test Company", email: "" }), 201);
+  assert.deepEqual(sql("SELECT model_id FROM job_models WHERE job_id = ?", job).map((row) => row.model_id), [me.model]);
 });

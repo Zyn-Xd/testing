@@ -11,6 +11,8 @@ export type View = {
   models: PublicModel[];
   /** Set on a model's own page. `page` is then the page that lists the models. */
   model?: PublicModel;
+  /** The model a visitor wants to ask about, when they came to the contact form from that model's page. */
+  about?: PublicModel;
   /** The real sizes of that model's photos. */
   sizes: Map<string, { width: number; height: number }>;
   /** What follows /m/<handle>/ in the address. */

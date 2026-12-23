@@ -11,12 +11,12 @@ import type { SiteMessage } from "./types";
 
 const PAGE = 20;
 const MOST_KEPT = 5000;
-const columns = "m.id, m.name, m.email, m.company, m.day, m.message, m.lang, m.status, m.created_at, EXISTS (SELECT 1 FROM site_enquiries e WHERE e.message_id = m.id) AS turned";
+const columns = "m.id, m.name, m.email, m.company, m.day, m.message, m.lang, m.status, m.created_at, (SELECT b.id FROM models b WHERE b.id = m.model_id AND b.org_id = m.org_id) AS model_id, (SELECT b.name FROM models b WHERE b.id = m.model_id AND b.org_id = m.org_id) AS model, EXISTS (SELECT 1 FROM site_enquiries e WHERE e.message_id = m.id) AS turned";
 
 export async function saveMessage(orgId: string, input: Input, lang: Lang) {
-  const row = [newId(), orgId, text(input.name, "Your name", 80), email(input.email, "Your email address"), text(input.company, "The company", 120, false), day(input.day, "The date", false), text(input.message, "Your message", 3000), lang, Date.now()];
-  // A full inbox refuses more, so a flood can't fill the database.
-  const saved = await env.DB.prepare("INSERT INTO site_messages (id, org_id, name, email, company, day, message, lang, created_at) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9 WHERE (SELECT count(*) FROM site_messages WHERE org_id = ?2) < ?10 RETURNING id")
+  const row = [newId(), orgId, text(input.name, "Your name", 80), email(input.email, "Your email address"), text(input.company, "The company", 120, false), day(input.day, "The date", false), text(input.message, "Your message", 3000), lang, Date.now(), typeof input.about === "string" ? input.about : null];
+  // Only a model the website shows can be named. A full inbox refuses more, so a flood can't fill the database.
+  const saved = await env.DB.prepare("INSERT INTO site_messages (id, org_id, name, email, company, day, message, lang, created_at, model_id) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, (SELECT s.model_id FROM site_models s JOIN models a ON a.id = s.model_id AND a.org_id = s.org_id WHERE s.org_id = ?2 AND s.model_id = ?10 AND a.status = 'active') WHERE (SELECT count(*) FROM site_messages WHERE org_id = ?2) < ?11 RETURNING id")
     .bind(...row, MOST_KEPT)
     .first();
   if (!saved) throw new Refuse(503, "The inbox is full. Please get in touch another way.");
@@ -47,6 +47,7 @@ export async function turnIntoEnquiry(member: Member, messageId: string, input: 
     await env.DB.batch([
       ...(existing ? [] : [env.DB.prepare("INSERT INTO clients (id, org_id, name, email, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)").bind(client.id, orgId, client.name, client.email, now, now)]),
       env.DB.prepare("INSERT INTO jobs (id, org_id, client_id, title, status, starts_on, ends_on, created_at, updated_at) VALUES (?, ?, ?, ?, 'enquiry', ?, ?, ?, ?)").bind(jobId, orgId, client.id, title, message.day, message.day, now, now),
+      ...(message.model_id ? [env.DB.prepare("INSERT INTO job_models (job_id, model_id, org_id) VALUES (?, ?, ?)").bind(jobId, message.model_id, orgId)] : []),
       // A second try breaks this table's primary key, which undoes the whole batch.
       env.DB.prepare("INSERT INTO site_enquiries (message_id, org_id, client_id, job_id, created_at) VALUES (?, ?, ?, ?, ?)").bind(message.id, orgId, client.id, jobId, now),
       env.DB.prepare("UPDATE site_messages SET status = 'done' WHERE id = ? AND org_id = ?").bind(message.id, orgId),

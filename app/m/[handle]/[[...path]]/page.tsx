@@ -28,12 +28,14 @@ async function find({ params, searchParams }: Props) {
   const site = org ? await loadPreview(org.id, org.kind, org.handle, version) : await loadLiveSite(handle);
   const page = place?.model ? site && listing(site.doc.pages) : site?.doc.pages.find((p) => p.slug === place?.slug);
   if (!site || !place || !page || (place.lang === "fr" && !site.doc.settings.french)) notFound();
-  const listed = place.model || page.sections.some((s) => s.type === "models");
+  const about = typeof query.about === "string" && page.sections.some((s) => s.type === "contact") ? query.about : null;
+  const listed = place.model || about || page.sections.some((s) => s.type === "models");
   const [images, models] = await Promise.all([loadImages(site.orgId, JSON.stringify(place.model ? [] : [...new Set(pageImages(page))])), listed ? loadPublicModels(site.orgId) : []]);
+  const asked = about ? models.find((m) => m.id === about) : undefined;
   const model = place.model ? models.find((m) => m.id === place.model && m.photos.length) : undefined;
   if (place.model && !model) notFound();
   const sent = query.sent === "1" ? "yes" : query.sent === "0" ? "no" : null;
-  return { site, page, lang: place.lang, preview, version, images, models, model, slug: place.slug, sent } satisfies Omit<View, "sizes"> & { version: number | null };
+  return { site, page, lang: place.lang, preview, version, images, models, model, about: asked, slug: place.slug, sent } satisfies Omit<View, "sizes"> & { version: number | null };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {

@@ -19,9 +19,9 @@ function ModelPicture({ view, model, photo, sizes, first }: { view: View; model:
 }
 
 /** Where to ask about a model: the page with the contact form, or the email address. */
-function askHref({ site, lang, preview }: View) {
+function askHref({ site, lang, preview }: View, model: PublicModel) {
   const page = site.doc.pages.find((p) => p.sections.some((s) => s.type === "contact"));
-  if (page) return `${pagePath(site.handle, page.slug, lang)}${preview}#contact`;
+  if (page) return `${pagePath(site.handle, page.slug, lang)}${preview ? `${preview}&` : "?"}about=${model.id}#contact`;
   return site.doc.settings.email ? `mailto:${site.doc.settings.email}` : null;
 }
 
@@ -44,7 +44,7 @@ function Beside({ view, model, label, next }: { view: View; model: PublicModel; 
 export function ModelPage({ view, model }: { view: View; model: PublicModel }) {
   const words = siteWords[view.lang];
   const [cover, ...rest] = model.photos.map((id, i): Picture => ({ id, n: i + 1, ...(view.sizes.get(id) ?? { width: 1000, height: 1250 }) }));
-  const ask = askHref(view);
+  const ask = askHref(view, model);
   const others = view.models.filter((m) => m.photos.length);
   const at = others.findIndex((m) => m.id === model.id);
   const next = others[(at + 1) % others.length];

@@ -26,6 +26,7 @@ function EnquiryForm({ path, message, clients, close }: { path: string; message:
         </div>
       )}
       {message.day && <p>The date they gave goes on the enquiry.</p>}
+      {message.model && <p>{message.model} goes on the enquiry.</p>}
       <Problem>{problem}</Problem>
       <div className="flex flex-wrap gap-3"><Button type="submit" look="red" small disabled={busy}>Add the enquiry</Button><TextButton onClick={close}>Cancel</TextButton></div>
     </form>
@@ -42,7 +43,7 @@ export function MessageCard({ handle, message: m, received, day, clients }: { ha
         <h2 className="text-3xl break-words">{m.name}</h2>
         <p className="text-soft">{received}</p>
       </div>
-      <p className="flex flex-wrap gap-x-5 gap-y-1"><a href={`mailto:${m.email}`} className="break-all underline underline-offset-4">{m.email}</a>{m.company && <span>{m.company}</span>}{day && <span>For {day}</span>}{m.lang === "fr" && <span>Wrote from the French site</span>}</p>
+      <p className="flex flex-wrap gap-x-5 gap-y-1"><a href={`mailto:${m.email}`} className="break-all underline underline-offset-4">{m.email}</a>{m.company && <span>{m.company}</span>}{day && <span>For {day}</span>}{m.model && <span>About <a href={`/studio/${handle}/models/${m.model_id}`} className="font-semibold underline underline-offset-4">{m.model}</a></span>}{m.lang === "fr" && <span>Wrote from the French site</span>}</p>
       <p className="break-words whitespace-pre-line">{m.message}</p>
       {m.turned ? <p><Badge tone="good">Added as an enquiry</Badge></p> : turning && <EnquiryForm path={path} message={m} clients={clients} close={() => setTurning(false)} />}
       <Problem>{problem}</Problem>

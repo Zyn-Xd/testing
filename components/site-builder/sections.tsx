@@ -208,7 +208,7 @@ function Contact({ view, section: s, main }: Props<"contact">) {
       </div>
       <ContactForm
         action={`/api/m/${view.site.handle}/contact`} lang={view.lang} slug={view.page.slug} words={words} askCompany={s.askCompany} askDay={s.askDay}
-        thanks={(view.lang === "fr" && s.thanks.fr) || (view.lang === "en" && s.thanks.en) || words.thanks} privacy={words.privacy.replace("{name}", settings.name)} off={Boolean(view.preview)} sent={view.sent}
+        thanks={(view.lang === "fr" && s.thanks.fr) || (view.lang === "en" && s.thanks.en) || words.thanks} privacy={words.privacy.replace("{name}", settings.name)} off={Boolean(view.preview)} sent={view.sent} about={view.about}
       />
     </section>
   );

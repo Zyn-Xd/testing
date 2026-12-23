@@ -48,6 +48,9 @@ export type SiteMessage = {
   company: string;
   day: string | null;
   message: string;
+  /** The model they asked about, if they wrote from that model’s page. */
+  model_id: string | null;
+  model: string | null;
   lang: "en" | "fr";
   status: "open" | "done";
   created_at: number;

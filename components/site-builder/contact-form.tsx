@@ -12,10 +12,12 @@ type Props = {
   /** Switched off in a preview. */
   off: boolean;
   sent: "yes" | "no" | null;
+  /** The model they are asking about. */
+  about?: { id: string; name: string };
 };
 
 /** A plain form that also works before, or without, JavaScript. With it, problems show in place and nothing typed is lost. */
-export function ContactForm({ action, lang, slug, words, askCompany, askDay, thanks, privacy, off, sent }: Props) {
+export function ContactForm({ action, lang, slug, words, askCompany, askDay, thanks, privacy, off, sent, about }: Props) {
   const [done, setDone] = useState(sent === "yes");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(sent === "no" ? words.failed : "");
@@ -51,6 +53,7 @@ export function ContactForm({ action, lang, slug, words, askCompany, askDay, tha
     <form method="post" action={action} onSubmit={submit} aria-describedby={hintId} className="grid gap-5">
       <input type="hidden" name="lang" value={lang} />
       <input type="hidden" name="page" value={slug} />
+      {about && <><input type="hidden" name="about" value={about.id} /><p className="rounded-(--corner) bg-card px-5 py-4 text-[19px] font-semibold">{words.about.replace("{name}", () => about.name)}</p></>}
       {/* People never see this. Programs that fill in every box do. */}
       <div aria-hidden className="absolute -left-[9999px]"><label>{words.leave}<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <Field label={words.name} name="name" autoComplete="name" maxLength={80} required />
