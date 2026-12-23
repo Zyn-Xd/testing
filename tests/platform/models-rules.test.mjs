@@ -1,25 +1,14 @@
 // The rules, and the public details other modules use, run on an empty database in memory.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
+import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import "./site-code.mjs";
 import { adultIfBornBy, changeText, move, splitList } from "../../lib/platform/models/rules.ts";
 
 const db = new DatabaseSync(":memory:");
 const prepare = (sql, values = []) => ({ bind: (...bound) => prepare(sql, bound), all: async () => ({ results: db.prepare(sql).all(...values).map((row) => ({ ...row })) }) });
 globalThis.testEnv = { DB: { prepare } };
-// Stands in for what the site's build does: finds .ts files and gives the code its database.
-registerHooks({
-  resolve(name, context, next) {
-    if (name === "cloudflare:workers") return { url: "data:text/javascript,export const env = globalThis.testEnv", shortCircuit: true };
-    if (name.startsWith(".") && !/\.\w+$/.test(name)) {
-      const file = new URL(`${name}.ts`, context.parentURL);
-      if (existsSync(file)) return next(file.href, context);
-    }
-    return next(name, context);
-  },
-});
 const { publicModels } = await import("../../lib/platform/models/public.ts");
 
 test("under 18 until the birthday", () => {

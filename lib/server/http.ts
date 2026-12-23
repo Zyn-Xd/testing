@@ -1,7 +1,10 @@
 /** A request we turn down, with a message that is safe to show. */
 export class Refuse extends Error {
-  constructor(readonly status: number, message: string) {
+  // Written out, not as `constructor(readonly status …)`, so tests can load this file without building it.
+  readonly status: number;
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
   }
 }
 
