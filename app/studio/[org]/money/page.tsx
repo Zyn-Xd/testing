@@ -1,0 +1,60 @@
+import Link from "next/link";
+import { Figures, linkStyle } from "@/components/studio/money/parts";
+import { Card, PageHead, Table } from "@/components/studio/ui";
+import { monthName, monthOf } from "@/lib/format";
+import { ages, getOverview } from "@/lib/platform/money/overview";
+import { todayFor } from "@/lib/platform/money/settings";
+import { moneyText } from "@/lib/platform/money";
+import { pageMember } from "@/lib/platform/session";
+
+const sheets = [["invoices", "Invoices"], ["credits", "Credit notes"], ["payments", "Payments"], ["expenses", "Expenses"], ["payouts", "Payments to models"]];
+
+export default async function Page({ params }: { params: Promise<{ org: string }> }) {
+  const { org } = await pageMember((await params).org, "money");
+  const today = todayFor(org);
+  const sums = await getOverview(org.id, today);
+  const money = (amount: number) => moneyText(amount, org.currency);
+  const [notDue, ...late] = sums.ages;
+  const overdue = late.reduce((sum, age) => sum + age.owed, 0);
+  const received = sums.months.reduce((sum, month) => sum + month.received, 0);
+  const year = Number(today.slice(0, 4));
+  return (
+    <>
+      <PageHead title="Money" />
+      <div className="grid gap-5">
+        <Figures items={[
+          { name: "Received in the last 12 months", value: money(received) },
+          { name: "Clients still owe", value: money(notDue.owed + overdue) },
+          { name: "Of that, overdue", value: money(overdue) },
+          { name: "Owed to models", value: money(sums.owed_models) },
+        ]} />
+        {(sums.drafts > 0 || sums.to_rebill > 0 || sums.to_refund > 0) && (
+          <Card title="To do">
+            <ul>
+              {sums.drafts > 0 && <li><Link href={`/studio/${org.handle}/money/invoices?show=draft`} className={linkStyle}>{sums.drafts === 1 ? "1 draft invoice" : `${sums.drafts} draft invoices`} to finish</Link></li>}
+              {sums.to_rebill > 0 && <li><Link href={`/studio/${org.handle}/money/expenses`} className={linkStyle}>{money(sums.to_rebill)} of expenses to charge to clients</Link></li>}
+              {sums.to_refund > 0 && <li><Link href={`/studio/${org.handle}/money/invoices?show=paid`} className={linkStyle}>{money(sums.to_refund)} to refund to clients</Link></li>}
+            </ul>
+          </Card>
+        )}
+        <section><h2 className="mb-4 text-3xl">Unpaid invoices by age</h2>
+          <Table label="Unpaid invoices by age" head={["Age", "Invoices", "Still owed"]}>
+            {sums.ages.map((age) => <tr key={age.late}><td>{ages[age.late]}</td><td className="tabular-nums">{age.count}</td><td className="tabular-nums">{money(age.owed)}</td></tr>)}
+          </Table>
+        </section>
+        <section><h2 className="mb-4 text-3xl">Month by month</h2>
+          <Table label="Month by month" head={["Month", "Invoiced", "Received", "Expenses", "Paid to models"]}>
+            {sums.months.map((m) => <tr key={m.month}><td className="whitespace-nowrap">{monthName(monthOf(`${m.month}-01`))}</td>{[m.invoiced, m.received, m.spent, m.paid_out].map((amount, i) => <td key={i} className="tabular-nums">{money(amount)}</td>)}</tr>)}
+          </Table>
+          <p className="mt-3 text-soft">Amounts include tax. Invoiced has credit notes taken off, and received has refunds taken off.</p>
+        </section>
+        <Card title="Download for a spreadsheet">
+          <form className="flex flex-wrap items-end gap-3" method="get">
+            <label className="block font-semibold">Year<select name="year" className="mt-1.5 block min-h-12 rounded-[14px] border-2 border-line bg-page px-3.5 py-2 font-normal"><option value="">All years</option>{[0, 1, 2, 3, 4, 5].map((n) => <option key={n}>{year - n}</option>)}</select></label>
+            {sheets.map(([sheet, name]) => <button key={sheet} type="submit" formAction={`/api/studio/${org.handle}/money/export/${sheet}`} className="min-h-12 rounded-full border-2 border-line px-[18px] font-semibold hover:border-ink">{name}</button>)}
+          </form>
+        </Card>
+      </div>
+    </>
+  );
+}

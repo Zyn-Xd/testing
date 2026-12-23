@@ -1,0 +1,55 @@
+# Money
+
+Quotes, invoices, credit notes, payments, expenses, and what models are owed. Everything here needs the `money` permission.
+It keeps records. It doesn't move money, send email or give tax advice: rates and wording are whatever the workspace types in.
+
+## The rounding rule
+
+Amounts are whole pence. Each line is rounded once for its price and once for its tax, to the nearest penny, with half a penny going up.
+Totals add the rounded lines and aren't rounded again. A credit's tax and a model's share are worked out from what's already rounded, so the parts always add back up to the whole.
+It lives in `lib/platform/money/sums.ts`, and the database checks it too. Quantities and percentages are whole hundredths (150 is 1.5, 2000 is 20%).
+
+## How it behaves
+
+- Drafts can be changed or deleted. Issuing gives the next number and fixes the document, with a copy of the business details as they were.
+- Quotes, invoices and credit notes each count from 1 in each workspace, with no gaps. The number is worked out in the same SQL statement that issues.
+- An issued invoice can be voided if nothing has been paid or credited. Otherwise use a credit note. Credit notes are final.
+- A booking or an accepted quote can have one invoice at a time. Voiding it, or deleting the draft, allows another.
+- Status comes from the sums and the day: draft, issued, part paid, paid, overdue, void. An invoice credited in full is called "credited".
+- A payment can't be more than is owed, and refunds can't be more than was paid. One entered by mistake can be deleted, which is noted in the history.
+- Commission comes out of the model's fee. Their share counts from the day the invoice is issued, before tax and after credits. Payments to a model can't be more than they're owed, so advances can't be recorded.
+- An expense to charge on can be on one live invoice, and is fixed while it's there.
+- Private links are kept only as a hash, end after 7 to 365 days, and can be cancelled. A quote can be answered once.
+
+## Tables (`migrations/0050_money.sql`)
+
+`money_settings`, `money_documents` (all three kinds), `money_lines`, `money_payments`, `money_expenses`, `money_payouts`, `money_links`.
+Two views, `money_invoices` (paid, credited, balance) and `money_earnings` (each model's share), do the sums.
+Triggers keep the rules that two requests at once could break. Their messages become words in `lib/platform/money/change.ts`.
+
+## Addresses
+
+Pages under `/studio/<handle>/money`: overview, `invoices`, `quotes`, `documents/<id>`, `expenses`, `models`, `models/<id>`, `settings`. Shared documents are at `/s/money/<token>`.
+
+API under `/api/studio/<handle>/money`:
+
+| Address | What it does |
+| --- | --- |
+| `POST documents` | A draft from lines, or from `from_job` or `from_quote` |
+| `PUT`, `DELETE documents/<id>` | Change or delete a draft |
+| `POST documents/<id>/<step>` | `issue`, `void`, `answer`, `credit`, `payments`, `links` |
+| `DELETE payments/<id>`, `links/<id>`, `payouts/<id>` | Take one away |
+| `POST expenses`, `PUT`, `DELETE expenses/<id>` | Expenses |
+| `POST payouts` | A payment to a model |
+| `PUT settings` | Settings |
+| `GET export/<sheet>?year=` | CSV: `invoices`, `credits`, `payments`, `expenses`, `payouts` |
+
+A client answers a quote with `POST /api/s/money/<token>`.
+
+## Not done
+
+- **Card payments.** They'd need an account with a payment company, its secret key on the server, a page of theirs for typing card details (never ours), and an address where they report payments. That address must check their signature, ignore repeats, and match amounts to invoices. Refunds would go through them too.
+- Sending by email, reminders for late invoices, and invoices that repeat.
+- Discounts or lines below zero, a starting number other than 1, and receipt pictures.
+- Tax on the model's own share, and tax reports.
+- More than one currency. Documents keep the currency they were made in, but the overview and statements add everything together, so a workspace shouldn't change currency once it has invoices.

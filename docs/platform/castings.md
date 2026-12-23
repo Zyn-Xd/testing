@@ -1,0 +1,33 @@
+# Castings
+
+Castings run from a client's brief to a booking. Packages show a client some models and collect their answers.
+
+## What it does
+
+- **Castings**: title, client, description, location, shoot days, deadline, and up to 20 roles with how many are wanted and what they need. The list filters by title, status and client.
+- **People**: active models are put forward for a role and move through suggested, sent, shortlisted, callback, chosen or passed. The rules are in `lib/platform/castings/rules.ts`. A draft can't send anyone on, a closed casting can't change, and a role can't have more chosen than it wants.
+- **Notes**: for the team only, about the casting or one person. People delete their own; owners and managers can delete anyone's.
+- **Appointments**: a run of times on one day, on the workspace's clock. SQL stops a taken time being taken again, times in one casting overlapping, and one model being in two places at once across the workspace.
+- **Booking**: everyone chosen becomes one `jobs` enquiry with `job_models`, and the casting closes. This happens once. If the booking is later deleted, the casting can be opened and booked again. Fees start at 0.
+- **Packages**: up to 60 models in order. The title, message and notes are written for the client and shown to them. Each package has up to 20 private links, which last 1 to 90 days. Each link has its own answers.
+
+## Private links
+
+`/s/castings/<token>`. Only the token's hash is kept, so a link is shown once. Each time the page is loaded adds one to a number; nothing about the visitor is kept with it. Reloads and apps that preview links count too. Answering goes through the shared `limit()`, which keeps a hashed address for a day to stop abuse.
+
+Client pages get models only from `publicModelDetails` in `lib/platform/castings/shared.ts`. Join public measurements and photos there.
+
+## Tables (0040)
+
+`castings`, `casting_roles`, `casting_people`, `casting_notes`, `casting_slots`, `packages`, `package_models`, `package_links`, `package_answers`.
+
+## Routes
+
+Under `/api/studio/<org>/castings`: `/`, `/<id>`, `/<id>/status`, `/<id>/people`, `/<id>/notes`, `/<id>/slots`, `/<id>/booking`, `/packages`, `/packages/<id>`, `/packages/<id>/links`. For clients: `PUT /api/s/castings/<token>`.
+
+## Not done
+
+- Nothing is emailed. Links are copied and sent by hand, and nobody is told about appointments.
+- Client pages show names, without measurements or photos.
+- A client's answers don't move people through a casting's stages; staff do that.
+- Appointments in one casting can't run side by side, for example in two rooms.

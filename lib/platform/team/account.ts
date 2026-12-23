@@ -1,0 +1,85 @@
+import { env } from "../../server/env";
+import { Refuse } from "../../server/http";
+import { email, type Input, items, text } from "../input";
+import { hashPassword, hashToken } from "../secrets";
+import type { User } from "../types";
+import { deviceName } from "./device-name";
+import { newPassword } from "./password";
+import { mustHaveChanged, save } from "./save";
+import { LAST_OWNER_OF } from "./sql";
+
+/** The hash of the session this visit uses. The cookie's name is private to session.ts, so it's repeated here. */
+export async function sessionHash(headers: Headers) {
+  const token = (headers.get("cookie") ?? "").split(/;\s*/).find((c) => c.startsWith("__Host-studio="))?.slice(14);
+  return token ? hashToken(token) : "";
+}
+
+/** Notes which device a session is on. Sessions are made without that, so it's filled in when the account page opens. */
+export const rememberDevice = (hash: string, agent: string | null) =>
+  env.DB.prepare("INSERT INTO account_devices (hash, name, seen_at) SELECT hash, ?2, ?3 FROM user_sessions WHERE hash = ?1 ON CONFLICT (hash) DO UPDATE SET name = excluded.name, seen_at = excluded.seen_at").bind(hash, deviceName(agent), Date.now()).run();
+
+/** `id` is the session's hash. It can't be turned back into the cookie, so it's no use for signing in. */
+export type DeviceRow = { id: string; name: string | null; seen_at: number | null; expires_at: number };
+export const listDevices = async (userId: string) =>
+  (await env.DB.prepare("SELECT s.hash AS id, d.name, d.seen_at, s.expires_at FROM user_sessions s LEFT JOIN account_devices d ON d.hash = s.hash WHERE s.user_id = ? AND s.expires_at > ? ORDER BY s.expires_at DESC LIMIT 100").bind(userId, Date.now()).all<DeviceRow>()).results;
+
+export async function signOutDevice(userId: string, id: string) {
+  await save([env.DB.prepare("DELETE FROM user_sessions WHERE hash = ? AND user_id = ?").bind(id, userId), mustHaveChanged()], "That device is already signed out.");
+}
+const signOutOthers = (userId: string, current: string) => env.DB.prepare("DELETE FROM user_sessions WHERE user_id = ? AND hash <> ?").bind(userId, current);
+export const signOutOtherDevices = (userId: string, current: string) => signOutOthers(userId, current).run();
+
+export const changeName = (user: User, value: unknown) => env.DB.prepare("UPDATE users SET name = ? WHERE id = ?").bind(text(value, "Your name", 80), user.id).run();
+
+export async function changeEmail(user: User, value: unknown) {
+  const address = email(value);
+  if (address === user.email) throw new Refuse(409, "That’s already your email address.");
+  await save([
+    env.DB.prepare("UPDATE users SET email = ?1 WHERE id = ?2 AND NOT EXISTS (SELECT 1 FROM users WHERE email = ?1)").bind(address, user.id),
+    mustHaveChanged(),
+  ], "That email already has an account.");
+}
+
+/** `saved` is the hash that was just checked, so two changes at once can't both win. */
+export async function changePassword(user: User, value: unknown, saved: string, current: string) {
+  const password = await hashPassword(newPassword(value));
+  await save([env.DB.prepare("UPDATE users SET password = ? WHERE id = ? AND password = ?").bind(password, user.id, saved), mustHaveChanged(), signOutOthers(user.id, current)]);
+}
+
+type Owned = { handle: string; name: string; people: number };
+/** What stands between someone and deleting their account: `blocking` need another owner first, `alone` go with it. */
+export async function beforeDeleting(userId: string) {
+  const owned = (await env.DB.prepare(`SELECT o.handle, o.name, l.people FROM (${LAST_OWNER_OF}) l JOIN orgs o ON o.id = l.org_id ORDER BY o.name`).bind(userId).all<Owned>()).results;
+  return { blocking: owned.filter((o) => o.people > 1), alone: owned.filter((o) => o.people === 1) };
+}
+
+/** Deletes the account and the workspaces only they are in. `agreed` lists the workspaces they were warned about. */
+export async function deleteAccount(user: User, agreed: unknown) {
+  const { blocking, alone } = await beforeDeleting(user.id);
+  if (blocking.length) throw new Refuse(409, `Other people are in ${blocking.map((o) => o.name).join(", ")}, and you’re the only owner. Hand it over or delete it first.`);
+  const handles = items(agreed, "workspaces", 100).map(String);
+  if (alone.some((o) => !handles.includes(o.handle))) throw new Refuse(409, "Your workspaces have changed. Reload this page and read the list again.");
+  // Both conditions are checked again here, in case someone joined a workspace in the meantime.
+  await save([
+    env.DB.prepare(`DELETE FROM orgs WHERE handle IN (SELECT value FROM json_each(?2)) AND id IN (SELECT org_id FROM (${LAST_OWNER_OF}) WHERE people = 1)`).bind(user.id, JSON.stringify(handles)),
+    env.DB.prepare(`DELETE FROM users WHERE id = ?1 AND NOT EXISTS (${LAST_OWNER_OF})`).bind(user.id),
+    mustHaveChanged(),
+  ]);
+}
+
+const HISTORY = 5000;
+/** Everything kept about a person themselves. Workspace records belong to the workspace, so they aren't in it. */
+export async function myData(user: User) {
+  const all = async (sql: string, ...values: unknown[]) => (await env.DB.prepare(sql).bind(user.id, ...values).all()).results;
+  const time = (rows: Record<string, unknown>[]) => rows.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, key.endsWith("_at") && typeof value === "number" ? new Date(value).toISOString() : value])));
+  const [account, workspaces, devices, notifications, announcements, invites, history] = await Promise.all([
+    all("SELECT name, email, created_at FROM users WHERE id = ?"),
+    all("SELECT o.name, o.handle, m.role, m.created_at AS joined_at FROM members m JOIN orgs o ON o.id = m.org_id WHERE m.user_id = ?"),
+    all("SELECT d.name, d.seen_at, s.expires_at FROM user_sessions s LEFT JOIN account_devices d ON d.hash = s.hash WHERE s.user_id = ?"),
+    all("SELECT o.name AS workspace, n.text, n.created_at, n.read_at FROM team_notices n JOIN orgs o ON o.id = n.org_id WHERE n.user_id = ? ORDER BY n.created_at"),
+    all("SELECT o.name AS workspace, a.title, a.body, a.created_at FROM team_announcements a JOIN orgs o ON o.id = a.org_id JOIN members m ON m.org_id = o.id AND m.user_id = a.user_id WHERE a.user_id = ? ORDER BY a.created_at"),
+    all("SELECT o.name AS workspace, i.email, i.role, i.created_at, i.expires_at FROM team_invites i JOIN orgs o ON o.id = i.org_id JOIN members m ON m.org_id = o.id AND m.user_id = i.created_by WHERE i.created_by = ? ORDER BY i.created_at"),
+    all("SELECT o.name AS workspace, a.action, a.subject, a.created_at FROM activity a JOIN orgs o ON o.id = a.org_id JOIN members m ON m.org_id = o.id AND m.user_id = a.user_id WHERE a.user_id = ? ORDER BY a.created_at DESC LIMIT ?", HISTORY),
+  ]);
+  return { made_at: new Date().toISOString(), account: time(account)[0], workspaces: time(workspaces), devices: time(devices), notifications: time(notifications), announcements: time(announcements), invites: time(invites), history: time(history), history_note: `The newest ${HISTORY} lines, from workspaces you’re still in.` };
+}

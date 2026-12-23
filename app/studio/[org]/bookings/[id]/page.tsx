@@ -1,0 +1,99 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Checklist } from "@/components/studio/bookings/checklist";
+import { ContactsForm } from "@/components/studio/bookings/contacts-form";
+import { DeleteBooking } from "@/components/studio/bookings/delete-booking";
+import { ModelsPart } from "@/components/studio/bookings/models-part";
+import { ScheduleForm } from "@/components/studio/bookings/schedule-form";
+import { ShareLinks } from "@/components/studio/bookings/share-links";
+import { StatusBadge } from "@/components/studio/bookings/status-badge";
+import { StatusMoves } from "@/components/studio/bookings/status-moves";
+import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
+import { addDays, datesText, optionRuns, rankName, todayIn } from "@/lib/platform/bookings/days";
+import { orMissing } from "@/lib/platform/bookings/missing";
+import { loadBooking } from "@/lib/platform/bookings/queries";
+import type { Booking } from "@/lib/platform/bookings/types";
+import { listCore } from "@/lib/platform/core";
+import { can } from "@/lib/platform/permissions";
+import { pageMember } from "@/lib/platform/session";
+
+export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
+  const { org: handle, id } = await params;
+  const member = await pageMember(handle);
+  const { org, role } = member;
+  const [booking, everyone] = await Promise.all([orMissing(loadBooking(member, id)), listCore("models", org.id)]);
+  const today = todayIn(org.timezone);
+  const canWrite = can(role, "write");
+  const base = `/studio/${org.handle}/bookings`;
+  const path = `${org.handle}/bookings/${booking.id}`;
+  const behind = booking.models.flatMap((model) =>
+    optionRuns(booking.options.filter((o) => o.model_id === model.model_id))
+      .filter((run) => run.state === "live" && run.rank > 1)
+      .map((run) => `${model.name} is only ${rankName(run.rank).toLowerCase()} on ${datesText(run.from, run.to)}. Someone else is ahead.`),
+  );
+  const others = everyone.filter((m) => m.status === "active" && !booking.models.some((on) => on.model_id === m.id)).map((m) => ({ value: m.id, name: m.name }));
+  const afterwards = addDays(booking.ends_on ?? booking.starts_on ?? today, 7);
+  return (
+    <>
+      <PageHead title={booking.title} note={datesText(booking.starts_on, booking.ends_on)}>
+        <ButtonLink look="quiet" href={`${base}/${booking.id}/sheet`}>Call sheet</ButtonLink>
+        {booking.starts_on && <ButtonLink look="quiet" icon="calendar" href={`/api/studio/${path}/calendar`}>Calendar file</ButtonLink>}
+        {canWrite && <ButtonLink href={`${base}/${booking.id}/edit`}>Edit</ButtonLink>}
+      </PageHead>
+      <div className="mb-6 grid gap-4">
+        <p><StatusBadge status={booking.status} expired={booking.status === "option" && booking.option_until !== null && booking.option_until < today} /></p>
+        {booking.clashes.length > 0 && (
+          <div className="rounded-[10px] border border-error p-4">
+            <p className="font-semibold text-error">These dates clash with a confirmed booking</p>
+            <ul>{booking.clashes.map((c) => <li key={c.job_id + c.model_id}>{c.name}: <Link href={`${base}/${c.job_id}`} className="font-semibold underline">{c.title}</Link>, {datesText(c.starts_on, c.ends_on)}</li>)}</ul>
+          </div>
+        )}
+        {canWrite && <StatusMoves key={booking.status} path={path} status={booking.status} today={today} warnings={behind} />}
+      </div>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <Details booking={booking} />
+        <Card title="Models"><ModelsPart path={path} status={booking.status} today={today} currency={org.currency} canWrite={canWrite} canMoney={can(role, "money")} models={booking.models} options={booking.options} optionUntil={booking.option_until} others={others} /></Card>
+        <Card title="Schedule">{canWrite ? <ScheduleForm path={path} start={booking.schedule} firstDay={booking.starts_on ?? today} /> : <Lines empty="Nothing planned yet.">{booking.schedule.map((s, i) => <li key={i}><b>{datesText(s.day, null)} {s.time}</b> {s.what}{s.place && `, ${s.place}`}</li>)}</Lines>}</Card>
+        <Card title="Contacts on the day">{canWrite ? <ContactsForm path={path} start={booking.contacts} /> : <Lines empty="Nobody yet.">{booking.contacts.map((c, i) => <li key={i} className="wrap-anywhere"><b>{c.name}</b>{[c.role, c.phone, c.email].filter(Boolean).map((part) => `, ${part}`)}</li>)}</Lines>}</Card>
+        <Card title="Checklists">
+          <div className="grid gap-8">
+            <Checklist path={path} kind="wardrobe" title="Wardrobe" items={booking.items.filter((i) => i.kind === "wardrobe")} canWrite={canWrite} />
+            <Checklist path={path} kind="packing" title="Packing" items={booking.items.filter((i) => i.kind === "packing")} canWrite={canWrite} />
+          </div>
+        </Card>
+        {canWrite && <Card title="Share the call sheet"><ShareLinks path={path} links={booking.shares} today={today} suggested={afterwards > today ? afterwards : addDays(today, 7)} /></Card>}
+        <History booking={booking} timezone={org.timezone} />
+      </div>
+      {canWrite && <div className="mt-8"><DeleteBooking handle={org.handle} id={booking.id} title={booking.title} /></div>}
+    </>
+  );
+}
+
+const Lines = ({ empty, children }: { empty: string; children: ReactNode[] }) => (children.length ? <ul className="grid gap-2">{children}</ul> : <p className="text-soft">{empty}</p>);
+
+function Details({ booking }: { booking: Booking }) {
+  const facts = [
+    ["Client", booking.client], ["Call time", booking.call_time], ["Location", booking.location],
+    ["Media", booking.usage_media], ["Territory", booking.usage_territory], ["Length of use", booking.usage_length],
+    ["Private notes", booking.notes], ["Call sheet notes", booking.sheet_notes],
+  ];
+  return <Card title="Details"><dl className="grid gap-3">{facts.map(([name, value]) => <div key={name}><dt className="text-[15px] text-soft">{name}</dt><dd className="whitespace-pre-wrap wrap-anywhere">{value || "Not set"}</dd></div>)}</dl></Card>;
+}
+
+function History({ booking, timezone }: { booking: Booking; timezone: string }) {
+  const when = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return (
+    <Card title="History">
+      {booking.history.length === 0 && <p className="text-soft">Changes from now on show here.</p>}
+      <ol className="grid max-h-[520px] gap-4 overflow-y-auto" tabIndex={0} aria-label="History, newest first">
+        {booking.history.map((line) => (
+          <li key={line.id}>
+            <b>{line.action}</b>
+            {line.detail && <p className="text-[15px] whitespace-pre-wrap wrap-anywhere">{line.detail}</p>}
+            <p className="text-[15px] text-soft">{line.who ?? "Someone who has left"}, {when.format(line.created_at)}</p>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}

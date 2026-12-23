@@ -1,0 +1,86 @@
+import type { Both, Lang } from "@/lib/types";
+import type { LinkTo, Section, SectionType, SiteButton, SiteDoc, SitePage } from "./types";
+
+export const most = { pages: 20, sections: 24, photos: 24, models: 200, facts: 12, questions: 20, images: 200, versions: 30 };
+
+export const sectionNames: Record<SectionType, string> = {
+  opening: "Opening", text: "Text", photos: "Photos", models: "Models", facts: "Facts", questions: "Questions", contact: "Contact form", action: "Call to action",
+};
+
+/** Page addresses the site needs for itself. */
+const reserved = new Set(["en", "fr", "image", "sitemap", "api"]);
+export const isSlug = (value: string) => value.length <= 60 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) && !reserved.has(value);
+
+export const pagePath = (handle: string, slug: string, lang: Lang = "en") => `/m/${handle}${lang === "fr" ? "/fr" : ""}${slug && `/${slug}`}`;
+/** Splits what follows /m/<handle>/ into a language and a page. Null when it can't be a page. */
+export function readPath(path: string[] = []): { lang: Lang; slug: string } | null {
+  const [lang, rest]: [Lang, string[]] = path[0] === "fr" ? ["fr", path.slice(1)] : ["en", path];
+  return rest.length > 1 ? null : { lang, slug: rest[0] ?? "" };
+}
+
+export function isLink(value: string): value is LinkTo {
+  if (!value || /^page:[\w-]{1,40}$/.test(value)) return true;
+  if (/^mailto:[^\s@<>&"',;?]+@[^\s@<>&"',;?]+\.[^\s@<>&"',;?]+$/.test(value)) return true;
+  return /^https:\/\/[^\s"'<>\\]+$/.test(value) && URL.canParse(value) && !new URL(value).username;
+}
+/** The address a button opens, or null when it has nowhere to go. */
+export function linkHref(to: LinkTo, handle: string, pages: SitePage[], lang: Lang) {
+  if (!to.startsWith("page:")) return to || null;
+  const page = pages.find((p) => p.id === to.slice(5));
+  return page ? pagePath(handle, page.slug, lang) : null;
+}
+
+/** Moves one item a place up or down. Gives back the same list when it is already at the end. */
+export function move<T>(list: T[], index: number, by: 1 | -1): T[] {
+  const to = index + by;
+  if (index < 0 || index >= list.length || to < 0 || to >= list.length) return list;
+  const next = [...list];
+  [next[index], next[to]] = [next[to], next[index]];
+  return next;
+}
+
+export const sectionImages = (section: Section): string[] =>
+  (section.type === "photos" ? section.photos.map((p) => p.image) : section.type === "opening" || section.type === "text" ? [section.image] : []).filter(Boolean);
+export const pageImages = (page: Pick<SitePage, "sections">) => page.sections.flatMap(sectionImages);
+
+/** Takes out photos that no longer exist, so an old version can be edited again. */
+export const withoutLost = (section: Section, exists: (image: string) => boolean): Section =>
+  section.type === "photos"
+    ? { ...section, photos: section.photos.filter((p) => exists(p.image)) }
+    : (section.type === "opening" || section.type === "text") && section.image && !exists(section.image)
+      ? { ...section, image: "", ...(section.type === "opening" && { layout: "words" as const }) }
+      : section;
+
+/** The section whose heading is the page's main heading. */
+export const mainHeading = (sections: Section[]) => sections.findIndex((s) => s.heading.en);
+
+/** Everything that would look unfinished to a visitor. A site can only be published when this is empty. */
+export function problems({ pages }: SiteDoc, shownModels: number) {
+  const found: { page: string; text: string }[] = [];
+  const full = (text: Both) => Boolean(text.en);
+  const button = ({ label, to }: SiteButton, needed: boolean) => {
+    if (!full(label) && !to) return needed && "needs a button with words and somewhere to go";
+    if (!full(label)) return "has a button without words";
+    if (!to) return "has a button that goes nowhere";
+    return to.startsWith("page:") && !pages.some((p) => p.id === to.slice(5)) && "has a button to a page that was deleted";
+  };
+  const check = (s: Section): (string | false)[] => {
+    switch (s.type) {
+      case "opening": return [!full(s.heading) && "needs a heading", s.layout !== "words" && !s.image && "needs a photo, or the layout with words only", button(s.button, false)];
+      case "text": return [!full(s.body) && "has no text"];
+      case "photos": return [!s.photos.length && "has no photos"];
+      case "models": return [(s.show === "all" ? !shownModels : !s.models.length) && "has no models chosen"];
+      case "facts": return [(!s.facts.length || !s.facts.every((f) => full(f.label) && full(f.value))) && "needs a name and a value for every fact"];
+      case "questions": return [(!s.questions.length || !s.questions.every((q) => full(q.q) && full(q.a))) && "needs a question and an answer in every row"];
+      case "contact": return [];
+      case "action": return [!full(s.heading) && "needs a heading", button(s.button, true)];
+    }
+  };
+  for (const page of pages) {
+    const add = (text: string) => found.push({ page: page.id, text: `${page.name.en}: ${text}` });
+    if (!page.sections.length) add("the page is empty. Add a section, or delete the page.");
+    else if (mainHeading(page.sections) < 0) add("at least one section needs a heading.");
+    page.sections.forEach((s, i) => { for (const text of check(s)) if (text) add(`section ${i + 1} (${sectionNames[s.type]}) ${text}.`); });
+  }
+  return found;
+}

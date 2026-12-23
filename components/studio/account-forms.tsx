@@ -1,0 +1,87 @@
+"use client";
+
+import { type FormEvent, type ReactNode, useState } from "react";
+import { Button, Input, Problem } from "./ui";
+import { useSend } from "./use-send";
+
+const fields = (event: FormEvent<HTMLFormElement>) => {
+  event.preventDefault();
+  return Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+};
+const toHandle = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30).replace(/-$/, "");
+const open = (handle: string | null) => location.assign(handle ? `/studio/${handle}` : "/studio");
+
+const Frame = ({ title, children }: { title: string; children: ReactNode }) => (
+  <main className="grid min-h-svh place-items-center bg-red p-5"><div className="w-full max-w-[480px] rounded-[32px] bg-page p-8"><h1 className="mb-5 text-5xl">{title}</h1>{children}</div></main>
+);
+
+export function EnterForm() {
+  const { send, busy, problem } = useSend();
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    const answer = await send<{ handle: string | null }>("POST", "enter", fields(event), false);
+    if (answer) open(answer.handle);
+  };
+  return (
+    <Frame title="Sign in">
+      <form onSubmit={submit} className="grid gap-4">
+        <Input label="Email" name="email" type="email" autoComplete="email" required />
+        <Input label="Password" name="password" type="password" autoComplete="current-password" required />
+        <Problem>{problem}</Problem>
+        <Button type="submit" look="red" disabled={busy} className="justify-center">Sign in</Button>
+        <p>New here? <a href="/join" className="font-semibold underline">Create an account</a></p>
+      </form>
+    </Frame>
+  );
+}
+
+/** The workspace's name, address and kind. The address follows the name until someone edits it. */
+function WorkspaceFields({ nameField }: { nameField: string }) {
+  const [handle, setHandle] = useState("");
+  const [edited, setEdited] = useState(false);
+  return (
+    <>
+      <fieldset className="flex flex-wrap gap-x-6">
+        <legend className="font-semibold">Who is it for?</legend>
+        {[["solo", "Just me"], ["agency", "An agency"]].map(([value, label], i) => <label key={value} className="flex min-h-11 items-center gap-2.5"><input type="radio" name="kind" value={value} defaultChecked={i === 0} className="size-5 accent-red" />{label}</label>)}
+      </fieldset>
+      <Input label="Workspace name" name={nameField} maxLength={80} required onChange={(e) => { if (!edited) setHandle(toHandle(e.target.value)); }} />
+      <Input label="Web address" name="handle" value={handle} minLength={3} maxLength={30} required autoCapitalize="none" spellCheck={false} onChange={(e) => { setEdited(true); setHandle(e.target.value.toLowerCase()); }} />
+    </>
+  );
+}
+
+export function JoinForm() {
+  const { send, busy, problem } = useSend();
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    const answer = await send<{ handle: string }>("POST", "join", fields(event), false);
+    if (answer) open(answer.handle);
+  };
+  return (
+    <Frame title="Create an account">
+      <form onSubmit={submit} className="grid gap-4">
+        <Input label="Your name" name="name" autoComplete="name" maxLength={80} required />
+        <Input label="Email" name="email" type="email" autoComplete="email" required />
+        <Input label="Password (12 characters or more)" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={200} required />
+        <WorkspaceFields nameField="workspace" />
+        <Problem>{problem}</Problem>
+        <Button type="submit" look="red" disabled={busy} className="justify-center">Create account</Button>
+        <p>Already have one? <a href="/enter" className="font-semibold underline">Sign in</a></p>
+      </form>
+    </Frame>
+  );
+}
+
+export function NewWorkspaceForm() {
+  const { send, busy, problem } = useSend();
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    const answer = await send<{ handle: string }>("POST", "workspaces", fields(event), false);
+    if (answer) open(answer.handle);
+  };
+  return (
+    <form onSubmit={submit} className="grid gap-4">
+      <WorkspaceFields nameField="name" />
+      <Problem>{problem}</Problem>
+      <Button type="submit" look="red" disabled={busy} className="justify-self-start">Create workspace</Button>
+    </form>
+  );
+}

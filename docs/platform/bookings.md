@@ -1,0 +1,49 @@
+# Bookings
+
+Adds, plans and tracks jobs from first enquiry to done. Uses the shared `jobs` and `job_models`, and keeps everything else in its own tables.
+
+## How it works
+
+- **Status.** `lib/platform/bookings/status.ts` is the only place that says which moves are allowed. An option or a confirmed booking needs dates and a model.
+- **Saving.** Changes to an existing booking go through `saveChange` in `save.ts`: one batch with the change, a line in the booking's history and one in the workspace's.
+  The history line's `action` is set to NULL when a rule is broken. The column is NOT NULL, so the database undoes the whole batch.
+  That is what stops two people confirming the same model for the same day at once. It also covers changing dates or adding a model on a confirmed booking.
+- **Options.** While a booking is on option it holds one row for each model and day. First, second and so on is counted from the live rows ahead, so nobody has to
+  move anyone up. Leaving the option status, changing dates or taking a model off removes the rows that no longer fit. Bookings behind get a line in their history.
+  An option holds to the end of its last day in the workspace's timezone. Renewing one that has ended puts it at the back.
+- **Fees.** Only read from the database for people with the `money` permission. The history says a fee changed, not the amount.
+- **Call sheet.** `loadSheet` reads only what may be shown, for the print page and the private link alike. A contact's phone and email are on it only if someone ticked the box.
+
+## Tables
+
+`booking_details`, `booking_schedule`, `booking_contacts`, `booking_items` (wardrobe and packing), `booking_options`, `booking_history`, `booking_shares`. All in `migrations/0030_bookings.sql`.
+A job made by another module may have no `booking_details` row; everything copes with that.
+
+## Pages
+
+`/studio/<org>/bookings`, `/board`, `/calendar`, `/new`, `/<id>`, `/<id>/edit`, `/<id>/sheet`, and `/s/bookings/<token>` for the private call sheet.
+
+## API, under `/api/studio/<org>/bookings`
+
+| Route | What it does |
+| --- | --- |
+| `GET`, `POST` / | List with filters, add |
+| `GET` /calendar, `GET` /`<id>`/calendar | Calendar files |
+| `GET`, `PUT`, `DELETE` /`<id>` | Read, edit, delete |
+| `POST` /`<id>`/status | Move to another status (`from`, `to`, `until`, `reason`) |
+| `POST` /`<id>`/models, `PUT`, `DELETE` /`<id>`/models/`<model>` | Add a model, set the fee, take off |
+| `PUT`, `DELETE`, `POST` /`<id>`/options | Set the end date, release days, place them again |
+| `PUT` /`<id>`/schedule, `PUT` /`<id>`/contacts | Save the whole list |
+| `POST` /`<id>`/checklist, `PUT`, `DELETE` /`<id>`/checklist/`<item>` | Checklist items |
+| `POST` /`<id>`/share, `DELETE` /`<id>`/share/`<link>` | Make and cancel private links |
+
+`GET /api/s/bookings/<token>` is the calendar file for someone with a private link.
+
+## Not done
+
+- A clash is refused, with no way to override it. Two half-day jobs on one day for one model can't both be confirmed.
+- The order of options can't be changed by hand.
+- Unavailable dates kept by the models module aren't checked.
+- When an option runs out, the bookings behind move up but get no line in their history, because nothing runs at that moment.
+- If two people edit the details at once, the last one to save wins.
+- Nothing is sent: links and calendar files are copied or downloaded by hand.

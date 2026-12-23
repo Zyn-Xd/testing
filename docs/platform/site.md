@@ -1,0 +1,43 @@
+# Website
+
+Each workspace can have its own public website at `/m/<handle>`. It is off until someone publishes it. Everything in the studio needs the `manage` permission.
+
+## How it works
+
+- The draft is the look and details (`sites.settings`) and one row for each page (`site_pages`). Every change adds one to `sites.revision`.
+- Publishing checks that nothing looks unfinished (`problems` in `rules.ts`), then copies the whole draft into one `site_versions` row. Visitors only ever get that row.
+- Going back either puts an earlier version online or copies it over the draft. The last 30 versions are kept.
+- `/m/<handle>?draft=1` and `?version=3` are previews for signed-in managers. They say noindex.
+- Page saves send the revision they started from, so two people can't overwrite each other without knowing.
+- A model is shown only while they are in `site_models` and active. Taking someone off works at once, whatever version is live.
+- Photos are served to the public only while the live version uses them. Their descriptions are read live, not from the version.
+- French pages are at `/m/<handle>/fr/...`. Missing French shows the English, marked as English.
+
+## Tables
+
+`sites`, `site_pages`, `site_versions`, `site_images`, `site_image_files`, `site_models`, `site_messages`, `site_enquiries`.
+The primary key of `site_enquiries` is what makes a message become an enquiry only once.
+
+## Addresses
+
+| Address | What it does |
+| --- | --- |
+| `/studio/<org>/site` | Publish, pages, menu order. Also `/pages/<id>`, `/look`, `/photos`, `/models`, `/messages`, `/versions` |
+| `/api/studio/<org>/site` | POST starts the draft, PUT saves the look and details |
+| `.../site/pages`, `/pages/<id>`, `/order` | Add, read, save, delete and order pages; `/order` also orders models |
+| `.../site/publish`, `/versions/<id>` | Publish, take offline, go back |
+| `.../site/images`, `/images/<id>`, `/models/<id>` | Photos and chosen models |
+| `.../site/messages/<id>`, `/messages/<id>/enquiry` | Mark, delete, or turn into a client and a `jobs` enquiry |
+| `/m/<handle>/...`, `/sitemap.xml`, `/image/<id>` | The public site |
+| `/api/m/<handle>/contact` | The contact form, with or without JavaScript |
+
+## Joining model details
+
+`loadPublicModels` in `lib/platform/site/public.ts` is the one place to add public details and photos from the models module. `Models` in `components/site-builder/sections.tsx` draws them.
+
+## Not done
+
+- Models show as names only, without photos, details or their own pages.
+- No custom domains, and no email when a message arrives.
+- `<html lang>` comes from the shared layout and follows the visitor's browser. The site sets the right language on its own content.
+- `robots.txt` doesn't list these sitemaps, so each workspace has to give its own to search engines.

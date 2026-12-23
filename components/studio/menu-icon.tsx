@@ -1,0 +1,17 @@
+import type { ModuleIcon } from "@/lib/platform/modules";
+
+// One stroke weight and one 20px grid, so the menu reads as a set.
+const paths: Record<ModuleIcon, string> = {
+  home: "M3 9l7-6 7 6v8h-5v-5H8v5H3z",
+  calendar: "M3 5h14v12H3zM3 9h14M7 2.5V6M13 2.5V6",
+  casting: "M3 3h6v8H3zM11 3h6v8h-6zM4 15h4M12 15h4",
+  model: "M10 9a3 3 0 100-6 3 3 0 000 6zM4 17c0-3.5 2.5-5.5 6-5.5s6 2 6 5.5",
+  people: "M3 17V6h7v11M10 9h7v8H3M6 9h1M6 12h1M13 12h1",
+  money: "M2.5 5h15v10h-15zM10 12a2 2 0 100-4 2 2 0 000 4zM5 10h.5M14.5 10h.5",
+  contract: "M5 2.5h7l3 3v12H5zM8 9h4M8 12h4",
+  site: "M2.5 4h15v12h-15zM2.5 7.5h15M5 5.8h.5",
+  team: "M7 9a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM2 16c0-3 2-4.5 5-4.5s5 1.5 5 4.5M13 4.3a2.5 2.5 0 010 4.4M14.500 11.800c2.200.5 3.500 1.900 3.500 4.200",
+};
+export const MenuIcon = ({ name }: { name: ModuleIcon }) => (
+  <svg aria-hidden viewBox="0 0 20 20" className="size-[18px] flex-none fill-none stroke-current stroke-[1.5]" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>
+);

@@ -1,0 +1,68 @@
+import Link from "next/link";
+import { ButtonLink, Card, Empty, PageHead } from "@/components/studio/ui";
+import { Week } from "@/components/studio/week";
+import { dayName } from "@/lib/format";
+import { can } from "@/lib/platform/permissions";
+import { pageMember } from "@/lib/platform/session";
+import { daysFrom, type WeekJob } from "@/lib/platform/week";
+import { env } from "@/lib/server/env";
+
+const ROWS = 12;
+type Waiting = { id: string; title: string; status: "enquiry" | "option"; starts_on: string | null; client: string | null };
+
+export default async function Page({ params }: { params: Promise<{ org: string }> }) {
+  const { org, role } = await pageMember((await params).org);
+  const base = `/studio/${org.handle}`;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: org.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const days = daysFrom(today, 7);
+  const last = days[6];
+  const [models, jobs, waiting, total] = await env.DB.batch<Record<string, unknown>>([
+    // Models with something on this week come first.
+    env.DB.prepare(
+      `SELECT m.id, m.name FROM models m WHERE m.org_id = ?1 AND m.status = 'active'
+       ORDER BY EXISTS (SELECT 1 FROM job_models jm JOIN jobs j ON j.id = jm.job_id AND j.org_id = ?1 WHERE jm.model_id = m.id AND jm.org_id = ?1 AND j.status IN ('option', 'confirmed') AND j.starts_on <= ?3 AND coalesce(j.ends_on, j.starts_on) >= ?2) DESC, m.name LIMIT ?4`,
+    ).bind(org.id, today, last, ROWS),
+    env.DB.prepare(
+      `SELECT j.id, j.title, j.status, j.starts_on, j.ends_on, jm.model_id, c.name AS client FROM jobs j JOIN job_models jm ON jm.job_id = j.id AND jm.org_id = ?1 LEFT JOIN clients c ON c.id = j.client_id AND c.org_id = ?1
+       WHERE j.org_id = ?1 AND j.status IN ('option', 'confirmed') AND j.starts_on <= ?3 AND coalesce(j.ends_on, j.starts_on) >= ?2 LIMIT 500`,
+    ).bind(org.id, today, last),
+    env.DB.prepare(
+      `SELECT j.id, j.title, j.status, j.starts_on, c.name AS client FROM jobs j LEFT JOIN clients c ON c.id = j.client_id AND c.org_id = ?1
+       WHERE j.org_id = ?1 AND j.status IN ('enquiry', 'option') ORDER BY j.starts_on IS NULL, j.starts_on, j.created_at LIMIT 16`,
+    ).bind(org.id),
+    env.DB.prepare("SELECT count(*) AS count FROM models WHERE org_id = ? AND status = 'active'").bind(org.id),
+  ]);
+  const roster = models.results as { id: string; name: string }[];
+  const open = waiting.results as Waiting[];
+  const count = Number(total.results[0]?.count ?? 0);
+  const write = can(role, "write");
+  const lists = [
+    { title: "Enquiries to answer", none: "No open enquiries.", list: open.filter((job) => job.status === "enquiry") },
+    { title: "Options to settle", none: "No options on hold.", list: open.filter((job) => job.status === "option") },
+  ];
+  return (
+    <>
+      <PageHead title="This week" note={dayName(today)}>
+        {write && <ButtonLink look="quiet" href={`${base}/models/new`}>Add a model</ButtonLink>}
+        {write && <ButtonLink look="red" href={`${base}/bookings/new`}>Add a booking</ButtonLink>}
+      </PageHead>
+      {roster.length ? (
+        <>
+          <Week base={base} days={days} models={roster} jobs={jobs.results as WeekJob[]} />
+          <p className="mt-2 max-w-none text-sm text-soft">Solid is confirmed, dashed is an option.{count > ROWS && <> Showing {ROWS} of {count} models. <Link href={`${base}/models`} className="font-semibold underline">See all models</Link></>}</p>
+        </>
+      ) : <Empty><p className="mb-1 font-semibold text-ink">Your week will show here.</p><p>Add your models, then their bookings, and you’ll see who’s working each day.</p></Empty>}
+      <div className="mt-6 grid items-start gap-4 md:grid-cols-2">
+        {lists.map(({ title, none, list }) => (
+          <Card key={title} title={title}>
+            {list.length ? (
+              <ul>{list.map((job) => (
+                <li key={job.id} className="border-t border-line first:border-0"><Link href={`${base}/bookings/${job.id}`} className="flex items-baseline justify-between gap-4 py-2.5 hover:underline"><span className="font-semibold wrap-anywhere">{job.title}{job.client && <span className="block text-sm font-normal text-soft">{job.client}</span>}</span><span className="flex-none text-sm text-soft">{job.starts_on ? dayName(job.starts_on, "en", "short") : "No date"}</span></Link></li>
+              ))}</ul>
+            ) : <p className="text-soft">{none}</p>}
+          </Card>
+        ))}
+      </div>
+    </>
+  );
+}

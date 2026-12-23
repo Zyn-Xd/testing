@@ -1,0 +1,41 @@
+import { addMonths, isoDay, monthOf } from "../../format";
+import { env } from "../../server/env";
+
+export type MonthSums = { month: string; invoiced: number; received: number; spent: number; paid_out: number };
+export type Age = { late: number; count: number; owed: number };
+export const ages = ["Not due yet", "1 to 30 days late", "31 to 60 days late", "61 to 90 days late", "More than 90 days late"];
+
+export async function getOverview(orgId: string, today: string) {
+  const { year, month } = addMonths(monthOf(today), -11);
+  const from = isoDay(year, month, 1);
+  const [months, unpaid, other] = await Promise.all([
+    env.DB.prepare(
+      `SELECT month, sum(invoiced) AS invoiced, sum(received) AS received, sum(spent) AS spent, sum(paid_out) AS paid_out FROM (
+        SELECT substr(issued_on, 1, 7) AS month, CASE kind WHEN 'invoice' THEN total ELSE -total END AS invoiced, 0 AS received, 0 AS spent, 0 AS paid_out FROM money_documents WHERE org_id = ?1 AND kind IN ('invoice', 'credit') AND state = 'issued' AND issued_on >= ?2
+        UNION ALL SELECT substr(paid_on, 1, 7), 0, CASE kind WHEN 'payment' THEN amount ELSE -amount END, 0, 0 FROM money_payments WHERE org_id = ?1 AND paid_on >= ?2
+        UNION ALL SELECT substr(spent_on, 1, 7), 0, 0, amount, 0 FROM money_expenses WHERE org_id = ?1 AND spent_on >= ?2
+        UNION ALL SELECT substr(paid_on, 1, 7), 0, 0, 0, amount FROM money_payouts WHERE org_id = ?1 AND paid_on >= ?2
+      ) GROUP BY month`,
+    ).bind(orgId, from).all<MonthSums>(),
+    env.DB.prepare(
+      `SELECT CASE WHEN days <= 0 THEN 0 WHEN days <= 30 THEN 1 WHEN days <= 60 THEN 2 WHEN days <= 90 THEN 3 ELSE 4 END AS late, count(*) AS count, sum(balance) AS owed
+       FROM (SELECT balance, CAST(julianday(?2) - julianday(due_on) AS INTEGER) AS days FROM money_invoices WHERE org_id = ?1 AND state = 'issued' AND balance > 0) GROUP BY late`,
+    ).bind(orgId, today).all<Age>(),
+    env.DB.prepare(
+      `SELECT coalesce((SELECT sum(-balance) FROM money_invoices WHERE org_id = ?1 AND state = 'issued' AND balance < 0), 0) AS to_refund,
+        coalesce((SELECT sum(share) FROM money_earnings WHERE org_id = ?1 AND model_id IS NOT NULL), 0) - coalesce((SELECT sum(amount) FROM money_payouts WHERE org_id = ?1 AND model_id IS NOT NULL), 0) AS owed_models,
+        coalesce((SELECT sum(e.amount) FROM money_expenses e WHERE e.org_id = ?1 AND e.rebill = 1 AND NOT EXISTS (SELECT 1 FROM money_lines l JOIN money_documents d ON d.id = l.document_id WHERE l.expense_id = e.id AND d.state <> 'void')), 0) AS to_rebill,
+        (SELECT count(*) FROM money_documents WHERE org_id = ?1 AND kind = 'invoice' AND state = 'draft') AS drafts`,
+    ).bind(orgId).first<{ to_refund: number; owed_models: number; to_rebill: number; drafts: number }>(),
+  ]);
+  const empty = { invoiced: 0, received: 0, spent: 0, paid_out: 0 };
+  return {
+    months: Array.from({ length: 12 }, (_, i): MonthSums => {
+      const at = addMonths({ year, month }, i);
+      const name = isoDay(at.year, at.month, 1).slice(0, 7);
+      return months.results.find((m) => m.month === name) ?? { month: name, ...empty };
+    }).reverse(),
+    ages: ages.map((_, late): Age => unpaid.results.find((a) => a.late === late) ?? { late, count: 0, owed: 0 }),
+    ...(other ?? { to_refund: 0, owed_models: 0, to_rebill: 0, drafts: 0 }),
+  };
+}

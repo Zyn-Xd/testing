@@ -1,0 +1,9 @@
+/* The site's own print rules hide everything but the comp card. A page with a contract prints the contract instead. */
+@page contract { size: A4 portrait; margin: 18mm; }
+@media print {
+  body:has(#contract-copy) { font-size: 11pt; }
+  #contract-copy { page: contract; }
+  #contract-copy, #contract-copy * { visibility: visible; }
+  :is(body, main) > :is(#contract-copy#contract-copy, :has(#contract-copy#contract-copy)) { display: block !important; margin: 0; padding: 0; border: 0; max-width: none; }
+  #contract-copy :is(h2, h3) { break-after: avoid; }
+}

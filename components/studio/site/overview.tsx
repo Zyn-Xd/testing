@@ -1,0 +1,99 @@
+"use client";
+
+import Link from "next/link";
+import { type FormEvent, useState } from "react";
+import type { PageKind } from "@/lib/platform/site/types";
+import { Badge, Button, ButtonLink, Card, Input, Problem, TextButton } from "../ui";
+import { useSend } from "../use-send";
+import { Pick } from "./fields";
+import { RowList } from "./row-list";
+
+export function StartSite({ handle }: { handle: string }) {
+  const { send, busy, problem } = useSend();
+  return (
+    <Card title="Start your website">
+      <div className="grid justify-items-start gap-5">
+        <p>You get a first draft with home, about, models and contact pages. Nobody else sees it until you publish.</p>
+        <Problem>{problem}</Problem>
+        <Button look="red" disabled={busy} onClick={() => send("POST", `${handle}/site`, {})}>Start the draft</Button>
+      </div>
+    </Card>
+  );
+}
+
+type Status = { handle: string; address: string; revision: number; live: boolean; changed: boolean; problems: { page: string; text: string }[] };
+export function PublishPanel({ handle, address, revision, live, changed, problems }: Status) {
+  const { send, busy, problem } = useSend();
+  const offline = () => confirm("Take the website offline? Visitors will see that the page isn’t here. Your draft and versions are kept.") && send("DELETE", `${handle}/site/publish`);
+  return (
+    <Card>
+      <div className="grid gap-4">
+        <p className="flex flex-wrap items-center gap-3">
+          <Badge tone={live ? "good" : "plain"}>{live ? "Online" : "Not published"}</Badge>
+          {live && changed && <Badge tone="warn">The draft has changes visitors can’t see yet</Badge>}
+        </p>
+        <p>{live ? <>Visitors can open it at <a href={`/m/${handle}`} className="font-semibold break-words underline underline-offset-4">{address}</a></> : <>When you publish, it opens at <b className="break-words">{address}</b></>}</p>
+        {problems.length > 0 && (
+          <div className="rounded-[20px] bg-card p-5">
+            <h2 className="mb-3 text-[26px]">Finish these before publishing</h2>
+            <ul className="grid list-disc gap-1 pl-5">{problems.map((p, i) => <li key={i}><Link href={`/studio/${handle}/site/pages/${p.page}`} className="underline underline-offset-4">{p.text}</Link></li>)}</ul>
+          </div>
+        )}
+        <Problem>{problem}</Problem>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button look="red" disabled={busy || problems.length > 0 || !changed} onClick={() => send("POST", `${handle}/site/publish`, { revision })}>{live ? "Publish changes" : "Publish"}</Button>
+          <ButtonLink look="quiet" href={`/m/${handle}?draft=1`} target="_blank">Preview the draft<span className="sr-only"> in a new tab</span></ButtonLink>
+          {live && <TextButton disabled={busy} onClick={offline}>Take offline</TextButton>}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+type Row = { id: string; name: string; path: string; inMenu: boolean };
+export function PageList({ handle, pages }: { handle: string; pages: Row[] }) {
+  const { send, busy, problem } = useSend();
+  // The new order shows at once, until fresh pages arrive from the server.
+  const [moved, setMoved] = useState<{ from: Row[]; rows: Row[] } | null>(null);
+  const reorder = async (rows: Row[]) => {
+    setMoved({ from: pages, rows });
+    if (!(await send("PUT", `${handle}/site/order`, { pages: rows.map((r) => r.id) }))) setMoved(null);
+  };
+  return (
+    <Card title="Pages and menu order">
+      <div className="grid gap-4">
+        <RowList rows={moved?.from === pages ? moved.rows : pages} keyOf={(p) => p.id} name={(p) => p.name} empty="No pages." busy={busy} onChange={reorder}>
+          {(page) => <p className="flex flex-wrap items-center gap-x-4"><Link href={`/studio/${handle}/site/pages/${page.id}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Edit<span className="sr-only"> {page.name}</span></Link><span className="break-all text-soft">{page.path}</span>{!page.inMenu && <Badge>Not in the menu</Badge>}</p>}
+        </RowList>
+        <Problem>{problem}</Problem>
+      </div>
+    </Card>
+  );
+}
+
+const kinds = [["custom", "Blank page"], ["about", "About"], ["roster", "Models"], ["contact", "Contact"]] as const satisfies readonly (readonly [PageKind, string])[];
+const toSlug = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60).replace(/-$/, "");
+export function AddPage({ handle }: { handle: string }) {
+  const { send, busy, problem } = useSend();
+  const [kind, setKind] = useState<(typeof kinds)[number][0]>("custom");
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState<string | null>(null);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const answer = await send<{ id: string }>("POST", `${handle}/site/pages`, { kind, name: { en: name }, slug: slug ?? toSlug(name) }, false);
+    if (answer) location.assign(`/studio/${handle}/site/pages/${answer.id}`);
+  };
+  return (
+    <Card title="Add a page">
+      <form onSubmit={submit} className="grid gap-4">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Pick label="Starts as" value={kind} options={kinds} onChange={setKind} />
+          <Input label="Name in the menu" value={name} maxLength={40} required onChange={(e) => setName(e.target.value)} />
+          <Input label="Last part of the address" value={slug ?? toSlug(name)} maxLength={60} required autoCapitalize="none" spellCheck={false} onChange={(e) => setSlug(e.target.value.toLowerCase())} />
+        </div>
+        <Problem>{problem}</Problem>
+        <Button type="submit" look="quiet" disabled={busy} className="justify-self-start">Add page</Button>
+      </form>
+    </Card>
+  );
+}

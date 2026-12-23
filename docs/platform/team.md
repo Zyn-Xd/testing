@@ -1,0 +1,54 @@
+# Team and accounts
+
+People, invites, roles, settings, history, announcements and notifications for a workspace, and each person's own account page.
+
+## Pages
+
+| Page | Who | What |
+| --- | --- | --- |
+| `/studio/<handle>/team` | Everyone | People, roles, leaving. Invites and email addresses only for owners and managers |
+| `.../team/news` | Everyone | Announcements. Owners and managers post and delete |
+| `.../team/notices` | Everyone | Your own notifications |
+| `.../team/history` | Owners and managers | The `activity` table, with filters and pages. Its lines can mention money, so others can't see it |
+| `.../team/settings` | Owners and managers | Name, currency, timezone, address. Handing over and deleting are for owners |
+| `/s/team/<token>` | Anyone with the link | Accept an invite, or make an account to accept it |
+| `/account` | Anyone signed in | Name, email, password, devices, data, deleting the account |
+
+## Tables
+
+`team_invites`, `team_announcements`, `team_notices` (one row for each person told), `account_devices` (names for rows in `user_sessions`)
+and `team_guard`, which is always empty: see `lib/platform/team/save.ts`.
+
+## Routes
+
+Under `/api/studio/<handle>/team/`: `members`, `members/<id>`, `owner`, `invites`, `invites/<id>`, `settings`, `settings/address`, `news`, `news/<id>`, `notices`, `history`.
+Under `/api/studio/account/`: the account itself, `email`, `password`, `devices`, `devices/<id>`, `data`.
+Under `/api/s/team/<token>`: accept while signed in, and `join` for a new account.
+
+## Rules
+
+Who may change whom is in `rules.ts`. The same facts are checked again in the SQL (`sql.ts`), so two requests at once can't leave a workspace with no owner.
+An invite works until it's used, cancelled or ended, and only while the person who made it could still make it.
+Password checks before serious changes are counted for each account (20 in 15 minutes) as well as each visitor.
+
+## Telling people about something
+
+```ts
+import { notify } from "@/lib/platform/team/notify";
+
+await env.DB.batch([
+  change,
+  logged(member, "confirmed a booking", job.title, job.id),
+  notify(member.org.id, { to: "write", except: member.user.id, text: `${job.title} is confirmed.`, path: `bookings/${job.id}` }),
+]);
+```
+
+`to` is a list of people's ids, or a permission to reach everyone who has it. Use `"money"` for anything that mentions a fee.
+`path` is the page inside the workspace. `unreadCount(orgId, userId)` gives the number to show on a menu.
+
+## Not done
+
+- No email: invite links are copied by hand, email changes aren't confirmed, and there's no "forgot password".
+- A device has no name until it opens `/account` once, because sessions are made without one.
+- Announcements can't be edited, only deleted and posted again.
+- Someone's name stays in history lines about them after they delete their account.

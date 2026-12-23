@@ -1,0 +1,52 @@
+import type { ReactNode } from "react";
+import { ModelBadges } from "@/components/studio/models/badges";
+import { DatesCard } from "@/components/studio/models/dates";
+import { MeasurementsCard } from "@/components/studio/models/measurements";
+import { PhotoBooks } from "@/components/studio/models/photos";
+import { StatusButtons } from "@/components/studio/models/status-buttons";
+import { Badge, ButtonLink, Card, PageHead } from "@/components/studio/ui";
+import { dayName } from "@/lib/format";
+import { todayIn } from "@/lib/platform/models/rules";
+import { loadModel } from "./load";
+
+export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
+  const { member, model } = await loadModel(params);
+  const { handle, timezone } = member.org;
+  const own = model.private;
+  const canWrite = own !== null;
+  const path = `${handle}/models/${model.id}`;
+  const today = todayIn(timezone);
+  const labels = (list: string[]) => (list.length ? <span className="flex flex-wrap gap-1.5">{list.map((label) => <Badge key={label}>{label}</Badge>)}</span> : null);
+
+  return (
+    <>
+      <PageHead title={model.name} note={[model.pronouns, model.city].filter(Boolean).join(", ") || undefined}>
+        <ButtonLink href={`/studio/${path}/card`} look="quiet">Comp card</ButtonLink>
+        {canWrite && <ButtonLink href={`/studio/${path}/edit`}>Edit details</ButtonLink>}
+      </PageHead>
+      <div className="mb-4"><ModelBadges status={model.status} minor={model.minor} /></div>
+      {canWrite && <StatusButtons path={path} name={model.name} status={model.status} bookings={model.bookings.length} />}
+      <div className="grid gap-5">
+        <Card title="Details">
+          <dl className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
+            {own && (
+              <>
+                <Fact name="Email">{own.email && <a href={`mailto:${own.email}`} className="underline">{own.email}</a>}</Fact>
+                <Fact name="Phone">{own.phone && <a href={`tel:${own.phone.replace(/[^\d+]/g, "")}`} className="underline">{own.phone}</a>}</Fact>
+                <Fact name="Date of birth">{own.bornOn ? dayName(own.bornOn) : "Not known, so we can’t tell if they’re under 18"}</Fact>
+              </>
+            )}
+            <Fact name="Languages">{model.languages}</Fact>
+            <Fact name="Tags">{labels(model.tags)}</Fact>
+            <Fact name="Skills">{labels(model.skills)}</Fact>
+            {own && <Fact name="Notes" wide>{own.notes}</Fact>}
+          </dl>
+        </Card>
+        <MeasurementsCard path={path} list={model.measurements} today={today} canWrite={canWrite} />
+        <DatesCard path={path} dates={model.dates} bookings={model.bookings} today={today} canWrite={canWrite} />
+        <PhotoBooks handle={handle} modelId={model.id} name={model.name} photos={model.photos} coverId={model.coverId} canWrite={canWrite} />
+      </div>
+    </>
+  );
+}
+const Fact = ({ name, wide, children }: { name: string; wide?: boolean; children: ReactNode }) => <div className={wide ? "sm:col-span-2" : undefined}><dt className="text-soft">{name}</dt><dd className="font-semibold wrap-anywhere whitespace-pre-line">{children || "–"}</dd></div>;

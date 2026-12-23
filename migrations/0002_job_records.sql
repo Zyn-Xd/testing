@@ -1,0 +1,1 @@
+CREATE TABLE job_records (booking INTEGER PRIMARY KEY, data TEXT NOT NULL);
