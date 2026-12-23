@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ApplyPage } from "@/components/site-builder/apply-page";
 import { imagePath, modelPhotoPath } from "@/components/site-builder/parts";
 import { SitePageView } from "@/components/site-builder/site-page";
 import { SiteStructuredData } from "@/components/site-builder/structured-data";
 import type { View } from "@/components/site-builder/view";
+import { type ApplySettings, applySettings } from "@/lib/platform/models/applications";
 import { pageMember } from "@/lib/platform/session";
 import { loadImages, loadLiveSite, loadPhotoSizes, loadPreview, loadPublicModels } from "@/lib/platform/site/public";
 import { letterIcon } from "@/lib/platform/site/icon";
@@ -27,7 +29,11 @@ async function find({ params, searchParams }: Props) {
   const place = readPath(path);
   const org = preview ? (await pageMember(handle, "manage")).org : null;
   const site = org ? await loadPreview(org.id, org.kind, org.handle, version) : await loadLiveSite(handle);
-  const page = place?.model ? site && listing(site.doc.pages) : site?.doc.pages.find((p) => p.slug === place?.slug);
+  const join = site ? await applySettings(site.orgId) : null;
+  const written = place?.model ? site && listing(site.doc.pages) : site?.doc.pages.find((p) => p.slug === place?.slug);
+  // The form to join has no page of its own, so it borrows the home page's place in the site.
+  const applyHere = !written && place?.slug === "apply" && join?.open === true;
+  const page = applyHere ? site && { ...site.doc.pages[0], id: "apply", slug: "apply", sections: [] } : written;
   if (!site || !place || !page || (place.lang === "fr" && !site.doc.settings.french)) notFound();
   const about = typeof query.about === "string" && page.sections.some((s) => s.type === "contact") ? query.about : null;
   const listed = place.model || about || page.sections.some((s) => s.type === "models");
@@ -36,12 +42,12 @@ async function find({ params, searchParams }: Props) {
   const model = place.model ? models.find((m) => m.id === place.model && m.photos.length) : undefined;
   if (place.model && !model) notFound();
   const sent = query.sent === "1" ? "yes" : query.sent === "0" ? "no" : null;
-  return { site, page, lang: place.lang, preview, version, images, models, model, about: asked, slug: place.slug, sent } satisfies Omit<View, "sizes"> & { version: number | null };
+  return { site, page, lang: place.lang, preview, version, images, models, model, about: asked, slug: place.slug, applying: join?.open === true, join: applyHere ? join : null, sent } satisfies Omit<View, "sizes"> & { version: number | null; join: ApplySettings | null };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { site, page, lang, preview, images, model, slug } = await find(props);
-  const { title, description } = model ? { title: `${model.name}, ${site.doc.settings.name}`, description: undefined } : searchText(site.doc, page, lang);
+  const { site, page, lang, preview, images, model, slug, join } = await find(props);
+  const { title, description } = join ? { title: `${siteWords[lang].apply}, ${site.doc.settings.name}`, description: undefined } : model ? { title: `${model.name}, ${site.doc.settings.name}`, description: undefined } : searchText(site.doc, page, lang);
   const address = await siteAddress();
   const url = (language: "en" | "fr") => address + pagePath(site.handle, slug, language);
   const photo = pageImages(page).map((id) => images.get(id)).find(Boolean);
@@ -59,7 +65,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function Page(props: Props) {
-  const { version, ...found } = await find(props);
+  const { version, join, ...found } = await find(props);
   const view: View = { ...found, sizes: found.model ? await loadPhotoSizes(found.site.orgId, found.model.photos) : new Map() };
   const banner = view.preview && (
     <p className="max-w-none bg-ink px-5 py-3 text-center font-semibold text-page">
@@ -69,7 +75,7 @@ export default async function Page(props: Props) {
   return (
     <>
       {!view.preview && <SiteStructuredData view={view} address={await siteAddress()} />}
-      <SitePageView view={view} banner={banner} />
+      <SitePageView view={view} banner={banner}>{join && <ApplyPage view={view} settings={join} />}</SitePageView>
     </>
   );
 }

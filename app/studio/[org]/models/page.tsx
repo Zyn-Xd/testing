@@ -35,6 +35,7 @@ export default async function Page({ params, searchParams }: Props) {
   return (
     <>
       <PageHead title="Models" note={problem ? undefined : `${total} ${total === 1 ? "model" : "models"}${filtered ? " found" : ""}`}>
+        {canWrite && <ButtonLink href={`${base}/applications`} look="quiet">Applications</ButtonLink>}
         <ButtonLink href={`${base}/compare`} look="quiet">Compare</ButtonLink>
         {canWrite && <ButtonLink href={`${base}/import`} look="quiet">Import</ButtonLink>}
         {canWrite && <ButtonLink href={`${base}/new`} look="red">Add a model</ButtonLink>}

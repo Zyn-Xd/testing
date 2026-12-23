@@ -19,6 +19,8 @@ export type View = {
   slug: string;
   /** Added to links while previewing, so the next page is a preview too. Empty for visitors. */
   preview: string;
+  /** Whether people can apply to join from this site. */
+  applying: boolean;
   /** What happened to a message sent without JavaScript. */
   sent: "yes" | "no" | null;
 };

@@ -65,6 +65,11 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: "site/messages", late: false }),
   },
   {
+    key: "applications", needs: "write", title: "People who applied to join", why: "Sent from your website’s application form.",
+    sql: `SELECT ${columns({ id: "id", name: "name", note: "city" })} FROM applications WHERE org_id = ?1 AND status = 'new' ORDER BY created_at, id`,
+    read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: "models/applications", late: false }),
+  },
+  {
     key: "ages", needs: "write", title: "Models without a date of birth", why: "Add it, so under-18s get the right protection.",
     sql: `SELECT ${columns({ id: "m.id", name: "m.name" })} FROM models m LEFT JOIN model_details d ON d.model_id = m.id AND d.org_id = m.org_id WHERE m.org_id = ?1 AND m.status = 'active' AND d.born_on IS NULL ORDER BY m.name, m.id`,
     read: (row) => ({ id: row.id, name: row.name, note: "", path: `models/${row.id}`, late: false }),

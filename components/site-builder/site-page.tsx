@@ -14,7 +14,8 @@ const turning = "@media (prefers-reduced-motion:no-preference){@view-transition{
 // The demo site prints only its comp card. These sites print as they are.
 const printing = "@media print{body>#site:not(#x){display:block!important}#site main>:not(#x){display:block!important}#site,#site *{visibility:visible}}";
 
-export function SitePageView({ view, banner }: { view: View; banner?: ReactNode }) {
+/** `children` take the place of the page’s own sections. */
+export function SitePageView({ view, banner, children }: { view: View; banner?: ReactNode; children?: ReactNode }) {
   const { site, page, lang, preview, model } = view;
   const { settings, pages } = site.doc;
   const words = siteWords[lang];
@@ -43,7 +44,7 @@ export function SitePageView({ view, banner }: { view: View; banner?: ReactNode 
           </>
         )}
       </header>
-      <main id="content">{model ? <ModelPage view={view} model={model} /> : page.sections.map((section, i) => <SiteSection key={section.id} view={view} section={section} main={i === main} />)}</main>
+      <main id="content">{children ? children : model ? <ModelPage view={view} model={model} /> : page.sections.map((section, i) => <SiteSection key={section.id} view={view} section={section} main={i === main} />)}</main>
       <footer className="wide-gutter flex flex-wrap items-start justify-between gap-x-14 gap-y-6 border-t border-line py-12">
         <p className="site-heading font-display text-[32px] break-words">{settings.name}</p>
         <ul className="grid gap-1">
@@ -52,6 +53,7 @@ export function SitePageView({ view, banner }: { view: View; banner?: ReactNode 
           {settings.phone && <li><a href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`} className="underline underline-offset-4">{settings.phone}</a></li>}
           {settings.instagram && <li><a href={`https://www.instagram.com/${settings.instagram}/`} className="underline underline-offset-4">Instagram</a></li>}
         </ul>
+        {view.applying && <a href={pagePath(site.handle, "apply", lang) + preview} aria-current={view.slug === "apply" ? "page" : undefined} className="flex min-h-11 items-center font-semibold underline underline-offset-4">{words.apply}</a>}
         {settings.french && <a href={pagePath(site.handle, view.slug, other) + preview} lang={other} hrefLang={other} className="flex min-h-11 items-center font-semibold underline underline-offset-4">{words.other}</a>}
       </footer>
     </div>
