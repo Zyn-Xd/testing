@@ -1,6 +1,7 @@
-# Model site
+# Model agency platform
 
-A portfolio and booking site, built with React, the Next.js App Router, TypeScript and Tailwind CSS.
+Modelling agencies run their work here: models, bookings, castings, clients, contracts, money and their own public website.
+There is also a sample portfolio site for one model, at `/demo`. Built with React, the Next.js App Router, TypeScript and Tailwind CSS.
 It runs on Cloudflare through [vinext](https://github.com/cloudflare/vinext), and saves to a Cloudflare D1 database.
 
 ## Run it on your computer
@@ -10,22 +11,26 @@ You need Node 22.13 or newer. On Windows, keep this folder somewhere with a shor
 1. `npm install`
 2. Make a file called `.dev.vars` with one line: `ADMIN_PASSWORD="a password of at least 12 characters"`
 3. `npm run db:local` (answer yes)
-4. `npm run dev`, then open the address it shows. Your private page is at `/admin`.
+4. `npm run dev`, then open the address it shows. Make an account at `/join` to start a workspace. The sample site's private page is at `/admin`.
 
 `npm run types` checks the code. `npm test` checks the server while `npm run dev` is running.
 It clears the test data on your computer first, never the data online.
+`npm run test:platform` checks the platform. If a test says the database is locked, run that file again on its own.
 
 ## Where things are
 
 | Folder | What's in it |
 | --- | --- |
 | `app/` | Pages and the server's addresses |
-| `components/site/` | One file for each part of the public site |
-| `components/admin/` | The private page |
+| `components/studio/` | The agency's workspace |
+| `components/site-builder/` | Agencies' own websites |
+| `components/site/`, `components/admin/` | The sample site and its private page |
 | `components/ui/` | Buttons, icons, form fields and motion |
-| `lib/` | Starting words, French, dates and photo spots |
+| `lib/platform/` | The platform's rules and database work, one folder for each module |
+| `lib/` | The sample site's words, French, dates and photo spots |
 | `lib/server/` | Sign-in, saved data and checks on everything that comes in |
 | `migrations/` | The database's tables |
+| `docs/platform/` | How each module works. Start with `BUILDING.md` |
 
 ## Put it online on Vercel
 
