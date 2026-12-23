@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ApplyPage } from "@/components/site-builder/apply-page";
+import { CallsPage } from "@/components/site-builder/calls-page";
 import { imagePath, modelPhotoPath } from "@/components/site-builder/parts";
 import { SitePageView } from "@/components/site-builder/site-page";
 import { SiteStructuredData } from "@/components/site-builder/structured-data";
 import type { View } from "@/components/site-builder/view";
+import { todayIn } from "@/lib/platform/bookings/days";
+import { type OpenCall, openCalls } from "@/lib/platform/castings/calls";
 import { modelAbout } from "@/lib/platform/models/about";
 import { type ApplySettings, applySettings } from "@/lib/platform/models/applications";
 import { pageMember } from "@/lib/platform/session";
@@ -29,12 +32,14 @@ async function find({ params, searchParams }: Props) {
   const preview = version !== null ? `?version=${version}` : query.draft === "1" ? "?draft=1" : "";
   const place = readPath(path);
   const org = preview ? (await pageMember(handle, "manage")).org : null;
-  const site = org ? await loadPreview(org.id, org.kind, org.handle, version) : await loadLiveSite(handle);
-  const join = site ? await applySettings(site.orgId) : null;
+  const site = org ? await loadPreview(org, version) : await loadLiveSite(handle);
+  const [join, calls] = site ? await Promise.all([applySettings(site.orgId), openCalls(site.orgId, todayIn(site.timezone))]) : [null, []];
+  const call = calls.find((c) => c.role_id === query.role) ?? null;
   const written = place?.model ? site && listing(site.doc.pages) : site?.doc.pages.find((p) => p.slug === place?.slug);
-  // The form to join has no page of its own, so it borrows the home page's place in the site.
-  const applyHere = !written && place?.slug === "apply" && join?.open === true;
-  const page = applyHere ? site && { ...site.doc.pages[0], id: "apply", slug: "apply", sections: [] } : written;
+  // The form to join and the list of castings have no page of their own, so they borrow the home page's place in the site.
+  const applyHere = !written && place?.slug === "apply" && (join?.open === true || call !== null);
+  const callsHere = !written && place?.slug === "castings";
+  const page = applyHere || callsHere ? site && { ...site.doc.pages[0], id: place.slug, slug: place.slug, sections: [] } : written;
   if (!site || !place || !page || (place.lang === "fr" && !site.doc.settings.french)) notFound();
   const about = typeof query.about === "string" && page.sections.some((s) => s.type === "contact") ? query.about : null;
   const listed = place.model || about || page.sections.some((s) => s.type === "models");
@@ -43,12 +48,12 @@ async function find({ params, searchParams }: Props) {
   const model = place.model ? models.find((m) => m.id === place.model && m.photos.length) : undefined;
   if (place.model && !model) notFound();
   const sent = query.sent === "1" ? "yes" : query.sent === "0" ? "no" : null;
-  return { site, page, lang: place.lang, preview, version, images, models, model, about: asked, slug: place.slug, applying: join?.open === true, join: applyHere ? join : null, sent } satisfies Omit<View, "sizes"> & { version: number | null; join: ApplySettings | null };
+  return { site, page, lang: place.lang, preview, version, images, models, model, about: asked, slug: place.slug, applying: join?.open === true, casting: calls.length > 0, join: applyHere ? join : null, call, calls: callsHere ? calls : null, sent } satisfies Omit<View, "sizes"> & { version: number | null; join: ApplySettings | null; call: OpenCall | null; calls: OpenCall[] | null };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { site, page, lang, preview, images, model, slug, join } = await find(props);
-  const { title, description } = join ? { title: `${siteWords[lang].apply}, ${site.doc.settings.name}`, description: undefined } : model ? { title: `${model.name}, ${site.doc.settings.name}`, description: undefined } : searchText(site.doc, page, lang);
+  const { site, page, lang, preview, images, model, slug, join, call, calls } = await find(props);
+  const { title, description } = calls ? { title: `${siteWords[lang].calls}, ${site.doc.settings.name}`, description: undefined } : join ? { title: `${call ? siteWords[lang].applyFor.replace("{name}", () => call.title_en) : siteWords[lang].apply}, ${site.doc.settings.name}`, description: undefined } : model ? { title: `${model.name}, ${site.doc.settings.name}`, description: undefined } : searchText(site.doc, page, lang);
   const address = await siteAddress();
   const url = (language: "en" | "fr") => address + pagePath(site.handle, slug, language);
   const photo = pageImages(page).map((id) => images.get(id)).find(Boolean);
@@ -66,7 +71,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function Page(props: Props) {
-  const { version, join, ...found } = await find(props);
+  const { version, join, call, calls, ...found } = await find(props);
   const { model, site } = found;
   const [sizes, words] = model ? await Promise.all([loadPhotoSizes(site.orgId, model.photos), modelAbout(site.orgId, model.id)]) : [new Map(), undefined];
   const view: View = { ...found, sizes, words };
@@ -78,7 +83,7 @@ export default async function Page(props: Props) {
   return (
     <>
       {!view.preview && <SiteStructuredData view={view} address={await siteAddress()} />}
-      <SitePageView view={view} banner={banner}>{join && <ApplyPage view={view} settings={join} />}</SitePageView>
+      <SitePageView view={view} banner={banner}>{calls ? <CallsPage view={view} calls={calls} /> : join && <ApplyPage view={view} settings={join} call={call} />}</SitePageView>
     </>
   );
 }

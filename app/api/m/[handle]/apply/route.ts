@@ -15,7 +15,7 @@ export const POST = route(async (request, { params }: { params: Promise<{ handle
   const langOf = (lang: unknown) => (lang === "fr" && site.doc.settings.french ? "fr" : "en");
   return takeForm(
     request,
-    (input) => `${pagePath(site.handle, "apply", langOf(input.lang))}?sent={sent}#apply`,
+    (input) => `${pagePath(site.handle, "apply", langOf(input.lang))}?sent={sent}${typeof input.role === "string" && /^[\w-]{1,40}$/.test(input.role) ? `&role=${input.role}` : ""}#apply`,
     async (input) => {
       await limit(request, `site-apply:${org.id}`, { mine: 5, everyone: 200, window: HOUR });
       await apply(org, input, langOf(input.lang));

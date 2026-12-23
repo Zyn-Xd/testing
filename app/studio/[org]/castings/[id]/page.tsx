@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { Calls } from "@/components/studio/castings/calls";
 import { CastingActions } from "@/components/studio/castings/casting-actions";
 import { Notes } from "@/components/studio/castings/notes";
 import { RolePeople } from "@/components/studio/castings/role-people";
 import { Slots } from "@/components/studio/castings/slots";
 import { Badge, ButtonLink, Card, Empty, PageHead } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
+import { callsOf } from "@/lib/platform/castings/calls";
 import { castingDetail } from "@/lib/platform/castings/castings";
 import { daysText, found } from "@/lib/platform/castings/pages";
 import { canBook, dayIn, statusNames } from "@/lib/platform/castings/rules";
@@ -12,6 +14,7 @@ import { listCore } from "@/lib/platform/core";
 import { facesOf } from "@/lib/platform/models/faces";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
+import { loadLiveSite } from "@/lib/platform/site/public";
 
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { org: handle, id } = await params;
@@ -20,6 +23,8 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const canWrite = can(role, "write");
   const models = canWrite ? allModels.filter((m) => m.status === "active").map(({ id, name }) => ({ id, name })) : [];
   const faces = await facesOf(org, [...models, ...people.map((p) => ({ id: p.model_id }))].map((m) => m.id));
+  const manage = can(role, "manage");
+  const [calls, site] = manage ? await Promise.all([callsOf(org.id, casting.id), loadLiveSite(org.handle)]) : [[], null];
   const path = `${org.handle}/castings/${casting.id}`;
   const base = `/studio/${org.handle}/castings`;
   const roleNames = new Map(roles.map((r) => [r.id, r.name]));
@@ -45,6 +50,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
             {packages.length ? <ul>{packages.map((p) => <li key={p.id}><Link href={`${base}/packages/${p.id}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{p.title}</Link></li>)}</ul> : <p className="text-soft">None yet. A package shows a client these models and collects their answers.</p>}
             {canWrite && <ButtonLink small look="quiet" className="mt-4" href={`${base}/packages/new?casting=${casting.id}`}>Make a package</ButtonLink>}
           </Card>
+          {manage && <Calls path={path} roles={roles} calls={calls} status={casting.status} today={dayIn(org.timezone, Date.now())} live={site !== null} french={site?.doc.settings.french ?? false} />}
           <Notes
             path={path}
             canWrite={canWrite}

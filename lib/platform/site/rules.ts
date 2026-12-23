@@ -8,7 +8,7 @@ export const sectionNames: Record<SectionType, string> = {
 };
 
 /** Page addresses the site needs for itself. */
-const reserved = new Set(["en", "fr", "image", "model-photo", "sitemap", "api", "apply"]);
+const reserved = new Set(["en", "fr", "image", "model-photo", "sitemap", "api", "apply", "castings"]);
 export const isSlug = (value: string) => value.length <= 60 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) && !reserved.has(value);
 
 export const pagePath = (handle: string, slug: string, lang: Lang = "en") => `/m/${handle}${lang === "fr" ? "/fr" : ""}${slug && `/${slug}`}`;

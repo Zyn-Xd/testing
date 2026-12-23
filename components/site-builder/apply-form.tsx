@@ -6,7 +6,7 @@ import type { Lang } from "@/lib/types";
 import { box, Field } from "./contact-form";
 import { useSiteForm } from "./use-site-form";
 
-type Props = { action: string; lang: Lang; words: (typeof siteWords)[Lang]; privacy: string; off: boolean; sent: "yes" | "no" | null };
+type Props = { action: string; lang: Lang; words: (typeof siteWords)[Lang]; privacy: string; off: boolean; sent: "yes" | "no" | null; role: string };
 
 const isMinor = (born: string) => {
   const now = new Date();
@@ -14,7 +14,7 @@ const isMinor = (born: string) => {
 };
 
 /** Works without JavaScript too. The guardian's boxes are always there then; with it, they only show for under-18s. The server decides either way. */
-export function ApplyForm({ action, lang, words, privacy, off, sent }: Props) {
+export function ApplyForm({ action, lang, words, privacy, off, sent, role }: Props) {
   const { done, busy, problem, answer, submit } = useSiteForm(action, words, lang, sent);
   const hint = useId();
   const [born, setBorn] = useState("");
@@ -25,6 +25,7 @@ export function ApplyForm({ action, lang, words, privacy, off, sent }: Props) {
   return (
     <form id="apply" method="post" action={action} onSubmit={submit} aria-describedby={hint} className="grid gap-5">
       <input type="hidden" name="lang" value={lang} />
+      {role && <input type="hidden" name="role" value={role} />}
       <div aria-hidden className="absolute -left-[9999px]"><label>{words.leave}<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <Field label={words.name} name="name" autoComplete="name" maxLength={80} required />
       <Field label={words.email} name="email" type="email" autoComplete="email" maxLength={200} required />

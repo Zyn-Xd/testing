@@ -34,7 +34,7 @@ export function ApplicationCard({ handle, application: a, received, born }: { ha
   const facts = [["Born", born], ["City", a.city], ["Height", a.height && `${a.height} cm`], ["Phone", a.phone]].filter(([, value]) => value);
   return (
     <li className="grid gap-4 rounded-[14px] border border-line bg-field p-5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1"><h2 className="text-2xl wrap-anywhere">{a.name}</h2>{a.minor && <Badge tone="bad">Under 18</Badge>}<span className="text-soft sm:ml-auto">{received}</span></div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1"><h2 className="text-2xl wrap-anywhere">{a.name}</h2>{a.call_title && <Badge>For {a.call_title}</Badge>}{a.minor && <Badge tone="bad">Under 18</Badge>}<span className="text-soft sm:ml-auto">{received}</span></div>
       <p className="flex flex-wrap gap-x-5 gap-y-1"><a href={`mailto:${a.email}`} className="break-all underline underline-offset-4">{a.email}</a>{a.link && <a href={a.link} target="_blank" rel="noopener noreferrer nofollow" className="break-all underline underline-offset-4">{a.link}</a>}</p>
       <dl className="flex flex-wrap gap-x-8 gap-y-2">{facts.map(([name, value]) => <div key={name}><dt className="text-sm text-soft">{name}</dt><dd className="font-semibold wrap-anywhere">{value}</dd></div>)}</dl>
       {a.guardian_name && <p>Parent or guardian: <b>{a.guardian_name}</b>, <a href={`mailto:${a.guardian_email}`} className="break-all underline underline-offset-4">{a.guardian_email}</a>. Speak to them first.</p>}

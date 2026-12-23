@@ -1,6 +1,7 @@
 import type { Lang } from "@/lib/types";
 import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
+import { openCalls } from "../castings/calls";
 import { day, email, type Input, oneOf, text, whole } from "../input";
 import { logged } from "../orgs";
 import { newId } from "../secrets";
@@ -40,9 +41,13 @@ function webLink(value: unknown) {
 
 /** Saves an application from the website. Under-18s must name a parent or guardian, and photos are never taken here. */
 export async function apply(org: { id: string; timezone: string }, input: Input, lang: Lang) {
-  const { open, youngest } = await applySettings(org.id);
-  if (!open) throw new Refuse(404, "This agency isn’t taking applications now.");
   const today = todayIn(org.timezone);
+  const { open, youngest } = await applySettings(org.id);
+  const role = text(input.role, "The role", 100, false);
+  // A role on the website can be applied for even when the general form is closed.
+  const [call] = role ? await openCalls(org.id, today, role) : [];
+  if (role && !call) throw new Refuse(404, "This casting has closed.");
+  if (!open && !call) throw new Refuse(404, "This agency isn’t taking applications now.");
   const bornOn = day(input.born_on, "Your date of birth")!;
   if (bornOn > today || bornOn < "1920-01-01") throw new Refuse(400, "Check your date of birth.");
   if (bornOn > bornBy(today, youngest)) throw new Refuse(400, `You need to be ${youngest} or older to apply here.`);
@@ -53,22 +58,22 @@ export async function apply(org: { id: string; timezone: string }, input: Input,
   const name = text(input.name, "Your name", 80);
   const row = [
     newId(), org.id, name, email(input.email, "Your email address"), text(input.phone, "Your phone number", 40, false), text(input.city, "Your city", 80, false), bornOn, height, webLink(input.link), text(input.message, "Your message", 2000, false),
-    minor ? text(input.guardian_name, "A parent or guardian’s name", 80) : "", minor ? email(input.guardian_email, "A parent or guardian’s email") : "", lang, Date.now(),
+    minor ? text(input.guardian_name, "A parent or guardian’s name", 80) : "", minor ? email(input.guardian_email, "A parent or guardian’s email") : "", lang, Date.now(), call?.role_id ?? null, call?.title_en ?? "",
   ];
   const saved = await env.DB.prepare(
-    `INSERT INTO applications (id, org_id, name, email, phone, city, born_on, height, link, message, guardian_name, guardian_email, lang, created_at)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14 WHERE (SELECT count(*) FROM applications WHERE org_id = ?2) < ?15 RETURNING id`,
+    `INSERT INTO applications (id, org_id, name, email, phone, city, born_on, height, link, message, guardian_name, guardian_email, lang, created_at, role_id, call_title)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16 WHERE (SELECT count(*) FROM applications WHERE org_id = ?2) < ?17 RETURNING id`,
   ).bind(...row, MOST_KEPT).first();
   if (!saved) throw new Refuse(503, "We can’t take more applications right now.");
-  await notify(org.id, { to: "write", text: `${name} applied to join from your website.`, path: "models/applications" }).run();
+  await notify(org.id, { to: "write", text: call ? `${name} applied for ${call.title_en} from your website.` : `${name} applied to join from your website.`, path: "models/applications" }).run();
 }
 
 export const applicationStates = ["new", "accepted", "declined"] as const;
 export type ApplicationState = (typeof applicationStates)[number];
-export type Application = { id: string; name: string; email: string; phone: string; city: string; born_on: string; height: number | null; link: string; message: string; guardian_name: string; guardian_email: string; status: ApplicationState; model_id: string | null; created_at: number; minor: boolean };
+export type Application = { id: string; name: string; email: string; phone: string; city: string; born_on: string; height: number | null; link: string; message: string; guardian_name: string; guardian_email: string; status: ApplicationState; model_id: string | null; created_at: number; minor: boolean; call_title: string };
 
 export async function listApplications({ org }: Member, status: ApplicationState, page: number) {
-  const { results } = await env.DB.prepare("SELECT id, name, email, phone, city, born_on, height, link, message, guardian_name, guardian_email, status, model_id, created_at, born_on > ? AS minor FROM applications WHERE org_id = ? AND status = ? ORDER BY created_at DESC, id LIMIT ? OFFSET ?")
+  const { results } = await env.DB.prepare("SELECT id, name, email, phone, city, born_on, height, link, message, guardian_name, guardian_email, status, model_id, created_at, call_title, born_on > ? AS minor FROM applications WHERE org_id = ? AND status = ? ORDER BY created_at DESC, id LIMIT ? OFFSET ?")
     .bind(adultIfBornBy(todayIn(org.timezone)), org.id, status, PAGE + 1, (page - 1) * PAGE).all<Omit<Application, "minor"> & { minor: number }>();
   return { applications: results.slice(0, PAGE).map((row): Application => ({ ...row, minor: row.minor === 1 })), more: results.length > PAGE };
 }
@@ -103,6 +108,8 @@ export async function answerApplication(member: Member, id: string, input: Input
     env.DB.prepare("UPDATE applications SET status = 'accepted', model_id = ? WHERE id = ? AND org_id = ? AND status <> 'accepted'").bind(model, id, org.id),
     env.DB.prepare(`INSERT INTO model_details (model_id, org_id, phone, born_on, city, notes) SELECT ?, ?, ?, ?, ?, ? ${mine}`).bind(model, org.id, found.phone, found.born_on, found.city, notes, id, model),
     ...(found.height === null ? [] : [env.DB.prepare(`INSERT INTO model_measurements (model_id, org_id, taken_on, height) SELECT ?, ?, ?, ? ${mine}`).bind(model, org.id, todayIn(org.timezone), found.height, id, model)]),
+    // Someone who applied for a role is put forward for it, unless the casting has closed meanwhile.
+    env.DB.prepare(`INSERT INTO casting_people (id, org_id, casting_id, role_id, model_id, created_at, updated_at) SELECT ?, r.org_id, r.casting_id, r.id, a.model_id, ?, ? FROM applications a JOIN casting_roles r ON r.id = a.role_id AND r.org_id = a.org_id JOIN castings c ON c.id = r.casting_id AND c.status <> 'closed' WHERE a.id = ? AND a.model_id = ?`).bind(newId(), now, now, id, model),
     logged(member, "accepted an application from", found.name, model),
   ]);
   const after = await getApplication(org.id, id);
