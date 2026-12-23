@@ -27,3 +27,23 @@ test("the running order has names and roles, but no notes", async () => {
   assert.doesNotMatch(html, /Often late/);
   await page((await agency()).call, 404);
 });
+
+test("the free times can be given out in one go", async () => {
+  const me = await agency();
+  const models = [await me.model("Ada"), await me.model("Bea"), await me.model("Cat"), await me.model("Dee")];
+  const { id } = await me.send(201, "POST", "castings", { title: "Lookbook", roles: [{ name: "Lead", wanted: 1, needs: "" }, { name: "Extra", wanted: 2, needs: "" }] });
+  const read = () => me.send(200, "GET", `castings/${id}`);
+  await me.send(201, "POST", `castings/${id}/slots`, { day: "2027-05-04", starts: "10:00", length: 15, count: 4, place: "" });
+  await me.send(409, "POST", `castings/${id}/slots/fill`, {});
+  await me.send(200, "PUT", `castings/${id}/status`, { status: "open" });
+  const { roles, slots } = await read();
+  await me.send(201, "POST", `castings/${id}/people`, { role_id: roles[0].id, model_ids: models });
+  await me.send(201, "POST", `castings/${id}/people`, { role_id: roles[1].id, model_ids: [models[0]] });
+  const personOf = async (name) => (await read()).people.find((p) => p.name === name).id;
+  await me.send(200, "PUT", `castings/${id}/slots/${slots[1].id}`, { person_id: await personOf("Cat") });
+  await me.send(200, "PUT", `castings/${id}/people/${await personOf("Bea")}`, { stage: "passed" });
+  assert.deepEqual(await me.send(200, "POST", `castings/${id}/slots/fill`, {}), { filled: 2 });
+  assert.deepEqual((await read()).slots.map((s) => s.person_name), ["Ada", "Cat", "Dee", null], "Ada is in two roles but comes once");
+  assert.deepEqual(await me.send(200, "POST", `castings/${id}/slots/fill`, {}), { filled: 0 });
+  await me.send(403, "POST", `castings/${id}/slots/fill`, {}, await me.person("viewer"));
+});

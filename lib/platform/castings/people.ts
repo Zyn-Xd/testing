@@ -153,6 +153,26 @@ export async function fillSlot(member: Member, castingId: string, slotId: string
   ]).catch(refuseFor({ casting_model_busy: `${person.name} already has an appointment at that time.` }));
   if (!filled.results.length) throw new Refuse(409, "That appointment is already taken.");
 }
+/** Gives every free appointment to someone who has none yet, in order of time and name. People already passed on, or who said they can't come, are left out. */
+export async function fillSlots(member: Member, castingId: string) {
+  const orgId = member.org.id;
+  const casting = await unfinished(orgId, castingId);
+  if (casting.status !== "open") throw new Refuse(409, "Open the casting before you book people in.");
+  // The update checks again, so an appointment taken meanwhile isn't given away twice.
+  const [filled] = await env.DB.batch<{ id: string }>([
+    env.DB.prepare(`
+      WITH waiting AS (
+        SELECT p.id, row_number() OVER (ORDER BY m.name, p.id) AS n FROM casting_people p JOIN models m ON m.id = p.model_id LEFT JOIN casting_invites i ON i.person_id = p.id
+        WHERE p.casting_id = ?1 AND p.org_id = ?2 AND p.stage <> 'passed' AND coalesce(i.answer, '') <> 'no'
+          AND p.id = (SELECT min(o.id) FROM casting_people o WHERE o.casting_id = p.casting_id AND o.model_id = p.model_id AND o.stage <> 'passed')
+          AND NOT EXISTS (SELECT 1 FROM casting_slots s JOIN casting_people o ON o.id = s.person_id WHERE s.casting_id = p.casting_id AND o.model_id = p.model_id)),
+      free AS (SELECT id, row_number() OVER (ORDER BY day, starts, place, id) AS n FROM casting_slots WHERE casting_id = ?1 AND org_id = ?2 AND person_id IS NULL)
+      UPDATE casting_slots SET person_id = (SELECT w.id FROM free f JOIN waiting w ON w.n = f.n WHERE f.id = casting_slots.id)
+      WHERE casting_id = ?1 AND org_id = ?2 AND person_id IS NULL AND id IN (SELECT f.id FROM free f JOIN waiting w ON w.n = f.n) RETURNING id`).bind(castingId, orgId),
+    loggedIfChanged(member, "Filled the casting appointments", casting.title, castingId),
+  ]).catch(refuseFor({ casting_model_busy: "One of these models already has an appointment at that time for another casting. Give out the times one by one." }));
+  return filled.results.length;
+}
 export async function deleteSlot(member: Member, castingId: string, slotId: string) {
   await unfinished(member.org.id, castingId);
   await getSlot(member.org.id, castingId, slotId);

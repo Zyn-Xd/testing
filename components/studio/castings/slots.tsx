@@ -17,6 +17,9 @@ export function Slots({ path, status, slots, people, faces, roles, canWrite }: P
   const roleName = new Map(roles.map((role) => [role.id, role.name]));
   const modelOf = new Map(people.map((person) => [person.id, person.model_id]));
   const days = [...new Set(slots.map((slot) => slot.day))];
+  const free = slots.filter((slot) => !slot.person_id).length;
+  const timed = new Set(slots.map((slot) => modelOf.get(slot.person_id ?? "")));
+  const waiting = new Set(people.filter((person) => person.stage !== "passed" && person.answer !== "no" && !timed.has(person.model_id)).map((person) => person.model_id)).size;
   const add = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const { day, starts, length, count, place } = Object.fromEntries(new FormData(event.currentTarget));
@@ -52,6 +55,7 @@ export function Slots({ path, status, slots, people, faces, roles, canWrite }: P
           </ul>
         </section>
       ))}
+      {changing && status === "open" && free > 0 && waiting > 0 && <Button small look="quiet" className="mt-3" disabled={busy} onClick={() => { if (confirm(`Give out ${Math.min(free, waiting)} free ${Math.min(free, waiting) === 1 ? "time" : "times"} in name order? Nobody is told, so let them know yourself.`)) void send("POST", `${path}/slots/fill`, {}); }}>Give out the free times</Button>}
       <Problem className="mt-3 font-semibold text-error empty:hidden">{problem}</Problem>
       {changing && (
         <details className="mt-4">
