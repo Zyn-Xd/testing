@@ -55,3 +55,20 @@ test("usage that is about to end waits on To do, for real bookings only", async 
   const { id: copy } = await me.send(201, "POST", `bookings/${id}/copy`, { starts_on: "" });
   assert.equal((await me.read(copy)).usage_until, null, "a copy is a new agreement");
 });
+
+test("casting deadlines wait on To do while the casting is open", async () => {
+  const me = await agency();
+  const make = async (title, days, open = true) => {
+    const { id } = await me.send(201, "POST", "castings", { title, deadline: addDays(today, days), roles: [{ name: "Lead", wanted: 1, needs: "" }] });
+    if (open) await me.send(200, "PUT", `castings/${id}/status`, { status: "open" });
+    return id;
+  };
+  const late = await make("Late casting", -2);
+  await make("Near casting", 5);
+  await make("Far casting", 6);
+  await make("Draft casting", 1, false);
+  const shown = async () => { const html = await page(me); return ["Late casting", "Near casting", "Far casting", "Draft casting"].filter((title) => html.includes(title)); };
+  assert.deepEqual(await shown(), ["Late casting", "Near casting"]);
+  await me.send(200, "PUT", `castings/${late}/status`, { status: "closed" });
+  assert.deepEqual(await shown(), ["Near casting"]);
+});

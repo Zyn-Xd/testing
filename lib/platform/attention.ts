@@ -13,6 +13,7 @@ const EACH = 10;
 const OPTION_DAYS = 3;
 const SIGNING_DAYS = 7;
 const ENDING_DAYS = 30;
+const CASTING_DAYS = 5;
 
 type Row = { id: string; name: string; note: string | null; day: string | null; day_to: string | null; client_id: string | null; number: number | null };
 type Rule = { key: string; needs: Permission; title: string; why: string; sql: string; until?: number; read: (row: Row, today: string) => Waiting };
@@ -38,6 +39,11 @@ const rules: Rule[] = [
     key: "options", needs: "read", title: "Options running out", why: `They end within ${OPTION_DAYS} days, or already have. Confirm, extend or cancel.`, until: OPTION_DAYS,
     sql: `SELECT ${columns({ ...job, day: "d.option_until" })} ${jobs} JOIN booking_details d ON d.job_id = j.id AND d.org_id = j.org_id WHERE j.org_id = ?1 AND j.status = 'option' AND d.option_until <= ?3 ORDER BY d.option_until, j.id`,
     read: (row, today) => ({ id: row.id, name: row.name, note: about(row, `${row.day! < today ? "ended" : "ends"} ${shortDay(row.day!)}`), path: `bookings/${row.id}`, late: row.day! < today }),
+  },
+  {
+    key: "castings", needs: "read", title: "Casting deadlines", why: `Open castings the client wants answers for within ${CASTING_DAYS} days, or that are late. Close them once they’re settled.`, until: CASTING_DAYS,
+    sql: `SELECT ${columns({ id: "k.id", name: "k.title", note: "c.name", day: "k.deadline" })} FROM castings k LEFT JOIN clients c ON c.id = k.client_id AND c.org_id = k.org_id WHERE k.org_id = ?1 AND k.status = 'open' AND k.deadline <= ?3 ORDER BY k.deadline, k.id`,
+    read: (row, today) => ({ id: row.id, name: row.name, note: about(row, `${row.day! < today ? "was due" : "due"} ${shortDay(row.day!)}`), path: `castings/${row.id}`, late: row.day! < today }),
   },
   {
     key: "finished", needs: "write", title: "Bookings to mark as done", why: "The last day has passed but they are still confirmed.",
