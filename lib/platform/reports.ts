@@ -41,7 +41,7 @@ export async function yearReport({ org }: Member, year: number): Promise<Report>
     env.DB.prepare(
       `SELECT id, name, sum(bookings) AS bookings, sum(invoiced) AS invoiced FROM (
         SELECT c.id AS id, c.name AS name, 1 AS bookings, 0 AS invoiced FROM jobs j JOIN clients c ON c.id = j.client_id AND c.org_id = j.org_id WHERE j.org_id = ?1 AND ${worked}
-        UNION ALL SELECT c.id, coalesce(c.name, d.bill_name), 0, ${signed} FROM money_documents d LEFT JOIN clients c ON c.id = d.client_id AND c.org_id = d.org_id WHERE ${issued}
+        UNION ALL SELECT c.id, coalesce(c.name, d.bill_name), 0, ${signed} FROM money_documents d LEFT JOIN client_merges g ON g.from_id = d.client_id AND g.org_id = d.org_id LEFT JOIN clients c ON c.id = coalesce(g.into_id, d.client_id) AND c.org_id = d.org_id WHERE ${issued}
       ) GROUP BY coalesce(id, name) ORDER BY invoiced DESC, bookings DESC, name LIMIT ${MOST}`,
     ).bind(org.id, from, to),
     env.DB.prepare(

@@ -17,7 +17,9 @@ export async function mergeClients(member: Member, keep: Client, from: Client) {
     run("UPDATE client_contacts SET client_id = ?1 WHERE client_id = ?2 AND org_id = ?3"),
     run("UPDATE client_log SET client_id = ?1 WHERE client_id = ?2 AND org_id = ?3"),
     run("UPDATE client_tasks SET client_id = ?1 WHERE client_id = ?2 AND org_id = ?3"),
-    run("UPDATE jobs SET client_id = ?1 WHERE client_id = ?2 AND org_id = ?3"),
+    ...["jobs", "castings", "packages", "money_expenses", "contract_documents", "site_enquiries"].map((table) => run(`UPDATE ${table} SET client_id = ?1 WHERE client_id = ?2 AND org_id = ?3`)),
+    // Issued invoices and quotes never change, so reports and statements find their client through client_merges.
+    run("UPDATE money_documents SET client_id = ?1 WHERE client_id = ?2 AND org_id = ?3 AND state = 'draft'"),
     run("UPDATE client_merges SET into_id = ?1 WHERE into_id = ?2 AND org_id = ?3"),
   ];
   try {

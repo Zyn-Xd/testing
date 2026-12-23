@@ -34,12 +34,12 @@ Everything else needs `write`. Pages read from the database directly.
 
 `mergeClients` in `lib/platform/clients/merge.ts` runs one batch: all of it happens, or none.
 
-- It moves contacts, the log, follow-ups, tags and `jobs.client_id`.
+- It moves contacts, the log, follow-ups, tags, bookings, castings, packages, expenses, contracts, website enquiries, and draft invoices and quotes.
 - Blank details on the kept client are filled from the other. Where both have something, the kept client's stays. The old details can be read on the kept client's page.
 - **The merged client is not deleted.** It stays in `clients` as archived, with a row in `client_merges`. So `ON DELETE` never fires, and records in other modules still point at a real client.
 - It can't be undone, restored, changed or merged again. Its page leads to the kept client.
 
-**Other modules' records are not moved.** They keep the old id until you do one of these:
+**A new table with a `client_id` has to choose one of these:**
 
 1. Move them: add one line to `moved` in `mergeClients`, in the same form as the `jobs` line. It joins the same batch. Leave out records that must not change, such as invoices already sent, or the whole merge will fail if your table refuses the change.
 2. Leave them, and look the client up through the merge. Chains are kept flat, so one step is always enough:
@@ -48,7 +48,7 @@ Everything else needs `write`. Pages read from the database directly.
 SELECT coalesce(g.into_id, x.client_id) AS client_id FROM your_table x LEFT JOIN client_merges g ON g.from_id = x.client_id WHERE x.org_id = ?
 ```
 
-When this was written these tables had a `client_id` that is not moved: `castings`, `packages`, `money_documents` (its trigger refuses changes once a document is sent), `money_expenses`, `contract_documents` and `site_enquiries`.
+Issued invoices and quotes are left where they are, because they never change. `lib/platform/reports.ts` finds their client this way.
 
 In a list for picking a client, leave out archived ones. That leaves out merged ones too.
 
