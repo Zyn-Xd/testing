@@ -34,7 +34,10 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   return (
     <>
       <p className="mb-3"><Link href={base} className="font-semibold underline underline-offset-4">All castings</Link></p>
-      <PageHead title={casting.title}><Badge tone={casting.status === "open" ? "good" : "plain"}>{statusNames[casting.status]}</Badge></PageHead>
+      <PageHead title={casting.title}>
+        <Badge tone={casting.status === "open" ? "good" : "plain"}>{statusNames[casting.status]}</Badge>
+        {people.length > 0 && <ButtonLink look="quiet" small href={`/api/studio/${org.handle}/castings/${casting.id}/export`} download>Download as a spreadsheet</ButtonLink>}
+      </PageHead>
       {casting.job_id && <p className="mb-5 font-semibold">The people chosen here are now a booking enquiry called “{casting.job_title}”.</p>}
       {canWrite && <CastingActions handle={org.handle} casting={casting} bookable={canBook(casting.status, casting.job_id !== null, people.filter((p) => p.stage === "chosen").length)} />}
       <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">

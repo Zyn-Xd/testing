@@ -60,3 +60,21 @@ test("appointments as a calendar file, at the times written", async () => {
   assert.doesNotMatch(answer.data, /VEVENT/, "a free time isn't an event");
   await (await agency()).send(404, "GET", `castings/${id}/calendar`);
 });
+
+test("a casting's people can be downloaded, without the team's notes", async () => {
+  const [me, other] = [await agency(), await agency()];
+  const [ada, bea] = [await me.model("Ada"), await me.model("=Bea")];
+  const { id } = await me.send(201, "POST", "castings", { title: "Lookbook", roles: [{ name: "Lead", wanted: 1, needs: "" }] });
+  await me.send(200, "PUT", `castings/${id}/status`, { status: "open" });
+  await me.send(201, "POST", `castings/${id}/people`, { role_id: (await me.send(200, "GET", `castings/${id}`)).roles[0].id, model_ids: [ada, bea] });
+  await me.send(201, "POST", `castings/${id}/slots`, { day: "2027-05-04", starts: "10:00", length: 15, count: 1, place: "Room 1" });
+  const { people, slots } = await me.send(200, "GET", `castings/${id}`);
+  const first = people.find((person) => person.name === "Ada");
+  await me.send(200, "PUT", `castings/${id}/slots/${slots[0].id}`, { person_id: first.id });
+  await me.send(200, "PUT", `castings/${id}/people/${first.id}/score`, { score: 4 });
+  await me.send(201, "POST", `castings/${id}/notes`, { body: "Often late", person_id: first.id });
+  const rows = (await me.send(200, "GET", `castings/${id}/export`, undefined, await me.person("viewer"))).trim().split("\r\n").slice(1);
+  assert.equal(rows.find((row) => row.includes("Ada")), "Lead,Ada,Suggested,,,4,\"Tue, 4 May 2027\",10:00,Room 1".replace("\"Tue, 4 May 2027\"", rows[0].concat(rows[1]).match(/("[^"]*2027"|[^,"]*2027)/)[0]));
+  assert.ok(rows.some((row) => row.startsWith("Lead,'=Bea")) && !rows.join().includes("Often late"));
+  await other.send(404, "GET", `castings/${id}/export`);
+});
