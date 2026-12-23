@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { ModelBadges, photoSrc } from "@/components/studio/models/badges";
 import { RosterFilters } from "@/components/studio/models/filters";
+import { Searches } from "@/components/studio/models/searches";
+import { Several } from "@/components/studio/models/several";
 import { Badge, ButtonLink, Empty, PageHead, Problem, tab } from "@/components/studio/ui";
 import { sizeText } from "@/lib/format";
 import { findModels, labelsInUse } from "@/lib/platform/models/find";
 import { type Filters, readFilters, statusFilters } from "@/lib/platform/models/read";
+import { listSearches, searchOf } from "@/lib/platform/models/searches";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 import { Refuse } from "@/lib/server/http";
@@ -26,22 +29,25 @@ export default async function Page({ params, searchParams }: Props) {
     if (!(error instanceof Refuse)) throw error;
     problem = error.message;
   }
-  const [labels, { models, total, pages }] = await Promise.all([labelsInUse(orgId), filters ? findModels(member, filters) : { models: [], total: 0, pages: 1 }]);
+  const [labels, searches, { models, total, pages }] = await Promise.all([labelsInUse(orgId), listSearches(orgId), filters ? findModels(member, filters) : { models: [], total: 0, pages: 1 }]);
   const canWrite = can(member.role, "write");
+  const several = canWrite && asked.get("several") === "1";
   const page = filters?.page ?? 1;
   const linkTo = (change: Record<string, string>) => `${base}?${new URLSearchParams({ ...Object.fromEntries(asked), ...change })}`;
-  const filtered = [...asked.keys()].some((key) => key !== "page" && !(key === "status" && asked.get(key) === "current"));
+  const filtered = [...asked.keys()].some((key) => key !== "page" && key !== "several" && !(key === "status" && asked.get(key) === "current"));
 
   return (
     <>
       <PageHead title="Models" note={problem ? undefined : `${total} ${total === 1 ? "model" : "models"}${filtered ? " found" : ""}`}>
         {canWrite && <ButtonLink href={`${base}/applications`} look="quiet">Applications</ButtonLink>}
         <ButtonLink href={`${base}/compare`} look="quiet">Compare</ButtonLink>
+        {canWrite && total > 0 && <ButtonLink href={linkTo({ several: several ? "" : "1" })} look="quiet">{several ? "Back to photos" : "Change several"}</ButtonLink>}
         {canWrite && <ButtonLink href={`${base}/import`} look="quiet">Import</ButtonLink>}
         {canWrite && <ButtonLink href={`${base}/new`} look="red">Add a model</ButtonLink>}
       </PageHead>
       {/* The key gives the form fresh values when the address changes. */}
       <RosterFilters key={asked.toString()} action={base} filters={filters} {...labels} />
+      <Searches handle={handle} searches={searches} now={problem ? "" : searchOf(asked)} canWrite={canWrite} />
       <nav aria-label="Status" className="mb-6 flex flex-wrap gap-2">
         {statusFilters.map((status) => <Link key={status} href={linkTo({ status, page: "1" })} aria-current={filters?.status === status ? "true" : undefined} className={tab}>{statusNames[status]}</Link>)}
         {filtered && <Link href={base} className="inline-flex min-h-11 items-center px-2 font-semibold underline underline-offset-4">Clear search</Link>}
@@ -49,6 +55,8 @@ export default async function Page({ params, searchParams }: Props) {
 
       {problem ? <Problem>{problem}</Problem> : models.length === 0 ? (
         <Empty><p>{filtered || page > 1 ? "No models match. Try fewer filters." : canWrite ? "No models yet. Add your first one to start your roster." : "No models yet. Someone who can change records needs to add them."}</p></Empty>
+      ) : several ? (
+        <Several key={models.map((model) => model.id).join()} handle={handle} models={models} tags={labels.tags} />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {models.map((model) => (
