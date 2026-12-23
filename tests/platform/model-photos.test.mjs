@@ -99,6 +99,8 @@ test("a model's own page needs its own choice, and shows portfolio photos only",
   assert.match(page, new RegExp(`href="${me.url("/contact")}\\?about=${me.model}#contact"`));
   assert.ok(page.includes(front) && page.includes(second) && !page.includes(digital));
   assert.equal(page.includes("178 cm"), false, "measurements were not chosen");
+  const trail = JSON.parse(page.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])["@graph"].find((part) => part["@type"] === "BreadcrumbList").itemListElement;
+  assert.deepEqual(trail.map(({ name, item }) => [name, new URL(item).pathname]), [[me.workspace, me.url()], [me.pages.roster.name.en, me.url("/models")], ["Ada Test", path]]);
   ok(await show({ shows: "sizes", page: true }));
   assert.match(ok(await guest("GET", path)), /178 cm/);
   assert.equal((await guest("GET", me.url(`/fr/model/${me.model}`))).status, 404, "no French on this site");

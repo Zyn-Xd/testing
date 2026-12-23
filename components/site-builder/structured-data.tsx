@@ -29,6 +29,9 @@ export function SiteStructuredData({ view: { site, page, lang, images, model, sl
     ...(post.summary.en && { description: pick(post.summary) }),
     ...(images.has(post.image) && { image: address + imagePath(site.handle, post.image) }),
   };
+  // The way back up from a page that isn't in the menu: a model, or a piece of news.
+  const above = model ? [{ name: pick(page.name), slug: page.slug }] : post ? [{ name: siteWords[lang].news, slug: "news" }] : [];
+  const trail = above.length > 0 && [{ name: settings.name, slug: "" }, ...above.filter((step) => step.slug), { name: model?.name ?? pick(post!.title), slug }];
   const graph = [
     owner,
     ...(article ? [article] : []),
@@ -36,6 +39,7 @@ export function SiteStructuredData({ view: { site, page, lang, images, model, sl
       ...(face && { primaryImageOfPage: face }),
       ...(photo && { primaryImageOfPage: address + imagePath(site.handle, photo) }),
       ...(questions.length && { mainEntity: questions.map((q) => ({ "@type": "Question", name: pick(q.q), acceptedAnswer: { "@type": "Answer", text: pick(q.a) } })) }) },
+    ...(trail ? [{ "@type": "BreadcrumbList", itemListElement: trail.map((step, i) => ({ "@type": "ListItem", position: i + 1, name: step.name, item: address + pagePath(site.handle, step.slug, lang) })) }] : []),
   ];
   // "<" is escaped so saved words can't close the script early.
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c") }} />;
