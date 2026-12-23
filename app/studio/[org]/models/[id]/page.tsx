@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
 import { ModelBadges } from "@/components/studio/models/badges";
+import { LinkMaker } from "@/components/studio/link-maker";
 import { DatesCard } from "@/components/studio/models/dates";
 import { MeasurementsCard } from "@/components/studio/models/measurements";
 import { PhotoBooks } from "@/components/studio/models/photos";
 import { StatusButtons } from "@/components/studio/models/status-buttons";
 import { Badge, ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
+import { addDays } from "@/lib/platform/bookings/days";
+import { modelLinks } from "@/lib/platform/models/own-page";
 import { todayIn } from "@/lib/platform/models/rules";
 import { loadModel } from "./load";
 
@@ -16,6 +19,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const canWrite = own !== null;
   const path = `${handle}/models/${model.id}`;
   const today = todayIn(timezone);
+  const links = canWrite ? await modelLinks(member, model.id) : [];
   const labels = (list: string[]) => (list.length ? <span className="flex flex-wrap gap-1.5">{list.map((label) => <Badge key={label}>{label}</Badge>)}</span> : null);
 
   return (
@@ -44,6 +48,13 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
         </Card>
         <MeasurementsCard path={path} list={model.measurements} today={today} canWrite={canWrite} />
         <DatesCard path={path} dates={model.dates} bookings={model.bookings} today={today} canWrite={canWrite} />
+        {canWrite && model.status !== "archived" && (
+          <Card title="Their own page">
+            <LinkMaker path={`${path}/links`} links={links} today={today} suggested={addDays(today, 180)} warning={`${model.name} can’t open their page with it any more.`}>
+              <p>A private page for {model.name}, with no account needed. It shows their options and confirmed work, and lets them add days they can’t work. It has no fees and none of your notes.</p>
+            </LinkMaker>
+          </Card>
+        )}
         <PhotoBooks handle={handle} modelId={model.id} name={model.name} photos={model.photos} coverId={model.coverId} canWrite={canWrite} />
       </div>
     </>

@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { OwnDates } from "@/components/studio/models/own-dates";
+import { Badge, Card } from "@/components/studio/ui";
+import { datesText, shortDay } from "@/lib/platform/bookings/days";
+import { loadOwnPage, type OwnJob } from "@/lib/platform/models/own-page";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Your bookings", robots: { index: false, follow: false }, referrer: "no-referrer" };
+
+export default async function Page({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const page = await loadOwnPage(token);
+  if (!page) notFound();
+  return (
+    <main className="mx-auto grid max-w-[760px] gap-5 px-[max(4vw,18px)] py-10">
+      <header>
+        <h1 className="text-[38px] wrap-anywhere">{page.name}</h1>
+        <p className="mt-1 text-soft">Your work with {page.org}. This page is private and works until {shortDay(page.until)}, so don’t pass the link on.</p>
+      </header>
+      <Card title="Coming up">
+        {page.jobs.length ? <ul className="grid gap-6">{page.jobs.map((job) => <Job key={job.id} job={job} />)}</ul> : <p className="text-soft">Nothing booked yet.</p>}
+      </Card>
+      <Card title="Dates you can’t work"><OwnDates token={token} dates={page.dates} today={page.today} /></Card>
+    </main>
+  );
+}
+
+function Job({ job }: { job: OwnJob }) {
+  const facts = [["Client", job.client], ["Call time", job.call_time], ["Where", job.location], ["Notes", job.sheet_notes]].filter(([, value]) => value);
+  return (
+    <li className="border-t border-line pt-5 first:border-0 first:pt-0">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h3 className="text-xl wrap-anywhere">{job.title}</h3><Badge tone={job.status === "confirmed" ? "good" : "warn"}>{job.status === "confirmed" ? "Confirmed" : "On hold"}</Badge></div>
+      <p className="mt-1 font-semibold">{datesText(job.starts_on, job.ends_on)}</p>
+      {job.status === "option" && <p className="text-soft">Keep these days free. The client hasn’t confirmed yet.</p>}
+      {facts.length > 0 && <dl className="mt-3 grid gap-x-5 gap-y-2 sm:grid-cols-[110px_1fr]">{facts.map(([name, value]) => <div key={name} className="contents"><dt className="text-soft">{name}</dt><dd className="wrap-anywhere whitespace-pre-line">{value}</dd></div>)}</dl>}
+      {job.schedule.length > 0 && <ol className="mt-3 grid gap-1">{job.schedule.map((s, i) => <li key={i} className="wrap-anywhere"><b className="font-semibold">{shortDay(s.day)} {s.time}</b> {s.what}{s.place && `, ${s.place}`}</li>)}</ol>}
+    </li>
+  );
+}
