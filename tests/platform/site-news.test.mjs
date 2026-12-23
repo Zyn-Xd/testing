@@ -47,6 +47,8 @@ test("news shows on its day, with its photo, and only then", async () => {
   const page = ok(await guest("GET", me.url("/news/new-faces-2027")));
   assert.ok(page.includes("First &lt;b&gt;part&lt;/b&gt;.") && page.includes('content="Three people joined."') && page.includes("news.xml"));
   assert.equal(page.match(/<h1/g).length, 1);
+  const article = JSON.parse(page.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])["@graph"].find((part) => part["@type"] === "NewsArticle");
+  assert.deepEqual([article.headline, article.datePublished, article.description, article.image.endsWith(`/image/${image.id}`)], ["New faces", today, "Three people joined.", true]);
   assert.equal(await status(`/image/${image.id}`), 200);
   assert.ok(ok(await guest("GET", me.url())).includes(`/m/${me.handle}/news`), "every page links to it now");
   assert.ok(ok(await guest("GET", me.url("/news"))).includes("Three people joined."));

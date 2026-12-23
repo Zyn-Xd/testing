@@ -106,7 +106,7 @@ export default async function Page(props: Props) {
   );
   return (
     <>
-      {!view.preview && <SiteStructuredData view={view} address={await siteAddress()} />}
+      {!view.preview && <SiteStructuredData view={view} post={post} address={await siteAddress()} />}
       <SitePageView view={view} banner={banner}>{post ? <NewsPost view={view} post={post} /> : list ? <NewsList view={view} {...list} /> : calls ? <CallsPage view={view} calls={calls} /> : join && <ApplyPage view={view} settings={join} call={call} />}</SitePageView>
     </>
   );
