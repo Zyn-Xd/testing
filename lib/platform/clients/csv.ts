@@ -47,3 +47,7 @@ export function readCsv(input: string): Line[] | null {
 
 /** Takes off the apostrophe our own export adds in front of text that looks like a formula. */
 const plain = (value: string) => value.trim().replace(/^'(?=\s*[=+\-@])/, "").trim();
+
+/** A spreadsheet to download. It's never kept by the browser, because it can hold private details. */
+export const csvFile = (csv: string, name: string) =>
+  new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${name}.csv"`, "cache-control": "no-store" } });

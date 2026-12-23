@@ -1,3 +1,4 @@
+import { csvFile } from "@/lib/platform/clients/csv";
 import { getCore } from "@/lib/platform/core";
 import { clientStatements, statementCsv, statementDays } from "@/lib/platform/money/client-statement";
 import { todayFor } from "@/lib/platform/money/settings";
@@ -11,5 +12,5 @@ export const GET = route(async (request, { params }: { params: Promise<{ org: st
   const query = new URL(request.url).searchParams;
   const { from, to } = statementDays(query.get("from"), query.get("to"), todayFor(org));
   const csv = statementCsv(await clientStatements(org.id, client.id, from, to), from, to);
-  return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="statement-${to}.csv"`, "cache-control": "no-store" } });
+  return csvFile(csv, `statement-${to}`);
 });
