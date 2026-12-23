@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PrintButton, PrintStyle } from "@/components/studio/money/print";
 import { Button, ButtonLink, Card, Empty, Input, PageHead, Table } from "@/components/studio/ui";
-import { dayName } from "@/lib/format";
+import { shortDay } from "@/lib/platform/bookings/days";
 import { billingOf, findClient } from "@/lib/platform/clients/queries";
 import { moneyText } from "@/lib/platform/money";
 import { clientStatements, lineName, statementDays } from "@/lib/platform/money/client-statement";
@@ -45,20 +45,20 @@ export default async function Page({ params, searchParams }: Props) {
           <div><p className="font-semibold break-words">{seller.name}</p><p className="break-words whitespace-pre-line">{seller.address}</p></div>
           <div><p className="text-soft">For</p><p className="font-semibold break-words">{client.name}</p><p className="break-words whitespace-pre-line">{billing?.address}</p></div>
         </div>
-        <h2 className="text-2xl">Statement, {dayName(from, "en", "short")} to {dayName(to, "en", "short")}</h2>
+        <h2 className="text-2xl">Statement, {shortDay(from)} to {shortDay(to)}</h2>
         {statements.map((s) => {
           const money = (amount: number) => moneyText(amount, s.currency);
           return (
             <section key={s.currency} className="grid gap-3">
               <Table label={`Statement in ${s.currency}`} head={["Date", "What", "Amount", "Balance"]}>
-                <tr><td className="whitespace-nowrap">{dayName(from, "en", "short")}</td><td>Balance before</td><td /><td className="tabular-nums">{money(s.before)}</td></tr>
-                {s.lines.map((line, i) => <tr key={i}><td className="whitespace-nowrap">{dayName(line.day, "en", "short")}</td><td><Link href={`/studio/${org.handle}/money/documents/${line.document_id}`} className="font-semibold underline underline-offset-4">{lineName(line)}</Link></td><td className="tabular-nums">{money(line.amount)}</td><td className="tabular-nums">{money(line.balance)}</td></tr>)}
+                <tr><td className="whitespace-nowrap">{shortDay(from)}</td><td>Balance before</td><td /><td className="tabular-nums">{money(s.before)}</td></tr>
+                {s.lines.map((line, i) => <tr key={i}><td className="whitespace-nowrap">{shortDay(line.day)}</td><td><Link href={`/studio/${org.handle}/money/documents/${line.document_id}`} className="font-semibold underline underline-offset-4">{lineName(line)}</Link></td><td className="tabular-nums">{money(line.amount)}</td><td className="tabular-nums">{money(line.balance)}</td></tr>)}
               </Table>
               <p data-keep="" className="text-xl font-semibold">{s.after < 0 ? `We owe you ${money(-s.after)}` : s.after ? `Still to pay: ${money(s.after)}` : "Nothing to pay"}</p>
             </section>
           );
         })}
-        {!statements.length && <Empty><p>Nothing invoiced or paid up to {dayName(to, "en", "short")}.</p></Empty>}
+        {!statements.length && <Empty><p>Nothing invoiced or paid up to {shortDay(to)}.</p></Empty>}
         {statements.some((s) => s.after > 0) && seller.payment_details && <div data-keep=""><h3 className="mb-1.5 text-xl">How to pay</h3><p className="break-words whitespace-pre-line">{seller.payment_details}</p></div>}
       </article>
     </>

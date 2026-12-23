@@ -21,7 +21,7 @@ export function CallsPage({ view, calls }: { view: View; calls: OpenCall[] }) {
               <p className="break-words whitespace-pre-line" {...inLang(lang, { en: call.words_en, fr: call.words_fr })} />
               <dl className="grid gap-1 text-[16px]"><Facts of={[[words.where, call.location], [words.shoot, call.shoot_from && dayName(call.shoot_from, lang)], [words.closes, dayName(call.closes_on, lang)]]} /></dl>
             </div>
-            <a href={`${pagePath(site.handle, "apply", lang)}${preview ? `${preview}&` : "?"}role=${call.role_id}`} className={`${siteButton()} self-start justify-self-start`}>{words.applySend}<span className="sr-only">, {call.title_en}</span></a>
+            <a href={`${pagePath(site.handle, "apply", lang)}${preview ? `${preview}&` : "?"}role=${call.role_id}`} className={`${siteButton()} self-start justify-self-start`}>{words.applyNow}<span className="sr-only">, {call.title_en}</span></a>
           </li>
         ))}
       </ul>

@@ -26,7 +26,7 @@ export default async function Page({ params, searchParams }: Props) {
             <div role="img" aria-label={`Pages opened each day. The busiest day had ${most}.`} className="mt-5 flex h-40 items-end gap-0.5 border-b border-line">
               {visits.days.map(({ day, views }) => <span key={day} title={`${shortDay(day)}: ${views}`} className="min-w-0 flex-1 rounded-t-[3px] bg-ink" style={{ height: `${(views / most) * 100}%` }} />)}
             </div>
-            <p className="mt-2 flex justify-between text-sm text-soft"><span>{shortDay(visits.days[0].day)}</span><span>Today</span></p>
+            <p className="mt-2 flex max-w-none justify-between text-sm text-soft"><span>{shortDay(visits.days[0].day)}</span><span>Today</span></p>
           </Card>
           <Card title="Opened most">
             <Table label="Pages opened most" head={["Page", "Times opened"]}>
