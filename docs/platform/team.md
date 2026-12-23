@@ -7,7 +7,7 @@ People, invites, roles, settings, history, announcements and notifications for a
 | Page | Who | What |
 | --- | --- | --- |
 | `/studio/<handle>/team` | Everyone | People, roles, leaving. Invites and email addresses only for owners and managers |
-| `.../team/news` | Everyone | Announcements. Owners and managers post and delete |
+| `.../team/news` | Everyone | Announcements. Owners and managers post, change and delete |
 | `.../team/notices` | Everyone | Your own notifications |
 | `.../team/history` | Owners and managers | The `activity` table, with filters and pages. Its lines can mention money, so others can't see it |
 | `.../team/settings` | Owners and managers | Name, currency, timezone, address. Handing over and deleting are for owners |
@@ -52,5 +52,4 @@ await env.DB.batch([
 
 - No email: invite links are copied by hand, email changes aren't confirmed, and there's no "forgot password".
 - A device has no name until it opens `/account` once, because sessions are made without one.
-- Announcements can't be edited, only deleted and posted again.
 - Someone's name stays in history lines about them after they delete their account.

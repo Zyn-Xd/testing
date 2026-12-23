@@ -1,4 +1,4 @@
-import { DeleteNews, MarkNewsRead, NewsForm } from "@/components/studio/team/news";
+import { MarkNewsRead, NewsActions, NewsForm } from "@/components/studio/team/news";
 import { Pages } from "@/components/studio/team/pages";
 import { Badge, Card, Empty, PageHead } from "@/components/studio/ui";
 import { can } from "@/lib/platform/permissions";
@@ -26,9 +26,9 @@ export default async function Page({ params, searchParams }: Props) {
           <li key={item.id} className="rounded-[28px] bg-card p-6">
             <article>
               <h2 className="text-3xl [overflow-wrap:anywhere]">{item.title}</h2>
-              <p className="mt-1 text-soft">{item.name ?? "Someone who left"}, {whenText(item.created_at, org.timezone)} {item.unread ? <Badge tone="warn">New</Badge> : null}</p>
+              <p className="mt-1 text-soft">{item.name ?? "Someone who left"}, {whenText(item.created_at, org.timezone)}{item.edited_at && `, changed ${whenText(item.edited_at, org.timezone)}`} {item.unread ? <Badge tone="warn">New</Badge> : null}</p>
               <p className="my-4 whitespace-pre-wrap [overflow-wrap:anywhere]">{item.body}</p>
-              {runs && <DeleteNews handle={org.handle} id={item.id} title={item.title} />}
+              {runs && <NewsActions handle={org.handle} id={item.id} title={item.title} body={item.body} />}
             </article>
           </li>
         ))}
