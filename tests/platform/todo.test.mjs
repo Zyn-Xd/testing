@@ -72,3 +72,12 @@ test("casting deadlines wait on To do while the casting is open", async () => {
   await me.send(200, "PUT", `castings/${late}/status`, { status: "closed" });
   assert.deepEqual(await shown(), ["Near casting"]);
 });
+
+test("a model turning 18 is on To do for the month before", async () => {
+  const me = await agency();
+  const born = (days) => { const day = addDays(today, days); return `${Number(day.slice(0, 4)) - 18}${day.slice(4)}`; };
+  for (const [name, days] of [["Nora Near", 10], ["Tess Today", 0], ["Fay Far", 40], ["Pia Past", -5]]) await me.send(201, "POST", "models", { name, bornOn: born(days) });
+  const list = (await page(me)).split("Models turning 18")[1].split("</section>")[0];
+  assert.deepEqual(["Nora Near", "Tess Today", "Fay Far", "Pia Past"].filter((name) => list.includes(name)), ["Nora Near", "Tess Today"]);
+  assert.ok(!(await page(me, await me.person("viewer"))).includes("Models turning 18"), "ages are for people who change records");
+});

@@ -89,6 +89,11 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: "", path: `models/${row.id}`, late: false }),
   },
   {
+    key: "adults", needs: "write", title: "Models turning 18", why: `Within ${ENDING_DAYS} days. From that day their measurements and digitals show wherever you share them, so ask what they agree to.`, until: ENDING_DAYS,
+    sql: `SELECT ${columns({ id: "m.id", name: "m.name", day: "date(d.born_on, '+18 years')" })} FROM models m JOIN model_details d ON d.model_id = m.id AND d.org_id = m.org_id WHERE m.org_id = ?1 AND m.status <> 'archived' AND date(d.born_on, '+18 years') BETWEEN ?2 AND ?3 ORDER BY d.born_on, m.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: `18 on ${shortDay(row.day!)}`, path: `models/${row.id}`, late: false }),
+  },
+  {
     key: "tasks", needs: "read", title: "Client tasks due", why: "Due today or earlier.",
     sql: `SELECT ${columns({ id: "t.id", name: "t.title", note: "c.name", day: "t.due_on", client_id: "t.client_id" })} FROM client_tasks t JOIN clients c ON c.id = t.client_id AND c.org_id = t.org_id WHERE t.org_id = ?1 AND t.done_at IS NULL AND t.due_on <= ?2 ORDER BY t.due_on, t.id`,
     read: (row, today) => ({ id: row.id, name: row.name, note: about(row, `due ${shortDay(row.day!)}`), path: `clients/${row.client_id}`, late: row.day! < today }),
