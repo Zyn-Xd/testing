@@ -9,6 +9,7 @@ import { ScheduleForm } from "@/components/studio/bookings/schedule-form";
 import { ShareLinks } from "@/components/studio/bookings/share-links";
 import { StatusBadge } from "@/components/studio/bookings/status-badge";
 import { StatusMoves } from "@/components/studio/bookings/status-moves";
+import { Comments } from "@/components/studio/comments";
 import { Files } from "@/components/studio/files";
 import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { addDays, datesText, optionRuns, rankName, todayIn } from "@/lib/platform/bookings/days";
@@ -16,6 +17,7 @@ import { orMissing } from "@/lib/platform/bookings/missing";
 import { loadBooking } from "@/lib/platform/bookings/queries";
 import type { Booking } from "@/lib/platform/bookings/types";
 import { listCore } from "@/lib/platform/core";
+import { talkAbout } from "@/lib/platform/comments";
 import { listFiles } from "@/lib/platform/files/files";
 import { facesOf } from "@/lib/platform/models/faces";
 import { can } from "@/lib/platform/permissions";
@@ -27,7 +29,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const { org, role } = member;
   const [booking, everyone] = await Promise.all([orMissing(loadBooking(member, id)), listCore("models", org.id)]);
   const canWrite = can(role, "write");
-  const [faces, files] = await Promise.all([facesOf(org, booking.models.map((m) => m.model_id)), canWrite ? listFiles(member, "job", booking.id) : []]);
+  const [faces, talk, files] = await Promise.all([facesOf(org, booking.models.map((m) => m.model_id)), talkAbout(member, "job", booking.id), canWrite ? listFiles(member, "job", booking.id) : []]);
   const today = todayIn(org.timezone);
   const base = `/studio/${org.handle}/bookings`;
   const path = `${org.handle}/bookings/${booking.id}`;
@@ -69,6 +71,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
         </Card>
         {canWrite && <Card title="Share the call sheet"><ShareLinks path={path} links={booking.shares} today={today} suggested={afterwards > today ? afterwards : addDays(today, 7)} /></Card>}
         {canWrite && <Files handle={org.handle} about="job" record={booking.id} files={files} today={today} canMoney={can(role, "money")} />}
+        <Comments {...talk} handle={org.handle} about="job" record={booking.id} me={member.user.id} timezone={org.timezone} canWrite={canWrite} canManage={can(role, "manage")} />
         <History booking={booking} timezone={org.timezone} />
       </div>
       {canWrite && <div className="mt-8"><DeleteBooking handle={org.handle} id={booking.id} title={booking.title} /></div>}

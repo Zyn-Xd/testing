@@ -6,11 +6,13 @@ import { Log } from "@/components/studio/clients/log";
 import { Facts, Pager } from "@/components/studio/clients/parts";
 import { StatusButton } from "@/components/studio/clients/status-button";
 import { ClientTasks } from "@/components/studio/clients/tasks";
+import { Comments } from "@/components/studio/comments";
 import { Files } from "@/components/studio/files";
 import { Badge, ButtonLink, Card, PageHead, Table } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
 import { billingOf, contactsOf, findClient, jobsOf, LOG_PAGE, logOf, mergedInto, pageNumber, peopleIn, tagsOf, tasksOf, todayIn } from "@/lib/platform/clients/queries";
 import { clientTypes } from "@/lib/platform/clients/types";
+import { talkAbout } from "@/lib/platform/comments";
 import { listFiles } from "@/lib/platform/files/files";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
@@ -32,8 +34,8 @@ export default async function Page({ params, searchParams }: Props) {
   const canWrite = can(role, "write");
   const money = can(role, "money");
   const logPage = pageNumber((await searchParams).log);
-  const [tags, contacts, log, tasks, { jobs, total }, people, merged, billing, files] = await Promise.all([
-    tagsOf(org.id, id), contactsOf(org.id, id), logOf(org.id, id, logPage), tasksOf(org.id, id), jobsOf(org.id, id), peopleIn(org.id), mergedInto(org.id, id, money), money ? billingOf(org.id, id) : null, canWrite ? listFiles(member, "client", id) : [],
+  const [tags, contacts, log, tasks, { jobs, total }, people, merged, billing, talk, files] = await Promise.all([
+    tagsOf(org.id, id), contactsOf(org.id, id), logOf(org.id, id, logPage), tasksOf(org.id, id), jobsOf(org.id, id), peopleIn(org.id), mergedInto(org.id, id, money), money ? billingOf(org.id, id) : null, talkAbout(member, "client", id), canWrite ? listFiles(member, "client", id) : [],
   ]);
   const today = todayIn(org);
   const path = `${org.handle}/clients/${id}`;
@@ -61,6 +63,7 @@ export default async function Page({ params, searchParams }: Props) {
           </Card>
         </div>
         <div className="grid gap-5">
+          <Comments {...talk} handle={org.handle} about="client" record={id} me={member.user.id} timezone={org.timezone} canWrite={canWrite} canManage={can(role, "manage")} />
           <Card title="Contacts"><Contacts path={`${path}/contacts`} canWrite={canWrite} contacts={contacts} /></Card>
           {money && <Card title="Billing"><BillingForm org={org.handle} id={id} billing={billing} /></Card>}
           <Card title="Bookings">

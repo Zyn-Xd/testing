@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ModelBadges } from "@/components/studio/models/badges";
+import { Comments } from "@/components/studio/comments";
 import { Files } from "@/components/studio/files";
 import { LinkMaker } from "@/components/studio/link-maker";
 import { DatesCard } from "@/components/studio/models/dates";
@@ -9,6 +10,7 @@ import { StatusButtons } from "@/components/studio/models/status-buttons";
 import { Badge, ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
 import { addDays } from "@/lib/platform/bookings/days";
+import { talkAbout } from "@/lib/platform/comments";
 import { listFiles } from "@/lib/platform/files/files";
 import { can } from "@/lib/platform/permissions";
 import { modelLinks } from "@/lib/platform/models/own-page";
@@ -22,6 +24,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const canWrite = own !== null;
   const path = `${handle}/models/${model.id}`;
   const today = todayIn(timezone);
+  const talk = await talkAbout(member, "model", model.id);
   const [links, files] = canWrite ? await Promise.all([modelLinks(member, model.id), listFiles(member, "model", model.id)]) : [[], []];
   const labels = (list: string[]) => (list.length ? <span className="flex flex-wrap gap-1.5">{list.map((label) => <Badge key={label}>{label}</Badge>)}</span> : null);
 
@@ -59,6 +62,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
             </LinkMaker>
           </Card>
         )}
+        <Comments {...talk} handle={handle} about="model" record={model.id} me={member.user.id} timezone={timezone} canWrite={canWrite} canManage={can(member.role, "manage")} />
         <PhotoBooks handle={handle} modelId={model.id} name={model.name} photos={model.photos} coverId={model.coverId} canWrite={canWrite} />
       </div>
     </>
