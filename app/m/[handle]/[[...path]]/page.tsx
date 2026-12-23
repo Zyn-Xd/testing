@@ -43,7 +43,7 @@ async function find({ params, searchParams }: Props) {
   if (!site || !place || !page || (place.lang === "fr" && !site.doc.settings.french)) notFound();
   const about = typeof query.about === "string" && page.sections.some((s) => s.type === "contact") ? query.about : null;
   const listed = place.model || about || page.sections.some((s) => s.type === "models");
-  const [images, models] = await Promise.all([loadImages(site.orgId, JSON.stringify(place.model ? [] : [...new Set(pageImages(page))])), listed ? loadPublicModels(site.orgId) : []]);
+  const [images, models] = await Promise.all([loadImages(site.orgId, JSON.stringify([...new Set([...(place.model ? [] : pageImages(page)), site.doc.settings.logo ?? ""])])), listed ? loadPublicModels(site.orgId) : []]);
   const asked = about ? models.find((m) => m.id === about) : undefined;
   const model = place.model ? models.find((m) => m.id === place.model && m.photos.length) : undefined;
   if (place.model && !model) notFound();

@@ -14,6 +14,7 @@ export function SiteStructuredData({ view: { site, page, lang, images, model, sl
     "@id": `${home}#owner`,
     name: settings.name,
     url: home,
+    ...(settings.logo && images.has(settings.logo) && site.kind !== "solo" && { logo: address + imagePath(site.handle, settings.logo) }),
     ...(settings.email && { email: settings.email }),
     ...(settings.phone && { telephone: settings.phone }),
     ...(settings.place.en && { address: pick(settings.place) }),

@@ -56,7 +56,7 @@ export async function goLive(member: Member, versionId: string) {
   const { id: orgId } = member.org;
   const [version, images] = await Promise.all([getVersion(orgId, versionId), listImages(orgId)]);
   const known = new Set(images.map((i) => i.id));
-  if (version.doc.pages.flatMap(pageImages).some((image) => !known.has(image))) throw new Refuse(409, "This version uses photos that have been deleted. Copy it to the draft and choose others.");
+  if ([...version.doc.pages.flatMap(pageImages), version.doc.settings.logo].some((image) => image && !known.has(image))) throw new Refuse(409, "This version uses photos that have been deleted. Copy it to the draft and choose others.");
   await env.DB.batch([
     env.DB.prepare("UPDATE sites SET live_version = ?, live_revision = NULL, revision = revision + 1 WHERE org_id = ?").bind(version.id, orgId),
     logged(member, "went back to", `Website version ${version.number}`, version.id),
@@ -69,10 +69,11 @@ export async function copyToDraft(member: Member, versionId: string) {
   const [version, images] = await Promise.all([getVersion(orgId, versionId), listImages(orgId)]);
   const known = new Set(images.map((i) => i.id));
   const pages = version.doc.pages.map((page) => ({ ...page, sections: page.sections.map((s) => withoutLost(s, (image) => known.has(image))) }));
+  const { logo = "", ...settings } = version.doc.settings;
   await env.DB.batch([
     env.DB.prepare("DELETE FROM site_pages WHERE org_id = ?").bind(orgId),
     ...pages.map((page, i) => insertPage(orgId, page, i)),
-    env.DB.prepare("UPDATE sites SET settings = ? WHERE org_id = ?").bind(JSON.stringify(version.doc.settings), orgId),
+    env.DB.prepare("UPDATE sites SET settings = ? WHERE org_id = ?").bind(JSON.stringify({ ...settings, logo: known.has(logo) ? logo : "" }), orgId),
     touched(orgId),
     logged(member, "copied to the draft", `Website version ${version.number}`, version.id),
   ]);

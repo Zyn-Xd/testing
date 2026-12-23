@@ -6,6 +6,7 @@ import type { SiteSettings, Theme } from "@/lib/platform/site/types";
 import { Button, Card, Input, Problem } from "../ui";
 import { useSend } from "../use-send";
 import { BothField, FrenchOn, Pick, Tick } from "./fields";
+import { ImagePicker } from "./image-picker";
 
 const headingStyle = ({ type }: Theme) => ({ fontFamily: lettering[type].family, fontWeight: lettering[type].weight, lineHeight: lettering[type].line, letterSpacing: lettering[type].space });
 
@@ -57,6 +58,11 @@ export function LookForm({ handle, start, revision: first }: { handle: string; s
   };
   return (
     <FrenchOn value={settings.french}>
+      {/* Outside the form, because choosing a picture can open another form. */}
+      <Card title="Logo" className="mb-5">
+        <p className="mb-4 text-soft">Shown at the top of every page instead of the site’s name. See-through parts turn white, so it can be read on dark pages too. Press Save draft below to keep it.</p>
+        <ImagePicker label="logo" value={settings.logo ?? ""} onChange={(logo) => set({ logo })} />
+      </Card>
       <form onSubmit={submit} className="grid gap-5">
         <Card title="Styles">
           <p className="mb-4 text-soft">Pick one to start from. Your words and photos stay as they are.</p>

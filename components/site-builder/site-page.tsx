@@ -3,6 +3,7 @@ import { Fonts } from "@/components/fonts";
 import { mainHeading, pagePath } from "@/lib/platform/site/rules";
 import { lettering, themeCss } from "@/lib/platform/site/theme";
 import { inLang, siteWords } from "@/lib/platform/site/words";
+import { imagePath } from "./parts";
 import { ModelPage } from "./model-page";
 import { SiteSection } from "./sections";
 import "./site.css";
@@ -19,6 +20,7 @@ export function SitePageView({ view, banner, children }: { view: View; banner?: 
   const { site, page, lang, preview, model } = view;
   const { settings, pages } = site.doc;
   const words = siteWords[lang];
+  const logo = view.images.get(settings.logo ?? "");
   const menu = pages.filter((p) => p.inMenu);
   const main = mainHeading(page.sections);
   const links = (className: string) => menu.map((p) => (
@@ -33,7 +35,7 @@ export function SitePageView({ view, banner, children }: { view: View; banner?: 
       <a href="#content" className="absolute left-4 z-20 -translate-y-24 bg-page px-4 py-3 font-semibold focus:translate-y-4">{words.skip}</a>
       {banner}
       <header className="wide-gutter relative flex min-h-21 items-center justify-between gap-8 py-3">
-        <a href={pagePath(site.handle, "", lang) + preview} className="site-heading font-display text-[clamp(26px,3vw,36px)] break-words no-underline">{settings.name}</a>
+        <a href={pagePath(site.handle, "", lang) + preview} className="site-heading font-display text-[clamp(26px,3vw,36px)] break-words no-underline">{logo ? <img src={imagePath(site.handle, logo.id, "small")} alt={settings.name} width={logo.width} height={logo.height} className="block h-13 w-auto max-w-[min(260px,60vw)] object-contain object-left" /> : settings.name}</a>
         {menu.length > 0 && (
           <>
             <nav aria-label={words.menu} className="max-md:hidden"><ul className="flex flex-wrap justify-end gap-x-7">{links("")}</ul></nav>

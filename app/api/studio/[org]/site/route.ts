@@ -2,7 +2,7 @@ import { object, whole } from "@/lib/platform/input";
 import { logged } from "@/lib/platform/orgs";
 import { requireMember } from "@/lib/platform/session";
 import { siteSettings } from "@/lib/platform/site/check";
-import { clash, getDraft, insertPage } from "@/lib/platform/site/data";
+import { checkReferences, clash, getDraft, insertPage } from "@/lib/platform/site/data";
 import { newSite } from "@/lib/platform/site/start";
 import { env } from "@/lib/server/env";
 import { readJson, Refuse, reply, route } from "@/lib/server/http";
@@ -33,6 +33,7 @@ export const PUT = route(async (request, { params }: Context) => {
   const revision = whole(input.revision, "The revision", 1, 1e9);
   const settings = siteSettings(object(input.settings));
   await getDraft(org.id);
+  if (settings.logo) await checkReferences(org.id, { sections: [] }, [settings.logo]);
   const saved = await env.DB.prepare("UPDATE sites SET settings = ?, revision = revision + 1, updated_at = ? WHERE org_id = ? AND revision = ? RETURNING revision").bind(JSON.stringify(settings), Date.now(), org.id, revision).first<{ revision: number }>();
   if (!saved) throw new Refuse(409, "The website changed since you opened this page. Reload to see the latest, then make your change again.");
   return reply(saved);

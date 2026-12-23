@@ -36,7 +36,7 @@ export type SitePage = {
 export type PageData = Omit<SitePage, "id" | "kind" | "slug">;
 
 export type Theme = { colours: string; accent: string; type: "display" | "plain" | "wide" | "classic" | "art"; size: "calm" | "large"; corners: "square" | "round" };
-export type SiteSettings = { name: string; french: boolean; theme: Theme; email: string; phone: string; place: Both; instagram: string };
+export type SiteSettings = { name: string; french: boolean; theme: Theme; email: string; phone: string; place: Both; instagram: string; /** A photo’s id. Sites saved before logos existed don’t have it. */ logo?: string };
 /** A whole site, as published. */
 export type SiteDoc = { settings: SiteSettings; pages: SitePage[] };
 

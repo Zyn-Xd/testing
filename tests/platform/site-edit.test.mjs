@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lettering, styles, themeCss } from "../../lib/platform/site/theme.ts";
-import { workspace } from "./helper.mjs";
-import { addModel, both, ok, photo, publish, revision, savePage, startedSite } from "./site-helper.mjs";
+import { visitor, workspace } from "./helper.mjs";
+import { addModel, both, ok, photo, publish, publishedSite, revision, savePage, startedSite } from "./site-helper.mjs";
 import { addPerson } from "./team-steps.mjs";
 
 test("starting a site makes four pages, once, and nothing is public", async () => {
@@ -81,6 +81,26 @@ test("photos are checked, described and kept while in use", async () => {
   assert.equal((await me.call("PUT", me.api(`site/images/${image.id}`), { alt_en: "" })).status, 400);
   ok(await me.call("DELETE", me.api(`site/images/${image.id}`)));
   assert.equal(ok(await me.call("GET", me.api("site/images"))).images.length, 0);
+});
+
+test("a logo replaces the name at the top, and is kept while in use", async () => {
+  const me = await publishedSite();
+  const { image } = ok(await me.call("POST", me.api("site/images"), await photo({ alt: "Our logo" })), 201);
+  const { settings } = { settings: { name: "Logo Test", french: false, email: "", phone: "", place: both(), instagram: "", theme: { colours: "sky", accent: "", type: "plain", size: "calm", corners: "round" } } };
+  const save = async (logo) => me.call("PUT", me.api("site"), { revision: await revision(me), settings: { ...settings, logo } });
+  assert.equal((await save(crypto.randomUUID())).status, 404);
+  assert.equal((await save("../x")).status, 400);
+  ok(await save(image.id));
+  assert.equal((await me.call("DELETE", me.api(`site/images/${image.id}`))).status, 409);
+  assert.ok(ok(await me.call("GET", me.page("site/look"))).includes(image.id));
+  assert.ok(!ok(await visitor()("GET", me.url())).includes(image.id), "not before publishing");
+  ok(await publish(me));
+  assert.ok(ok(await visitor()("GET", me.url("/about"))).includes(`/m/${me.handle}/image/${image.id}-s`));
+  ok(await visitor()("GET", `/m/${me.handle}/image/${image.id}-s`));
+  ok(await save(""));
+  assert.equal((await me.call("DELETE", me.api(`site/images/${image.id}`))).status, 409, "visitors still see it");
+  ok(await publish(me));
+  ok(await me.call("DELETE", me.api(`site/images/${image.id}`)));
 });
 
 test("another workspace gets a 404 for everything", async () => {

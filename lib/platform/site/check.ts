@@ -95,5 +95,6 @@ export function siteSettings(input: Input): SiteSettings {
     phone,
     place: both(input.place, "The place", 120),
     instagram,
+    logo: id(input.logo ?? "", "The logo"),
   };
 }
