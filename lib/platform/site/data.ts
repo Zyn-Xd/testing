@@ -42,9 +42,9 @@ export const listImages = async (orgId: string) =>
 /** The site's chosen models, in order, whatever their status, for the studio. */
 export const chosenModels = async (orgId: string) =>
   (
-    await env.DB.prepare("SELECT m.id, m.name, m.status, s.shows, s.page FROM site_models s JOIN models m ON m.id = s.model_id AND m.org_id = s.org_id WHERE s.org_id = ? ORDER BY s.position, m.name LIMIT 200")
+    await env.DB.prepare("SELECT m.id, m.name, m.status, s.shows, s.page, s.board FROM site_models s JOIN models m ON m.id = s.model_id AND m.org_id = s.org_id WHERE s.org_id = ? ORDER BY s.position, m.name LIMIT 200")
       .bind(orgId)
-      .all<{ id: string; name: string; status: string; shows: ModelShows; page: number }>()
+      .all<{ id: string; name: string; status: string; shows: ModelShows; page: number; board: string }>()
   ).results;
 
 /** Refuses photos from elsewhere, and quietly leaves out models that aren't chosen for this site. Links to pages are looked up inside the site itself, so they can't reach another one. */

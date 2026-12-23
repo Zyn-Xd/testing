@@ -42,6 +42,8 @@ The primary key of `site_enquiries` is what makes a message become an enquiry on
 
 `site_models.shows` is what visitors see of each model: `name`, `photo` or `sizes` (photo and measurements). `loadPublicModels` in `lib/platform/site/public.ts` applies it. Only one portfolio photo is public, at `/m/<handle>/model-photo/<id>`, and under-18s are always name only. `Models` in `components/site-builder/sections.tsx` draws them.
 
+`site_models.board` groups models for visitors, such as Women or New faces. With two or more boards in a section, links above it filter the list (`?board=`). It is not the team's own tags, which stay private.
+
 `site_models.page` is a separate choice, off for everyone until staff turn it on. It gives the model a page at `/m/<handle>/model/<id>` and makes all their portfolio photos public, including ones added later. Digitals never are. Measurements show there only with `sizes`. Only models with a page are linked, are next to each other on those pages, and are in the sitemap. Without a portfolio photo there is no page.
 
 ## Styles

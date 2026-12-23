@@ -54,7 +54,7 @@ async function find({ params, searchParams }: Props) {
   const model = place.model ? models.find((m) => m.id === place.model && m.photos.length) : undefined;
   if (place.model && !model) notFound();
   const sent = query.sent === "1" ? "yes" : query.sent === "0" ? "no" : null;
-  return { site, page, lang: place.lang, preview, version, images, models, model, about: asked, slug: place.slug, applying: join?.open === true, casting: calls.length > 0, join: applyHere ? join : null, call, calls: callsHere ? calls : null, sent } satisfies Omit<View, "sizes"> & { version: number | null; join: ApplySettings | null; call: OpenCall | null; calls: OpenCall[] | null };
+  return { site, page, lang: place.lang, preview, version, images, models, model, about: asked, slug: place.slug, applying: join?.open === true, casting: calls.length > 0, join: applyHere ? join : null, call, calls: callsHere ? calls : null, sent, board: typeof query.board === "string" ? query.board : "" } satisfies Omit<View, "sizes"> & { version: number | null; join: ApplySettings | null; call: OpenCall | null; calls: OpenCall[] | null };
 }
 
 /** The start of a model's biography, cut at a word, for search engines. */

@@ -40,23 +40,23 @@ export const loadImages = cache(async (orgId: string, ids: string): Promise<Map<
 });
 
 /** `photos` holds every portfolio photo, cover first, and only for models with their own page. Empty means no page. */
-export type PublicModel = { id: string; name: string; photo: string | null; photos: string[]; measurements: Measurements | null };
-type Chosen = { id: string; name: string; shows: ModelShows; page: number };
+export type PublicModel = { id: string; name: string; photo: string | null; photos: string[]; measurements: Measurements | null; board: string };
+type Chosen = { id: string; name: string; shows: ModelShows; page: number; board: string };
 
 /** Adds what staff chose to show of each model. Only portfolio photos are used, and under-18s are always name only. */
 async function withDetails(orgId: string, chosen: Chosen[]): Promise<PublicModel[]> {
   const details = new Map((await publicModels(orgId, chosen.filter((m) => m.shows !== "name").map((m) => m.id))).map((m) => [m.id, m]));
-  return chosen.map(({ id, name, shows, page }) => {
+  return chosen.map(({ id, name, shows, page, board }) => {
     const model = details.get(id);
-    if (!model || model.minor) return { id, name, photo: null, photos: [], measurements: null };
+    if (!model || model.minor) return { id, name, photo: null, photos: [], measurements: null, board };
     const portfolio = model.photos.filter((p) => p.book === "portfolio").map((p) => p.id);
-    return { id, name, photo: portfolio[0] ?? null, photos: page ? portfolio : [], measurements: shows === "sizes" ? model.measurements : null };
+    return { id, name, photo: portfolio[0] ?? null, photos: page ? portfolio : [], measurements: shows === "sizes" ? model.measurements : null, board };
   });
 }
 
 /** Everything the public may know about the models on a site. Keep the join on site_models, because it holds the staff's one-by-one choice. */
 export const loadPublicModels = cache(async (orgId: string): Promise<PublicModel[]> => {
-  const { results } = await env.DB.prepare("SELECT m.id, m.name, s.shows, s.page FROM site_models s JOIN models m ON m.id = s.model_id AND m.org_id = s.org_id WHERE s.org_id = ? AND m.status = 'active' ORDER BY s.position, m.name LIMIT 200").bind(orgId).all<Chosen>();
+  const { results } = await env.DB.prepare("SELECT m.id, m.name, s.shows, s.page, s.board FROM site_models s JOIN models m ON m.id = s.model_id AND m.org_id = s.org_id WHERE s.org_id = ? AND m.status = 'active' ORDER BY s.position, m.name LIMIT 200").bind(orgId).all<Chosen>();
   return withDetails(orgId, results);
 });
 
@@ -72,7 +72,7 @@ export async function loadPhotoSizes(orgId: string, ids: string[]): Promise<Map<
 /** Whose photo this is, if the site shows it: the one on their card, or any portfolio photo when they have their own page. `live` says whether the site is published. */
 export async function photoOnSite(handle: string, photoId: string): Promise<{ orgId: string; modelId: string; live: boolean } | null> {
   const row = await env.DB.prepare(
-    `SELECT o.id AS org_id, m.id, m.name, s.shows, s.page, EXISTS (SELECT 1 FROM sites w WHERE w.org_id = o.id AND w.live_version IS NOT NULL) AS live
+    `SELECT o.id AS org_id, m.id, m.name, s.shows, s.page, s.board, EXISTS (SELECT 1 FROM sites w WHERE w.org_id = o.id AND w.live_version IS NOT NULL) AS live
     FROM orgs o JOIN model_photos p ON p.org_id = o.id JOIN models m ON m.id = p.model_id AND m.org_id = o.id JOIN site_models s ON s.model_id = m.id AND s.org_id = o.id
     WHERE o.handle = ? AND p.id = ? AND m.status = 'active'`,
   ).bind(handle, photoId).first<Chosen & { org_id: string; live: number }>();

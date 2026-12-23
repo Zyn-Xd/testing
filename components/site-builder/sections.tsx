@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { measurementFacts } from "@/lib/platform/models/facts";
 import type { PublicModel } from "@/lib/platform/site/public";
-import { cardRows } from "@/lib/platform/site/rules";
+import { cardRows, pagePath } from "@/lib/platform/site/rules";
 import type { Section, SectionOf, SectionType, Tone } from "@/lib/platform/site/types";
 import { inLang, siteWords } from "@/lib/platform/site/words";
 import type { Both } from "@/lib/types";
@@ -141,15 +141,33 @@ function ModelCard({ view, model: m, row, className }: { view: View; model: Publ
 
 const shownModels = (view: View, s: SectionOf<"models">) => (s.show === "all" ? view.models : view.models.filter((m) => s.models.includes(m.id)));
 
+/** Plain links, so choosing a board works without JavaScript and can be shared. */
+function Boards({ view, section, boards, now }: { view: View; section: string; boards: string[]; now: string }) {
+  const words = siteWords[view.lang];
+  const to = (board: string) => `${pagePath(view.site.handle, view.slug, view.lang)}${view.preview}${board && `${view.preview ? "&" : "?"}board=${encodeURIComponent(board)}`}#s-${section}`;
+  return (
+    <nav aria-label={words.boards}>
+      <ul className="flex flex-wrap gap-x-7 gap-y-1">
+        {["", ...boards].map((board) => <li key={board}><a href={to(board)} aria-current={board === now ? "true" : undefined} className="flex min-h-11 items-center text-[18px] font-semibold underline-offset-[6px] hover:underline aria-[current]:underline">{board || words.everyone}</a></li>)}
+      </ul>
+    </nav>
+  );
+}
+
 function Models({ view, section: s, main }: Props<"models">) {
-  const models = shownModels(view, s);
-  if (!models.length) return null;
+  const all = shownModels(view, s);
+  if (!all.length) return null;
+  const boards = [...new Set(all.map((m) => m.board).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  // An address with a board that is gone shows everyone.
+  const board = boards.length > 1 && boards.includes(view.board) ? view.board : "";
+  const models = board ? all.filter((m) => m.board === board) : all;
   const rows = cardRows(models.length).flatMap((row) => Array<number>(row).fill(row));
   return (
-    <section className={space}>
+    <section id={`s-${s.id}`} className={cn(space, "scroll-mt-4")}>
       <div className="settle mb-10 grid gap-6">
         <Heading main={main} {...inLang(view.lang, s.heading)} />
         <Words view={view} text={s.intro} className={lead} />
+        {boards.length > 1 && <Boards view={view} section={s.id} boards={boards} now={board} />}
       </div>
       {models.some((m) => m.photo) ? (
         <ul className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-12 lg:gap-y-14">{models.map((m, i) => <ModelCard key={m.id} view={view} model={m} row={rows[i]} className={i === 0 && models.length % 2 ? "max-lg:col-span-2" : undefined} />)}</ul>

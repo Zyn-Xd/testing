@@ -25,6 +25,8 @@ export type View = {
   applying: boolean;
   /** Whether there are roles to apply for. */
   casting: boolean;
+  /** The board a visitor chose to look at. Empty for everyone. */
+  board: string;
   /** What happened to a message sent without JavaScript. */
   sent: "yes" | "no" | null;
 };
