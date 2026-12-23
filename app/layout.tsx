@@ -10,8 +10,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={await visitorLang()}>
       <head>
-        <link rel="preload" href="/fonts/darker-grotesque.woff2" as="font" type="font/woff2" crossOrigin="" />
-        <link rel="preload" href="/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossOrigin="" />
         <link rel="preload" href="/fonts/uicons.woff2" as="font" type="font/woff2" crossOrigin="" />
       </head>
       <body>{children}</body>

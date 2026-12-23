@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fonts } from "@/components/fonts";
 import { Providers } from "@/components/providers";
 import { About, WorkKinds } from "@/components/site/about";
 import { BookingState } from "@/components/site/booking-state";
@@ -37,6 +38,7 @@ export default async function Home({ searchParams }: Props) {
   return (
     <Providers data={data} today={todayInLondon()} startLang={await visitorLang(lang)}>
       <BookingState job={typeof job === "string" ? job : undefined}>
+        <Fonts files={["darker-grotesque", "hanken-grotesk"]} />
         <StructuredData data={data} address={await siteAddress()} />
         <p data-no-print className="max-w-none bg-plum px-5 py-2 text-center text-white">This is an example site for a made-up model. <a href="/" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">See the studio behind it</a></p>
         <Hero />

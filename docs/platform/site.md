@@ -37,6 +37,10 @@ The primary key of `site_enquiries` is what makes a message become an enquiry on
 
 `site_models.page` is a separate choice, off for everyone until staff turn it on. It gives the model a page at `/m/<handle>/model/<id>` and makes all their portfolio photos public, including ones added later. Digitals never are. Measurements show there only with `sizes`. Only models with a page are linked, are next to each other on those pages, and are in the sitemap. Without a portfolio photo there is no page.
 
+## Styles
+
+`lib/platform/site/theme.ts` holds the colour sets, the lettering (fonts) and the ready-made `styles` that set all of them at once. To add a font, put its files in `public/fonts`, add it to `app/globals.css`, then to `lettering`. A test checks that every colour set can be read.
+
 ## Movement
 
 All of it is CSS, in `components/site-builder/site.css`: the opening arrives, sections move into place as you scroll, and cards answer the mouse and keyboard. Nothing fades in on scroll or needs JavaScript, and it all stops for people who ask for less motion. Pages fade into each other where the browser can (`@view-transition`, in `site-page.tsx`).

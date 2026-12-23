@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { lettering, styles, themeCss } from "../../lib/platform/site/theme.ts";
 import { workspace } from "./helper.mjs";
 import { addModel, both, ok, photo, publish, revision, savePage, startedSite } from "./site-helper.mjs";
 import { addPerson } from "./team-steps.mjs";
@@ -119,4 +120,17 @@ test("the studio pages open", async () => {
   for (const path of ["site/photos", "site/models", "site/messages", "site/versions"]) ok(await me.call("GET", me.page(path)));
   const site = await startedSite();
   for (const path of ["site/look", "site/photos", "site/models", "site/versions", ...Object.values(site.pages).map((p) => `site/pages/${p.id}`)]) ok(await site.call("GET", site.page(path)));
+});
+
+test("every style can be saved, and its lettering reaches the page", async () => {
+  const me = await startedSite();
+  const page = await me.call("GET", me.page("site/look"));
+  for (const { name, theme } of styles) {
+    assert.ok(page.data.includes(`>${name}</span>`), name);
+    const settings = { name: "Test site", french: false, email: "", phone: "", place: both(), instagram: "", theme };
+    ok(await me.call("PUT", me.api("site"), { revision: await revision(me), settings }));
+    const { data } = await me.call("GET", `${me.url()}?draft=1`);
+    assert.ok(data.includes(`/fonts/${lettering[theme.type].file}.woff2`), `${name}: font`);
+    assert.ok(data.includes(themeCss(theme)), `${name}: colours and lettering`);
+  }
 });

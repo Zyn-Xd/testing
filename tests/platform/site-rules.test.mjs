@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { imageInfo } from "../../lib/platform/site/image-info.ts";
 import { cardRows, isLink, isSlug, linkHref, move, pagePath, photoRows, problems, readPath, withoutLost } from "../../lib/platform/site/rules.ts";
-import { colourSets, contrast, isColour, standOut, themeColours, themeCss, wordsOn } from "../../lib/platform/site/theme.ts";
+import { colourSets, contrast, isColour, lettering, standOut, styles, themeColours, themeCss, wordsOn } from "../../lib/platform/site/theme.ts";
 
 const both = (en = "", fr = "") => ({ en, fr });
 const base = (part) => ({ id: "s", heading: both("Heading"), ...part });
@@ -38,6 +38,16 @@ test("any chosen colour ends up readable", () => {
   assert.equal(standOut("#1f5fbf", "#ffffff"), "#1f5fbf", "a good colour is left alone");
   assert.equal(isColour("#fff;}"), false);
   assert.match(themeCss({ colours: "coral", accent: "", type: "plain", size: "calm", corners: "round" }), /^:root\{--page:light-dark\(#ffffff,#170d14\)/);
+});
+
+test("every style is complete, different, and has its font", async () => {
+  for (const { name, theme } of styles) {
+    assert.ok(colourSets[theme.colours] && lettering[theme.type], name);
+    assert.ok(themeCss(theme).includes(theme.type === "plain" ? "--font-display:var(--font-sans)" : `--font-display:${lettering[theme.type].family}`), name);
+  }
+  assert.equal(new Set(styles.map(({ theme }) => JSON.stringify(theme))).size, styles.length);
+  for (const { file } of Object.values(lettering)) assert.equal((await readFile(new URL(`../../public/fonts/${file}.woff2`, import.meta.url))).subarray(0, 4).toString(), "wOF2", file);
+  assert.match(themeCss({ ...styles[0].theme, colours: "night" }), /color-scheme:dark/);
 });
 
 test("photos are recognised by their bytes", async () => {

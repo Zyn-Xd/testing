@@ -2,8 +2,8 @@ import { Refuse } from "@/lib/server/http";
 import type { Both } from "@/lib/types";
 import { email, type Input, items, object, oneOf, text } from "../input";
 import { isLink, isSlug, most } from "./rules";
-import { colourSets, isColour } from "./theme";
-import type { PageData, Section, SectionType, SiteButton, SiteSettings, Tone } from "./types";
+import { colourSets, isColour, lettering } from "./theme";
+import type { PageData, Section, SectionType, SiteButton, SiteSettings, Theme, Tone } from "./types";
 
 const types = ["opening", "text", "photos", "models", "facts", "questions", "contact", "action"] as const satisfies readonly SectionType[];
 const tones = ["plain", "tinted", "strong"] as const satisfies readonly Tone[];
@@ -87,7 +87,7 @@ export function siteSettings(input: Input): SiteSettings {
     theme: {
       colours: oneOf(theme.colours, Object.keys(colourSets), "The colours"),
       accent,
-      type: oneOf(theme.type, ["display", "plain"] as const, "The lettering"),
+      type: oneOf(theme.type, Object.keys(lettering) as Theme["type"][], "The lettering"),
       size: oneOf(theme.size, ["calm", "large"] as const, "The heading size"),
       corners: oneOf(theme.corners, ["square", "round"] as const, "The corners"),
     },

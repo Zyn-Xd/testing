@@ -35,7 +35,7 @@ export type SitePage = {
 /** What the site_pages.data column holds. */
 export type PageData = Omit<SitePage, "id" | "kind" | "slug">;
 
-export type Theme = { colours: string; accent: string; type: "display" | "plain"; size: "calm" | "large"; corners: "square" | "round" };
+export type Theme = { colours: string; accent: string; type: "display" | "plain" | "wide" | "classic" | "art"; size: "calm" | "large"; corners: "square" | "round" };
 export type SiteSettings = { name: string; french: boolean; theme: Theme; email: string; phone: string; place: Both; instagram: string };
 /** A whole site, as published. */
 export type SiteDoc = { settings: SiteSettings; pages: SitePage[] };

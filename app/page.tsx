@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Fonts, studioFonts } from "@/components/fonts";
 import { faces } from "@/components/front/faces";
 import { Films } from "@/components/front/films";
 import "@/components/front/front.css";
@@ -39,6 +40,7 @@ export default async function Page() {
   const start = user ? <ButtonLink look="red" href="/studio">Open your studio</ButtonLink> : <ButtonLink look="red" href="/join">Create an account</ButtonLink>;
   return (
     <div className="studio front min-h-svh">
+      <Fonts files={studioFonts} />
       <header className={`${wide} flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4`}>
         <a href="/" className="font-display text-2xl leading-none font-extrabold">{NAME}</a>
         <nav aria-label="Main" className="flex flex-wrap items-center gap-x-5 font-semibold">
@@ -49,11 +51,11 @@ export default async function Page() {
         </nav>
       </header>
       <main>
-        <section className={`${wide} grid items-end gap-x-12 gap-y-6 pt-6 pb-8 sm:pt-10 lg:grid-cols-[1.6fr_1fr]`}>
-          <h1 className="hero-line text-[clamp(46px,7.4vw,104px)]">Run your modelling agency in one place</h1>
-          <div className="hero-line [animation-delay:120ms]">
-            <p className="max-w-[40ch] text-xl">See who’s working, send clients a choice of models, then book, sign and invoice the job.</p>
-            <div className="mt-6 flex flex-wrap gap-3">{start}<ButtonLink look="quiet" href="#how">Follow one job</ButtonLink></div>
+        <section className={`${wide} pt-8 pb-8 sm:pt-14`}>
+          <h1 className="hero-line text-[clamp(46px,8.6vw,122px)]">Run your modelling agency in one place</h1>
+          <div className="hero-line mt-7 flex flex-wrap items-center justify-between gap-x-12 gap-y-6 [animation-delay:120ms]">
+            <p className="max-w-[46ch] text-xl">See who’s working, send clients a choice of models, then book, sign and invoice the job.</p>
+            <div className="flex flex-wrap gap-3">{start}<ButtonLink look="quiet" href="#how">Follow one job</ButtonLink></div>
           </div>
         </section>
         <Films />
@@ -83,7 +85,7 @@ export default async function Page() {
           </div>
         </section>
 
-        <section className="bg-plum py-16 text-white sm:py-24">
+        <section className="bg-rose py-16 text-plum sm:py-24">
           <div className={`${wide} grid items-end gap-x-16 gap-y-12 md:grid-cols-[1fr_1.7fr]`}>
             <h2 className="settle md:col-span-2">For one model, or a whole agency</h2>
             <div className="settle"><img src="/img/movement.webp" loading="lazy" alt="" className="mb-6 h-[420px] w-full rounded-[14px] object-cover object-[50%_20%]" /><h3>Just you</h3><p className="mt-3 text-lg">Keep your own jobs, clients, contracts and invoices together, and publish your own website.</p></div>

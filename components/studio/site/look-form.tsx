@@ -1,11 +1,29 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { type Colours, colourSets, contrast, isColour, themeColours } from "@/lib/platform/site/theme";
+import { type Colours, colourSets, contrast, isColour, lettering, styles, themeColours } from "@/lib/platform/site/theme";
 import type { SiteSettings, Theme } from "@/lib/platform/site/types";
 import { Button, Card, Input, Problem } from "../ui";
 import { useSend } from "../use-send";
 import { BothField, FrenchOn, Pick, Tick } from "./fields";
+
+const headingStyle = ({ type }: Theme) => ({ fontFamily: lettering[type].family, fontWeight: lettering[type].weight, lineHeight: lettering[type].line, letterSpacing: lettering[type].space });
+
+/** One whole look, drawn as a small page. Pressing it sets every choice below. */
+function StyleTile({ name, theme, on, onPick }: { name: string; theme: Theme; on: boolean; onPick: () => void }) {
+  const { light: c } = themeColours(theme);
+  const round = theme.corners === "round";
+  return (
+    <button type="button" aria-pressed={on} onClick={onPick} className="group grid gap-2 text-left font-semibold">
+      <span className="grid h-36 content-between overflow-hidden border border-line p-4 outline-ink group-hover:border-soft group-aria-pressed:outline-3 group-aria-pressed:outline-offset-2" style={{ background: c.page, color: c.ink, borderRadius: round ? 14 : 0 }}>
+        <span aria-hidden className="text-[32px] whitespace-nowrap" style={headingStyle(theme)}>{name}</span>
+        <span aria-hidden className="flex gap-1.5"><span className="h-5 w-14" style={{ background: c.accent, borderRadius: round ? 99 : 0 }} /><span className="h-5 grow" style={{ background: c.card, borderRadius: round ? 99 : 0 }} /></span>
+      </span>
+      <span>{name}{on && <span className="font-normal text-soft"> (chosen)</span>}</span>
+    </button>
+  );
+}
+const same = (a: Theme, b: Theme) => (Object.keys(b) as (keyof Theme)[]).every((key) => a[key] === b[key]);
 
 /** A small piece of the site in its real colours. */
 function Sample({ colours: c, theme, name }: { colours: Colours; theme: Theme; name: string }) {
@@ -14,7 +32,7 @@ function Sample({ colours: c, theme, name }: { colours: Colours; theme: Theme; n
   return (
     <figure>
       <div className="grid gap-3 border-2 border-line p-5" style={{ background: c.page, color: c.ink, borderRadius: round ? 20 : 0 }}>
-        <p className={theme.type === "display" ? "font-display text-5xl leading-[.86] font-extrabold" : "text-4xl leading-none font-semibold tracking-tight"}>Heading</p>
+        <p className="text-5xl" style={headingStyle(theme)}>Heading</p>
         <p style={{ color: c.soft }}>Quieter words</p>
         <p className="justify-self-start px-5 py-2.5 font-semibold" style={{ background: c.accent, color: c.onAccent, borderRadius: round ? 999 : 0 }}>Button</p>
       </div>
@@ -40,11 +58,15 @@ export function LookForm({ handle, start, revision: first }: { handle: string; s
   return (
     <FrenchOn value={settings.french}>
       <form onSubmit={submit} className="grid gap-5">
-        <Card title="Look">
+        <Card title="Styles">
+          <p className="mb-4 text-soft">Pick one to start from. Your words and photos stay as they are.</p>
+          <div role="group" aria-label="Styles" className="grid grid-cols-2 gap-4 lg:grid-cols-4">{styles.map((s) => <StyleTile key={s.name} {...s} on={same(theme, s.theme)} onPick={() => set({ theme: s.theme })} />)}</div>
+        </Card>
+        <Card title="Change the details">
           <div className="grid gap-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <Pick label="Colours" value={theme.colours} options={Object.entries(colourSets).map(([key, { name }]) => [key, name] as const)} onChange={(value) => look({ colours: value })} />
-              <Pick label="Lettering" value={theme.type} options={[["display", "Tall and heavy headings"], ["plain", "Plain headings"]]} onChange={(type) => look({ type })} />
+              <Pick label="Lettering" value={theme.type} options={Object.entries(lettering).map(([key, { name }]) => [key as Theme["type"], name] as const)} onChange={(type) => look({ type })} />
               <Pick label="Heading size" value={theme.size} options={[["large", "Very large"], ["calm", "Calmer"]]} onChange={(size) => look({ size })} />
               <Pick label="Corners" value={theme.corners} options={[["square", "Square"], ["round", "Round"]]} onChange={(corners) => look({ corners })} />
             </div>
@@ -52,7 +74,7 @@ export function LookForm({ handle, start, revision: first }: { handle: string; s
             {theme.accent && <Input label="My colour" type="color" value={theme.accent} onChange={(e) => look({ accent: e.target.value })} className="max-w-[200px]" />}
             {theme.accent && <p className="text-soft">If it’s too close to the page colour, it is made a little darker or lighter so buttons can be seen.</p>}
             <div className="grid gap-4 sm:grid-cols-2"><Sample colours={colours.light} theme={theme} name="Light" /><Sample colours={colours.dark} theme={theme} name="Dark" /></div>
-            <p className="text-soft">Visitors get light or dark from their own device’s setting.</p>
+            <p className="text-soft">{colourSets[theme.colours]?.alwaysDark ? "Every visitor sees the dark version." : "Visitors get light or dark from their own device’s setting."}</p>
           </div>
         </Card>
         <Card title="Public details">

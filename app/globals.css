@@ -7,6 +7,15 @@
 @font-face { font-family: "Darker Grotesque"; font-weight: 700 800; font-display: swap; src: url("/fonts/darker-grotesque.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Hanken Grotesk"; font-weight: 400 600; font-display: swap; src: url("/fonts/hanken-grotesk-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "Hanken Grotesk"; font-weight: 400 600; font-display: swap; src: url("/fonts/hanken-grotesk.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* The studio's own type, and more choices for agencies' websites. Same licence. size-adjust brings each to about the size of Darker Grotesque, so they can swap places. */
+@font-face { font-family: "Archivo Wide"; font-weight: 500 800; font-display: swap; size-adjust: 78%; src: url("/fonts/archivo-wide-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Archivo Wide"; font-weight: 500 800; font-display: swap; size-adjust: 78%; src: url("/fonts/archivo-wide.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Instrument Sans"; font-weight: 400 700; font-display: swap; src: url("/fonts/instrument-sans-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Instrument Sans"; font-weight: 400 700; font-display: swap; src: url("/fonts/instrument-sans.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Bodoni Moda"; font-weight: 400 700; font-display: swap; size-adjust: 88%; src: url("/fonts/bodoni-moda-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Bodoni Moda"; font-weight: 400 700; font-display: swap; size-adjust: 88%; src: url("/fonts/bodoni-moda.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Syne"; font-weight: 600 800; font-display: swap; size-adjust: 80%; src: url("/fonts/syne-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Syne"; font-weight: 600 800; font-display: swap; size-adjust: 80%; src: url("/fonts/syne.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 :root {
   color-scheme: light dark;
@@ -102,20 +111,29 @@
   @media (min-width: 640px) { .hero-photo { mask-image: linear-gradient(90deg, transparent, #000 24%); } }
 }
 
-/* The studio: warm greys, one accent, smaller type. The menu sits back so the work stands out. */
+/* The studio and front page: wide headings, crisp corners, and the red, pink and black of the front page's films. */
 .studio {
-  --page: light-dark(#fff, #171315);
-  --field: light-dark(#fff, #1e191c);
-  --card: light-dark(#f7f5f6, #272125);
-  --side: light-dark(#f4f1f2, #120f11);
-  --line: light-dark(#e6e0e3, #372f34);
-  --soft: light-dark(#6b5f66, #b3a6ad);
+  --font-display: "Archivo Wide", "Arial Black", sans-serif;
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --color-red: #ff4a4a;
+  --color-plum: #131313;
+  --color-rose: #f8c4cc;
+  --ink: light-dark(#131313, #f6f4f4);
+  --page: light-dark(#fff, #131313);
+  --field: light-dark(#fff, #1b1b1b);
+  --card: light-dark(#f4f4f4, #242424);
+  --side: light-dark(#f4f4f4, #0c0c0c);
+  --line: light-dark(#dedede, #383838);
+  --soft: light-dark(#5f5f5f, #b0b0b0);
   background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.5;
 }
+.studio :is(h1, h2, h3) { font-weight: 700; letter-spacing: -0.03em; }
 /* Modules were written with the public site's large corners. */
-.studio :is(.rounded-\[28px\], .rounded-\[32px\], .rounded-\[20px\]) { border-radius: 14px; }
+.studio :is([class*="rounded-["], .rounded-md, .rounded-lg, .rounded-xl) { border-radius: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

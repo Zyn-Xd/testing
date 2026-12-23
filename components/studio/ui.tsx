@@ -27,11 +27,11 @@ export const tab = "inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3.
 
 const looks = {
   dark: "bg-ink text-page hover:opacity-85",
-  red: "bg-red text-plum hover:bg-[#ff6048]",
+  red: "bg-red text-plum hover:bg-[#ff6e6e]",
   quiet: "border border-line bg-field text-ink hover:border-soft",
   line: "border border-line bg-field text-ink hover:border-soft",
   light: "border border-line bg-field text-ink hover:border-soft",
-  onDark: "bg-red text-plum hover:bg-[#ff6048]",
+  onDark: "bg-red text-plum hover:bg-[#ff6e6e]",
 };
 type Look = { look?: keyof typeof looks; icon?: IconName; iconAfter?: IconName; small?: boolean };
 const button = ({ look = "dark", small }: Look, className?: string) =>

@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, type ReactNode, useState } from "react";
+import { Fonts, studioFonts } from "../fonts";
 import { Button, Input, Problem } from "./ui";
 import { useSend } from "./use-send";
 
@@ -12,7 +13,7 @@ const toHandle = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036
 const open = (handle: string | null) => location.assign(handle ? `/studio/${handle}` : "/studio");
 
 const Frame = ({ title, children }: { title: string; children: ReactNode }) => (
-  <main className="grid min-h-svh place-items-center bg-red p-5"><div className="w-full max-w-[480px] rounded-[32px] bg-page p-8"><h1 className="mb-5 text-5xl">{title}</h1>{children}</div></main>
+  <div className="studio"><Fonts files={studioFonts} /><main className="grid min-h-svh place-items-center bg-red p-5"><div className="w-full max-w-[480px] rounded-[32px] bg-page p-8"><h1 className="mb-5 text-5xl">{title}</h1>{children}</div></main></div>
 );
 
 export function EnterForm() {

@@ -11,7 +11,7 @@ type Model = { id: string; name: string; src?: string | null };
 type Props = { base?: string; days: string[]; models: Model[]; jobs: WeekJob[] };
 const Go = ({ to, base, ...rest }: Omit<ComponentProps<"a">, "href"> & { to: string; base?: string }) => (base ? <Link href={base + to} {...rest} /> : <span {...rest} />);
 const names = { confirmed: "Confirmed", option: "Option" } as Record<string, string>;
-const look = (bar: Bar) => (bar.clash ? "border-2 border-error bg-field text-error" : bar.status === "confirmed" ? "bg-plum text-white dark:bg-rose dark:text-plum" : "border border-dashed border-soft bg-field text-ink");
+const look = (bar: Bar) => (bar.clash ? "border-2 border-error bg-field text-error" : bar.status === "confirmed" ? "bg-rose text-plum" : "border border-dashed border-soft bg-field text-ink");
 const what = (bar: Bar) => `${bar.title}${bar.client ? `, ${bar.client}` : ""}. ${bar.clash ? "Clash: confirmed twice" : names[bar.status]}`;
 
 const Name = ({ model }: { model: Model }) => <>{model.src !== undefined && <Face name={model.name} src={model.src} />}<span className="truncate">{model.name}</span></>;

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { Fonts } from "@/components/fonts";
 import { mainHeading, pagePath } from "@/lib/platform/site/rules";
-import { themeCss } from "@/lib/platform/site/theme";
+import { lettering, themeCss } from "@/lib/platform/site/theme";
 import { inLang, siteWords } from "@/lib/platform/site/words";
 import { ModelPage } from "./model-page";
 import { SiteSection } from "./sections";
@@ -25,6 +26,7 @@ export function SitePageView({ view, banner }: { view: View; banner?: ReactNode 
   const other = lang === "en" ? "fr" : "en";
   return (
     <div id="site" lang={lang} className="min-h-svh bg-page text-ink">
+      <Fonts files={["hanken-grotesk", (lettering[settings.theme.type] ?? lettering.display).file]} />
       <style href="site-turning" precedence="default">{turning}</style>
       <style dangerouslySetInnerHTML={{ __html: themeCss(settings.theme) + headings + printing }} />
       <a href="#content" className="absolute left-4 z-20 -translate-y-24 bg-page px-4 py-3 font-semibold focus:translate-y-4">{words.skip}</a>
