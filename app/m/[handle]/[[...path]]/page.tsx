@@ -6,6 +6,7 @@ import { SiteStructuredData } from "@/components/site-builder/structured-data";
 import type { View } from "@/components/site-builder/view";
 import { pageMember } from "@/lib/platform/session";
 import { loadImages, loadLiveSite, loadPhotoSizes, loadPreview, loadPublicModels } from "@/lib/platform/site/public";
+import { letterIcon } from "@/lib/platform/site/icon";
 import { pageImages, pagePath, readPath } from "@/lib/platform/site/rules";
 import type { SitePage } from "@/lib/platform/site/types";
 import { searchText, siteWords } from "@/lib/platform/site/words";
@@ -48,6 +49,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title,
     description,
+    // Their own letter in the browser’s tab, not ours.
+    icons: { icon: { url: letterIcon(site.doc.settings.name), type: "image/svg+xml" } },
+    manifest: null,
     alternates: { canonical: url(lang), ...(site.doc.settings.french && { languages: { en: url("en"), fr: url("fr"), "x-default": url("en") } }) },
     openGraph: { type: "website", title, description, url: url(lang), siteName: site.doc.settings.name, locale: lang === "fr" ? "fr_FR" : "en_GB", ...(face && { images: face }), ...(photo && { images: [{ url: address + imagePath(site.handle, photo.id), width: photo.width, height: photo.height, alt: photo.alt_en }] }) },
     ...(preview && { robots: { index: false, follow: false } }),
