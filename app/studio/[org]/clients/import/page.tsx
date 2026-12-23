@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { ImportForm } from "@/components/studio/clients/import-form";
+import { ImportForm } from "@/components/studio/import-form";
 import { PageHead } from "@/components/studio/ui";
-import { MOST_ROWS } from "@/lib/platform/clients/spreadsheet";
+import { MOST_ROWS } from "@/lib/platform/clients/table";
 import { clientTypes } from "@/lib/platform/clients/types";
 import { pageMember } from "@/lib/platform/session";
 
@@ -17,7 +17,7 @@ export default async function Page({ params }: { params: Promise<{ org: string }
         <p>The first line holds the headings. Only Name is needed. These are used too: Type, Email, Phone, Website, Tags, Source, Notes, Main contact, Contact job, Contact email, Contact phone, Billing address, Tax number, Payment terms (days) and Status.</p>
         <p className="mt-3">Type is one of: {Object.values(clientTypes).join(", ")}. Put commas between tags.</p>
       </details>
-      <ImportForm org={org.handle} />
+      <ImportForm org={org.handle} part="clients" noun="client" detail="Type" />
     </>
   );
 }

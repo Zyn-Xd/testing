@@ -1,9 +1,9 @@
 "use client";
 
 import { type ChangeEvent, useState } from "react";
-import type { Preview } from "@/lib/platform/clients/spreadsheet";
-import { Badge, Button, ButtonLink, Problem, Table } from "../ui";
-import { useSend } from "../use-send";
+import type { Preview } from "@/lib/platform/clients/table";
+import { Badge, Button, ButtonLink, Problem, Table } from "./ui";
+import { useSend } from "./use-send";
 
 /** Excel on Windows often saves in an older format than UTF-8. */
 function decode(bytes: ArrayBuffer) {
@@ -13,15 +13,17 @@ function decode(bytes: ArrayBuffer) {
     return new TextDecoder("windows-1252").decode(bytes);
   }
 }
-const count = (n: number) => `${n} ${n === 1 ? "client" : "clients"}`;
+type Props = { org: string; part: "clients" | "models"; noun: string; /** The heading of the column beside the name. */ detail: string };
 
-export function ImportForm({ org }: { org: string }) {
+/** Chooses a spreadsheet, shows what is in it, and adds it once someone agrees. */
+export function ImportForm({ org, part, noun, detail }: Props) {
+  const count = (n: number) => `${n} ${noun}${n === 1 ? "" : "s"}`;
   const { send, busy, problem, setProblem } = useSend();
   const [file, setFile] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [likely, setLikely] = useState(false);
   const [result, setResult] = useState<{ added: number; left: number } | null>(null);
-  const path = `${org}/clients/import`;
+  const path = `${org}/${part}/import`;
 
   const choose = async (event: ChangeEvent<HTMLInputElement>) => {
     const chosen = event.target.files?.[0];
@@ -53,7 +55,7 @@ export function ImportForm({ org }: { org: string }) {
       </label>
       <Problem>{problem}</Problem>
       <p role="status" className="empty:hidden">{busy ? "Working on it…" : result && `Added ${count(result.added)}.${result.left ? ` ${result.left} left out.` : ""}`}</p>
-      {result && <ButtonLink look="quiet" className="justify-self-start" href={`/studio/${org}/clients`}>See your clients</ButtonLink>}
+      {result && <ButtonLink look="quiet" className="justify-self-start" href={`/studio/${org}/${part}`}>See your {noun}s</ButtonLink>}
       {preview && (
         <>
           <div className="grid gap-1">
@@ -63,10 +65,10 @@ export function ImportForm({ org }: { org: string }) {
             {preview.noMoney && <p>Billing columns are left out, because your role doesn’t include money.</p>}
           </div>
           {like > 0 && <label className="flex min-h-11 items-center gap-2.5"><input type="checkbox" checked={likely} onChange={(e) => setLikely(e.target.checked)} className="size-5 shrink-0 accent-red" />Also add the {like} that may be here already</label>}
-          <Table label="What’s in the file" head={["Line", "Name", "Type", "Email", "What happens"]}>
+          <Table label="What’s in the file" head={["Line", "Name", detail, "Email", "What happens"]}>
             {preview.rows.map((row) => (
               <tr key={row.line}>
-                <td>{row.line}</td><td className="font-semibold">{row.name || "No name"}</td><td>{row.type}</td><td>{row.email}</td>
+                <td>{row.line}</td><td className="font-semibold">{row.name || "No name"}</td><td>{row.detail}</td><td>{row.email}</td>
                 <td>
                   {row.problems.length ? <><Badge tone="bad">Problem</Badge> {row.problems.join(" ")}</> : row.like ? <><Badge tone="warn">{likely ? "Will be added" : "Left out"}</Badge> {row.like}</> : <Badge tone="good">Will be added</Badge>}
                 </td>

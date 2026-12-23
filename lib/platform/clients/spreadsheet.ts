@@ -6,14 +6,13 @@ import { can } from "../permissions";
 import { newId } from "../secrets";
 import type { ClientStatus, Member } from "../types";
 import { roomFor } from "./changes";
-import { readCsv, writeCsv } from "./csv";
+import { writeCsv } from "./csv";
 import { billingFields, type ClientInput, clientFields, contactFields, type ContactInput } from "./input";
 import { matchKeys } from "./match";
 import { allClients } from "./queries";
+import { type Checked, type Preview, readTable } from "./table";
 import { type Billing, clientTypes, typeKeys } from "./types";
 
-export const MOST_ROWS = 1000;
-const MOST_LETTERS = 500_000;
 const typeOf = (label: string) => typeKeys.find((key) => [key, clientTypes[key].toLowerCase()].includes(label.toLowerCase()));
 
 /* Both directions use these headings, so an exported file can be imported again. */
@@ -54,23 +53,10 @@ export async function exportCsv({ org, role }: Member) {
 }
 
 type Row = { client: ClientInput; status: ClientStatus; contact: ContactInput | null; billing: Billing | null };
-export type Checked = { line: number; name: string; email: string; type: string; problems: string[]; like: string | null };
-export type Preview = { rows: Checked[]; ignored: string[]; noMoney: boolean };
 
 /** Reads the file and checks every row, without saving anything. */
 async function check({ org, role }: Member, file: unknown) {
-  if (typeof file !== "string" || !file.trim()) throw new Refuse(400, "The file is empty.");
-  if (file.length > MOST_LETTERS) throw new Refuse(413, "The file is too big. Split it and import the parts one at a time.");
-  const lines = readCsv(file);
-  if (!lines) throw new Refuse(400, "The file has an opening quote mark that is never closed.");
-  const [top, ...body] = lines;
-  if (!body.length) throw new Refuse(400, "The file needs a first line of headings and at least one client under it.");
-  if (body.length > MOST_ROWS) throw new Refuse(400, `The file has ${body.length} rows. Import up to ${MOST_ROWS} at a time.`);
-
-  const found = top.cells.map((heading) => headings.get(heading.toLowerCase()));
-  if (!found.includes("name")) throw new Refuse(400, "The file needs a column called Name.");
-  const twice = found.find((key, i) => key && found.indexOf(key) !== i);
-  if (twice) throw new Refuse(400, `The file has two columns for ${columns[twice]}. Take one out.`);
+  const table = readTable(file, headings, columns, "client");
   const mayMoney = can(role, "money");
 
   // Existing clients and earlier rows, by each thing that could show they are the same.
@@ -79,9 +65,7 @@ async function check({ org, role }: Member, file: unknown) {
   for (const client of await allClients(org.id)) remember(matchKeys(client), client.name);
 
   const ready: (Row & { like: string | null })[] = [];
-  const rows = body.map(({ line, cells }): Checked => {
-    const raw = Object.fromEntries(found.flatMap((key, i) => (key ? [[key, cells[i] ?? ""]] : []))) as Partial<Record<Column, string>>;
-    const problems: string[] = [];
+  const rows = table.rows.map(({ line, raw, problems }): Checked => {
     const read = <T extends Record<string, (value: unknown) => unknown>>(fields: T, input: Input) =>
       Object.fromEntries(Object.entries(fields).map(([key, reader]) => {
         try {
@@ -93,7 +77,6 @@ async function check({ org, role }: Member, file: unknown) {
         }
       })) as { [K in keyof T]: ReturnType<T[K]> };
 
-    if (cells.slice(found.length).some(Boolean)) problems.push("This row has more columns than there are headings.");
     const type = raw.type ? typeOf(raw.type) : "other";
     if (!type) problems.push(`“${raw.type?.slice(0, 40)}” isn’t a type we know.`);
     const status = (raw.status || "active").toLowerCase();
@@ -104,7 +87,7 @@ async function check({ org, role }: Member, file: unknown) {
     const terms = raw.terms_days && (/^\d{1,3}$/.test(raw.terms_days) ? Number(raw.terms_days) : raw.terms_days);
     const billing = mayMoney && (raw.address || raw.tax_number || raw.terms_days) ? read(billingFields, { ...raw, terms_days: terms }) : null;
 
-    const shown = { line, name: raw.name?.slice(0, 120) ?? "", email: raw.email?.slice(0, 200) ?? "", type: clientTypes[type ?? "other"], problems };
+    const shown = { line, name: raw.name?.slice(0, 120) ?? "", email: raw.email?.slice(0, 200) ?? "", detail: clientTypes[type ?? "other"], problems };
     if (problems.length || (status !== "active" && status !== "archived")) return { ...shown, like: null };
     const keys = matchKeys(client);
     const match = keys.find(([reason, key]) => known.has(`${reason}|${key}`));
@@ -113,7 +96,7 @@ async function check({ org, role }: Member, file: unknown) {
     ready.push({ client, status, contact, billing, like: why });
     return { ...shown, like: why };
   });
-  const preview: Preview = { rows, ignored: top.cells.filter((heading, i) => heading && !found[i]).map((heading) => heading.slice(0, 60)), noMoney: !mayMoney && money.some((key) => found.includes(key)) };
+  const preview: Preview = { rows, ignored: table.ignored, noMoney: !mayMoney && money.some((key) => table.found.includes(key)) };
   return { preview, ready };
 }
 
