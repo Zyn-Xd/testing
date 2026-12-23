@@ -1,11 +1,12 @@
 "use client";
 
-import { type ComponentProps, type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type ComponentProps, useId } from "react";
 import type { siteWords } from "@/lib/platform/site/words";
 import type { Lang } from "@/lib/types";
+import { useSiteForm } from "./use-site-form";
 
-const box = "mt-2 block w-full rounded-[min(var(--corner),14px)] border-2 border-ink bg-page px-4 py-3 text-[17px] font-normal text-ink";
-const Field = ({ label, ...rest }: ComponentProps<"input"> & { label: string }) => <label className="block font-semibold">{label}<input className={`${box} min-h-13`} {...rest} /></label>;
+export const box = "mt-2 block w-full rounded-[min(var(--corner),14px)] border-2 border-ink bg-page px-4 py-3 text-[17px] font-normal text-ink";
+export const Field = ({ label, ...rest }: ComponentProps<"input"> & { label: string }) => <label className="block font-semibold">{label}<input className={`${box} min-h-13`} {...rest} /></label>;
 
 type Props = {
   action: string; lang: Lang; slug: string; words: (typeof siteWords)[Lang]; askCompany: boolean; askDay: boolean; thanks: string; privacy: string;
@@ -18,28 +19,8 @@ type Props = {
 
 /** A plain form that also works before, or without, JavaScript. With it, problems show in place and nothing typed is lost. */
 export function ContactForm({ action, lang, slug, words, askCompany, askDay, thanks, privacy, off, sent, about }: Props) {
-  const [done, setDone] = useState(sent === "yes");
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState(sent === "no" ? words.failed : "");
-  const answer = useRef<HTMLDivElement>(null);
+  const { done, setDone, busy, problem, answer, submit } = useSiteForm(action, words, lang, sent);
   const hintId = useId();
-  useEffect(() => { if (done) answer.current?.focus(); }, [done]);
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setBusy(true);
-    setProblem("");
-    try {
-      const response = await fetch(action, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))) });
-      if (response.ok) return setDone(true);
-      const { error } = (await response.json().catch(() => ({}))) as { error?: string };
-      setProblem(response.status === 429 ? words.often : (lang === "en" && error) || words.failed);
-    } catch {
-      setProblem(words.offline);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   if (done) {
     return (
