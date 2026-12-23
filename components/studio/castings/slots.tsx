@@ -32,18 +32,19 @@ export function Slots({ path, status, slots, people, faces, roles, canWrite }: P
           <ul className="divide-y divide-line">
             {slots.filter((slot) => slot.day === day).map((slot) => {
               const time = `${timeText(slot.starts)} to ${timeText(slot.ends)}`;
+              const spoken = slot.place ? `${time}, ${slot.place}` : time; // Two rooms can have the same time.
               return (
                 <li key={slot.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
                   <span className="mr-auto"><b>{time}</b>{slot.place && <span className="block text-soft">{slot.place}</span>}</span>
                   {slot.person_id ? <span className="arrive flex items-center gap-2.5"><Face name={slot.person_name ?? ""} src={faces[modelOf.get(slot.person_id) ?? ""]} />{slot.person_name}</span> : !(changing && status === "open") && <span className="text-soft">Free</span>}
-                  {changing && slot.person_id && <TextButton disabled={busy} aria-label={`Free ${time}`} onClick={() => void send("PUT", `${path}/slots/${slot.id}`, { person_id: null })}>Free it</TextButton>}
+                  {changing && slot.person_id && <TextButton disabled={busy} aria-label={`Free ${spoken}`} onClick={() => void send("PUT", `${path}/slots/${slot.id}`, { person_id: null })}>Free it</TextButton>}
                   {changing && !slot.person_id && status === "open" && (
-                    <select aria-label={`Who comes at ${time}`} value="" disabled={busy} onChange={(e) => void send("PUT", `${path}/slots/${slot.id}`, { person_id: e.target.value })} className="min-h-11 max-w-full rounded-full border-2 border-line bg-page px-3.5">
+                    <select aria-label={`Who comes at ${spoken}`} value="" disabled={busy} onChange={(e) => void send("PUT", `${path}/slots/${slot.id}`, { person_id: e.target.value })} className="min-h-11 max-w-full rounded-full border-2 border-line bg-page px-3.5">
                       <option value="" disabled>Give to…</option>
                       {people.filter((person) => person.stage !== "passed").map((person) => <option key={person.id} value={person.id}>{person.name} ({roleName.get(person.role_id)})</option>)}
                     </select>
                   )}
-                  {changing && <TextButton disabled={busy} aria-label={`Delete ${time}`} onClick={() => { if (confirm(`Delete the ${time} appointment${slot.person_name ? ` with ${slot.person_name}` : ""}?`)) void send("DELETE", `${path}/slots/${slot.id}`); }}>Delete</TextButton>}
+                  {changing && <TextButton disabled={busy} aria-label={`Delete ${spoken}`} onClick={() => { if (confirm(`Delete the ${time} appointment${slot.person_name ? ` with ${slot.person_name}` : ""}?`)) void send("DELETE", `${path}/slots/${slot.id}`); }}>Delete</TextButton>}
                 </li>
               );
             })}
@@ -61,7 +62,8 @@ export function Slots({ path, status, slots, people, faces, roles, canWrite }: P
               <Input label="Minutes each" name="length" type="number" min={5} max={480} defaultValue={15} required />
               <Input label="How many, one after another" name="count" type="number" min={1} max={50} defaultValue={8} required />
             </div>
-            <Input label="Place" name="place" maxLength={200} />
+            <Input label="Place" name="place" maxLength={200} placeholder="Studio 1" />
+            <p className="text-soft">Two rooms at once? Add the times twice, with a different place each time.</p>
             <p className="text-soft">Nobody is told about these times. Let people know yourself.</p>
             <Button type="submit" small look="red" disabled={busy} className="justify-self-start">Add times</Button>
           </form>

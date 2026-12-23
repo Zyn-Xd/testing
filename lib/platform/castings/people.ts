@@ -128,7 +128,7 @@ export async function addSlots(member: Member, castingId: string, input: Input) 
       SELECT t.value ->> 'id', c.org_id, c.id, ?1, t.value ->> 'starts', t.value ->> 'ends', ?2, ?3 FROM castings c JOIN json_each(?4) t WHERE c.id = ?5 AND c.org_id = ?6`,
     ).bind(date, place, Date.now(), JSON.stringify(times.map((time) => ({ ...time, id: newId() }))), castingId, member.org.id),
     logged(member, "Added casting appointments", casting.title, castingId),
-  ]).catch(refuseFor({ casting_times_overlap: "Those times overlap appointments this casting already has. Nothing was added." }));
+  ]).catch(refuseFor({ casting_times_overlap: "Those times overlap appointments this casting already has in the same place. Name another place, such as a second room, or pick other times." }));
 }
 async function getSlot(orgId: string, castingId: string, id: string) {
   const slot = await env.DB.prepare("SELECT id, person_id FROM casting_slots WHERE id = ? AND casting_id = ? AND org_id = ?").bind(id, castingId, orgId).first<{ id: string; person_id: string | null }>();

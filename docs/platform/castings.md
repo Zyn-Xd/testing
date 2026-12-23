@@ -10,7 +10,7 @@ Castings run from a client's brief to a booking. Packages show a client some mod
 - **Notes**: for the team only, about the casting or one person. People delete their own; owners and managers can delete anyone's.
 - **Invitations** (`invites.ts`): a model is asked on their own page whether they want to be put forward, and answers there. Staff see the answer beside their name.
 - **On the website** (`calls.ts`): a manager can advertise a role at `/m/<handle>/castings`. It has its own words and a last day. The client and the brief are never shown; the place and shoot days are. It is public only while the casting is open. Someone who applies becomes an `applications` row, and accepting them puts them forward for the role.
-- **Appointments**: a run of times on one day, on the workspace's clock. SQL stops a taken time being taken again, times in one casting overlapping, and one model being in two places at once across the workspace.
+- **Appointments**: a run of times on one day, on the workspace's clock. SQL stops a taken time being taken again, times in one casting overlapping in the same place, and one model being in two places at once across the workspace.
 - **Booking**: everyone chosen becomes one `jobs` enquiry with `job_models`, and the casting closes. This happens once. If the booking is later deleted, the casting can be opened and booked again. Fees start at 0.
 - **Packages**: up to 60 models in order. The title, message and notes are written for the client and shown to them. Each package has up to 20 private links, which last 1 to 90 days. Each link has its own answers.
 
@@ -32,4 +32,3 @@ Under `/api/studio/<org>/castings`: `/`, `/<id>`, `/<id>/status`, `/<id>/people`
 
 - Nothing is emailed. Links are copied and sent by hand, and nobody is told about appointments.
 - A client's answers don't move people through a casting's stages; staff do that.
-- Appointments in one casting can't run side by side, for example in two rooms.
