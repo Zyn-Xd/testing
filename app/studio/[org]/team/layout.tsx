@@ -10,7 +10,7 @@ export default async function Layout({ children, params }: { children: ReactNode
     { path: "", name: "People" },
     { path: "news", name: "Announcements" },
     { path: "notices", name: "Notifications", unread: await unreadCount(org.id, user.id) },
-    ...(can(role, "manage") ? [{ path: "branches", name: "Branches" }, { path: "history", name: "History" }, { path: "settings", name: "Settings" }] : []),
+    ...(can(role, "manage") ? [{ path: "branches", name: "Branches" }, { path: "links", name: "Private links" }, { path: "history", name: "History" }, { path: "settings", name: "Settings" }] : []),
   ];
   return <><TeamTabs base={`/studio/${org.handle}/team`} tabs={tabs} />{children}</>;
 }
