@@ -9,14 +9,14 @@ import { ContractText } from "./contract-text";
 import { FormatHelp } from "./format-help";
 import { Tick } from "./parts";
 
-/** Writes a new template, or the next version of one. `start` is an older version being brought back. */
-export function TemplateForm({ handle, template, start, canFees }: { handle: string; template?: Template; start?: { version: number; body: string }; canFees: boolean }) {
+/** Writes a new template, or the next version of one. `start` is an older version being brought back, `from` another template to begin with. */
+export function TemplateForm({ handle, template, from, start, canFees }: { handle: string; template?: Template; from?: { name: string; body: string; fees: boolean }; start?: { version: number; body: string }; canFees: boolean }) {
   const router = useRouter();
   const { send, busy, problem } = useSend();
-  const [name, setName] = useState(template?.name ?? "");
-  const [body, setBody] = useState(start?.body ?? template?.body ?? "");
+  const [name, setName] = useState((template ?? from)?.name ?? "");
+  const [body, setBody] = useState((start ?? template ?? from)?.body ?? "");
   const [note, setNote] = useState(start ? `Back to version ${start.version}` : "");
-  const [fees, setFees] = useState(template?.fees ?? false);
+  const [fees, setFees] = useState((template ?? from)?.fees ?? false);
   const [said, setSaid] = useState("");
   const shown = useDeferredValue(body);
   const home = `/studio/${handle}/contracts/templates`;

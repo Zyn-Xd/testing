@@ -26,6 +26,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <>
       <TextLink href={`${base}/templates`}>All templates</TextLink>
       <PageHead title={template.name} note={`Version ${template.version}${template.archived ? ". Put away" : ""}`}>
+        {write && <ButtonLink href={`${base}/templates/new?copy=${id}`} look="quiet">Copy</ButtonLink>}
         {write && <ArchiveButton handle={member.org.handle} id={id} archived={template.archived} />}
         {write && !template.archived && <ButtonLink href={`${base}/new?template=${id}`} look="red">Make a contract</ButtonLink>}
       </PageHead>
