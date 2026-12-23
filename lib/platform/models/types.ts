@@ -4,7 +4,8 @@ export type Sizes = { height: number | null; chest: number | null; waist: number
 export type Measurements = Sizes & { hair: string; eyes: string };
 export type DatedMeasurements = Measurements & { takenOn: string };
 export type Book = "portfolio" | "digitals";
-export type Photo = { id: string; book: Book };
+/** `onCard` is 1 for a photo someone picked for the comp card. */
+export type Photo = { id: string; book: Book; onCard?: 0 | 1 };
 export type DateKind = "unavailable" | "travel";
 /** The note is the reason or the place. A reason is null for people who can't change records. */
 export type ModelDate = { id: string; kind: DateKind; startsOn: string; endsOn: string; note: string | null };

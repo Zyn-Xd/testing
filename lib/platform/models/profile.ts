@@ -25,7 +25,7 @@ export async function getProfile({ org, role }: Member, id: string): Promise<Pro
     ),
     about("SELECT kind, label FROM model_labels WHERE model_id = ? AND org_id = ? ORDER BY label"),
     about("SELECT taken_on AS takenOn, height, chest, waist, hips, inseam, shoe, hair, eyes FROM model_measurements WHERE model_id = ? AND org_id = ? ORDER BY taken_on DESC LIMIT 50"),
-    about("SELECT id, book FROM model_photos WHERE model_id = ? AND org_id = ? ORDER BY book DESC, position, created_at"),
+    about("SELECT id, book, on_card AS onCard FROM model_photos WHERE model_id = ? AND org_id = ? ORDER BY book DESC, position, created_at"),
     about("SELECT id, kind, starts_on AS startsOn, ends_on AS endsOn, note FROM model_dates WHERE model_id = ? AND org_id = ? AND ends_on >= ? ORDER BY starts_on LIMIT 200", today),
     about(
       `SELECT j.id, j.title, j.starts_on AS startsOn, coalesce(j.ends_on, j.starts_on) AS endsOn FROM job_models jm JOIN jobs j ON j.id = jm.job_id AND j.org_id = jm.org_id

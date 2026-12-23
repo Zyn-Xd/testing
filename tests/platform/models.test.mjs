@@ -118,7 +118,7 @@ test("photos: upload, order, cover, move and delete", async () => {
   ok(await mine.call("PUT", `${url}/${ids[1]}`, { cover: true }));
   ok(await mine.call("PUT", `${url}/${ids[1]}`, { book: "digitals" }));
   const moved = await read();
-  assert.deepEqual([moved.coverId, moved.photos.at(-1)], [ids[1], { id: ids[1], book: "digitals" }]);
+  assert.deepEqual([moved.coverId, moved.photos.at(-1)], [ids[1], { id: ids[1], book: "digitals", onCard: 0 }]);
 
   const picture = await mine.call("GET", `${url}/${ids[1]}?size=small`);
   assert.deepEqual([picture.status, picture.headers.get("content-type"), picture.headers.get("cache-control")], [200, "image/jpeg", "private, max-age=3600"]);

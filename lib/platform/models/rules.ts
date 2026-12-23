@@ -1,4 +1,4 @@
-import type { Measurements, Sizes } from "./types";
+import type { Measurements, Photo, Sizes } from "./types";
 
 /** What each size is called, and the range we accept so slips like 17 for 170 are caught. */
 export const sizes: { key: keyof Sizes; name: string; min: number; max: number }[] = [
@@ -12,6 +12,14 @@ export const sizes: { key: keyof Sizes; name: string; min: number; max: number }
 export const books = ["portfolio", "digitals"] as const;
 export const bookNames = { portfolio: "Portfolio", digitals: "Digitals" } as const;
 export const MOST_PHOTOS = 30;
+/** How many go on a comp card after the cover. */
+export const CARD_PHOTOS = 4;
+/** The photos on the comp card after the cover: the picked ones, or the first ones when nobody has picked. */
+export function cardPhotos(photos: Photo[], coverId: string | null | undefined) {
+  const able = photos.filter((photo) => photo.book === "portfolio" && photo.id !== coverId);
+  const picked = able.filter((photo) => photo.onCard);
+  return (picked.length ? picked : able).slice(0, CARD_PHOTOS);
+}
 
 export const todayIn = (timezone: string) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 

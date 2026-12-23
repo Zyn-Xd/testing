@@ -86,19 +86,20 @@ function PhotoBook({ book, handle, modelId, name, photos, coverId, canWrite }: P
       <Problem>{problem}</Problem>
       {shown.length === 0 && <p>No {bookName.toLowerCase()} photos yet.{canWrite && " Add some with the button above."}</p>}
       <ul ref={list} className="mt-3 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))]">
-        {shown.map(({ id }, i) => {
+        {shown.map(({ id, onCard }, i) => {
           const what = `${bookName.toLowerCase()} photo ${i + 1}`;
           return (
             <li key={id} className="grid content-start gap-1">
               <a href={photoSrc(handle, modelId, id, "big")} target="_blank" rel="noreferrer" className="relative block">
                 <img src={photoSrc(handle, modelId, id)} alt={`${name}, ${what}. Opens larger in a new tab.`} loading="lazy" className="aspect-4/5 w-full rounded-[20px] bg-line object-cover object-[50%_20%]" />
-                {coverId === id && <span className="absolute top-2.5 left-2.5"><Badge>Cover</Badge></span>}
+                {(coverId === id || onCard === 1) && <span className="absolute top-2.5 left-2.5"><Badge>{coverId === id ? "Cover" : "On comp card"}</Badge></span>}
               </a>
               {canWrite && (
                 <div className="flex flex-wrap items-center">
                   <TextButton data-move={`${id}:-1`} aria-label={`Move ${what} earlier`} disabled={i === 0} onClick={() => void reorder(i, -1)}>Earlier</TextButton>
                   <TextButton data-move={`${id}:1`} aria-label={`Move ${what} later`} disabled={i === shown.length - 1} onClick={() => void reorder(i, 1)}>Later</TextButton>
                   {coverId !== id && <TextButton aria-label={`Use ${what} as the cover`} disabled={busy} onClick={() => void send("PUT", `${path}/${id}`, { cover: true })}>Use as cover</TextButton>}
+                  {book === "portfolio" && coverId !== id && <TextButton aria-label={onCard ? `Take ${what} off the comp card` : `Put ${what} on the comp card`} disabled={busy} onClick={() => void send("PUT", `${path}/${id}`, { card: !onCard })}>{onCard ? "Take off card" : "Put on card"}</TextButton>}
                   <TextButton aria-label={`Move ${what} to ${other}`} disabled={busy} onClick={() => void send("PUT", `${path}/${id}`, { book: other })}>Move to {other}</TextButton>
                   <AskButton label={`Delete ${what}`} disabled={busy} question={`Delete ${what}? It can’t be brought back.`} yes="Delete" onYes={() => void send("DELETE", `${path}/${id}`)}>Delete</AskButton>
                 </div>

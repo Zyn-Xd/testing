@@ -4,7 +4,8 @@ import { CompCard } from "@/components/studio/models/comp-card";
 import { PrintButton } from "@/components/studio/print-button";
 import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { addDays, todayIn } from "@/lib/platform/bookings/days";
-import { CARD_PHOTOS, cardLinks } from "@/lib/platform/models/cards";
+import { cardLinks } from "@/lib/platform/models/cards";
+import { cardPhotos } from "@/lib/platform/models/rules";
 import { can } from "@/lib/platform/permissions";
 import { loadModel } from "../load";
 
@@ -12,13 +13,13 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const { member, model } = await loadModel(params);
   const { org } = member;
   const src = (id: string) => photoSrc(org.handle, model.id, id, "big");
-  const others = model.photos.filter((p) => p.book === "portfolio" && p.id !== model.coverId).slice(0, CARD_PHOTOS);
+  const others = cardPhotos(model.photos, model.coverId);
   const canWrite = can(member.role, "write");
   const today = todayIn(org.timezone);
 
   return (
     <>
-      <PageHead title="Comp card" note="It uses the cover and the first four other portfolio photos, in your order. It has no contact details or age on it.">
+      <PageHead title="Comp card" note="It uses the cover and the portfolio photos you put on the card, or the first four if you haven’t picked any. It has no contact details or age on it.">
         <ButtonLink href={`/studio/${org.handle}/models/${model.id}`} look="quiet">Back to {model.name}</ButtonLink>
         <PrintButton />
       </PageHead>

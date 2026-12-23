@@ -8,12 +8,11 @@ import { hashToken, newId, newToken } from "../secrets";
 import type { Member } from "../types";
 import { getPhotoFile, type PhotoSize } from "./photos";
 import { publicModels } from "./public";
+import { cardPhotos } from "./rules";
 
 /* A comp card by private link. It only ever shows what publicModels allows, so nobody under 18 has measurements on theirs. */
 
 const MOST_LINKS = 10;
-/** The photos after the cover. */
-export const CARD_PHOTOS = 4;
 
 export const cardLinks = async ({ org }: Member, modelId: string) =>
   (await env.DB.prepare("SELECT id, expires_on FROM card_links WHERE org_id = ? AND model_id = ? AND expires_on >= ? ORDER BY created_at").bind(org.id, modelId, todayIn(org.timezone)).all<MadeLink>()).results;
@@ -50,8 +49,8 @@ export async function openCard(token: unknown) {
   if (!link || link.expires_on < todayIn(link.timezone)) return null;
   const [model] = await publicModels(link.org_id, [link.model_id]);
   if (!model) return null;
-  const [cover, ...others] = model.photos;
-  const photos = [...(cover ? [cover] : []), ...others.filter((photo) => photo.book === "portfolio").slice(0, CARD_PHOTOS)];
+  const [cover] = model.photos;
+  const photos = [...(cover ? [cover] : []), ...cardPhotos(model.photos, cover?.id)];
   return { ...link, name: model.name, photos: photos.map(({ id }) => id), measurements: model.measurements };
 }
 

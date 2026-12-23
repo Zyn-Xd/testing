@@ -4,7 +4,7 @@ import { getCore } from "../core";
 import { logged } from "../orgs";
 import { newId } from "../secrets";
 import type { Member } from "../types";
-import { MOST_PHOTOS } from "./rules";
+import { CARD_PHOTOS, MOST_PHOTOS } from "./rules";
 import type { Book } from "./types";
 
 export const MAX_PHOTO = 1_200_000;
@@ -73,12 +73,23 @@ export async function makeCover(member: Member, modelId: string, photoId: string
   await env.DB.prepare("INSERT INTO model_details (model_id, org_id, cover_id) VALUES (?, ?, ?) ON CONFLICT (model_id) DO UPDATE SET cover_id = excluded.cover_id").bind(modelId, member.org.id, photoId).run();
 }
 
+/** Picks a photo for the comp card, or takes it off. */
+export async function pickForCard(member: Member, modelId: string, photoId: string, on: boolean) {
+  const { photo } = await checkPhoto(member, modelId, photoId);
+  if (photo.book !== "portfolio") throw new Refuse(400, "Only portfolio photos go on the comp card.");
+  const { results } = await env.DB.prepare(
+    `UPDATE model_photos SET on_card = ?1 WHERE id = ?2 AND org_id = ?3 AND (?1 = 0 OR ${CARD_PHOTOS} > (
+       SELECT count(*) FROM model_photos p LEFT JOIN model_details d ON d.model_id = p.model_id WHERE p.model_id = ?4 AND p.on_card = 1 AND p.id <> ?2 AND p.id IS NOT d.cover_id)) RETURNING id`,
+  ).bind(on ? 1 : 0, photoId, member.org.id, modelId).all();
+  if (!results.length) throw new Refuse(409, `The comp card has room for the cover and ${CARD_PHOTOS} more. Take one off first.`);
+}
+
 /** Puts a photo at the end of the other book. */
 export async function changeBook(member: Member, modelId: string, photoId: string, book: Book) {
   const { photo } = await checkPhoto(member, modelId, photoId);
   if (photo.book === book) return;
   const { results } = await env.DB.prepare(
-    `UPDATE model_photos SET book = ?, position = (${NEXT_PLACE}) WHERE id = ? AND model_id = ? AND org_id = ? AND (SELECT count(*) FROM model_photos WHERE model_id = ? AND book = ?) < ? RETURNING id`,
+    `UPDATE model_photos SET book = ?, on_card = 0, position = (${NEXT_PLACE}) WHERE id = ? AND model_id = ? AND org_id = ? AND (SELECT count(*) FROM model_photos WHERE model_id = ? AND book = ?) < ? RETURNING id`,
   ).bind(book, modelId, book, photoId, modelId, member.org.id, modelId, book, MOST_PHOTOS).all();
   if (!results.length) throw full();
 }

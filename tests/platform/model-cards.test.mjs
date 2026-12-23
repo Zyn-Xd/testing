@@ -47,3 +47,38 @@ test("a comp card link shows the card and nothing else, until it's cancelled", a
   assert.equal((await guest("GET", again)).status, 404);
   await link(409);
 });
+
+test("the comp card uses the photos someone picked", async () => {
+  const [me, other] = [await agency(), await agency()];
+  const ada = await me.model("Ada");
+  const add = async (book = "portfolio") => {
+    const form = await photo();
+    form.set("book", book);
+    return (await me.call("POST", me.api(`models/${ada}/photos`), form)).data.id;
+  };
+  const ids = [];
+  for (let i = 0; i < 7; i++) ids.push(await add());
+  const digital = await add("digitals");
+  const pick = (status, id, card, call = me.call) => me.send(status, "PUT", `models/${ada}/photos/${id}`, { card }, call);
+  const { path } = await me.send(201, "POST", `models/${ada}/card-links`, { until: addDays(today, 9) });
+  const guest = visitor();
+  const shown = async () => {
+    const [mine, theirs] = [(await me.call("GET", me.page(`models/${ada}/card`))).data, (await guest("GET", path)).data];
+    const places = (html) => [...ids, digital].flatMap((id, i) => (html.includes(id) ? [i] : []));
+    assert.deepEqual(places(mine), places(theirs), "the link shows the same card");
+    return places(mine);
+  };
+  assert.deepEqual(await shown(), [0, 1, 2, 3, 4]);
+  await pick(403, ids[6], true, await me.person("viewer"));
+  await other.send(404, "PUT", `models/${ada}/photos/${ids[6]}`, { card: true });
+  await pick(400, digital, true);
+  for (const i of [6, 5]) await pick(200, ids[i], true);
+  assert.deepEqual(await shown(), [0, 5, 6]);
+  for (const i of [4, 3]) await pick(200, ids[i], true);
+  await pick(409, ids[2], true);
+  await pick(200, ids[6], false);
+  await pick(200, ids[2], true);
+  assert.deepEqual(await shown(), [0, 2, 3, 4, 5]);
+  for (const i of [2, 3, 4, 5]) await pick(200, ids[i], false);
+  assert.deepEqual(await shown(), [0, 1, 2, 3, 4], "the first ones again");
+});
