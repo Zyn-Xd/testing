@@ -5,9 +5,11 @@ import { EditorFor } from "@/components/studio/money/editor-for";
 import { Paper } from "@/components/studio/money/paper";
 import { linkStyle, StatusBadge, titleOf } from "@/components/studio/money/parts";
 import { PrintButton } from "@/components/studio/money/print";
+import { CopyButton, RepeatCard } from "@/components/studio/money/repeat";
 import { StartButton } from "@/components/studio/money/start-buttons";
 import { Card, PageHead } from "@/components/studio/ui";
 import { getAround, getCredited, getDocument, getLines } from "@/lib/platform/money/documents";
+import { getRepeat } from "@/lib/platform/money/repeats";
 import { todayFor } from "@/lib/platform/money/settings";
 import { numberText } from "@/lib/platform/money/sums";
 import { kindNames } from "@/lib/platform/money/types";
@@ -22,7 +24,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const lines = await getLines(org.id, id);
   if (doc.state === "draft" && doc.kind !== "credit") return <><PageHead title={titleOf(doc)} /><EditorFor org={org} kind={doc.kind} doc={doc} lines={lines} /></>;
 
-  const [{ payments, links, related }, credited] = await Promise.all([getAround(org.id, doc), getCredited(org.id, id)]);
+  const [{ payments, links, related }, credited, repeat] = await Promise.all([getAround(org.id, doc), getCredited(org.id, id), getRepeat(org.id, id)]);
   const today = todayFor(org);
   const isInvoice = doc.kind === "invoice";
   const live = doc.state === "issued" || doc.state === "accepted";
@@ -37,6 +39,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
     <>
       <PageHead title={titleOf(doc)} note={doc.bill_name}>
         <StatusBadge doc={doc} today={today} />
+        {doc.kind !== "credit" && <CopyButton handle={org.handle} id={doc.id} />}
         <PrintButton />
       </PageHead>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
@@ -53,6 +56,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
           {doc.kind === "quote" && doc.state === "issued" && <Card title="Their answer"><AnswerForm handle={org.handle} id={doc.id} /></Card>}
           {isInvoice && doc.state !== "void" && <Payments handle={org.handle} id={doc.id} currency={doc.currency} balance={balance} paid={paid} payments={payments} today={today} open={doc.state === "issued"} />}
           {doc.kind !== "credit" && live && <ShareLinks handle={org.handle} id={doc.id} links={links} />}
+          {isInvoice && doc.state === "issued" && <RepeatCard handle={org.handle} id={doc.id} repeat={repeat} today={today} />}
           {isInvoice && doc.state === "issued" && creditable.some((l) => l.line.net > l.before.net) && <Card title="Credit it"><CreditForm handle={org.handle} id={doc.id} currency={doc.currency} lines={creditable} /></Card>}
           {doc.kind !== "credit" && live && paid === 0 && !(doc.credited ?? 0) && !(doc.kind === "quote" && invoiced) && <Card title="Void it"><VoidForm handle={org.handle} id={doc.id} word={doc.kind} /></Card>}
         </aside>

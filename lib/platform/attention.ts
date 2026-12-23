@@ -30,6 +30,11 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: `${numberText("invoice", row.number)}, due ${shortDay(row.day!)}`, path: `money/documents/${row.id}`, late: true }),
   },
   {
+    key: "repeats", needs: "money", title: "Invoices to send again", why: "They repeat, and the next one is due. Open it to make the draft.",
+    sql: `SELECT ${columns({ id: "d.id", name: "d.bill_name", day: "r.next_on", number: "d.number" })} FROM money_repeats r JOIN money_documents d ON d.id = r.invoice_id AND d.org_id = r.org_id WHERE r.org_id = ?1 AND r.next_on <= ?2 AND d.state = 'issued' ORDER BY r.next_on, d.number`,
+    read: (row, today) => ({ id: row.id, name: row.name, note: `${numberText("invoice", row.number)}, due ${shortDay(row.day!)}`, path: `money/documents/${row.id}`, late: row.day! < today }),
+  },
+  {
     key: "options", needs: "read", title: "Options running out", why: `They end within ${OPTION_DAYS} days, or already have. Confirm, extend or cancel.`, until: OPTION_DAYS,
     sql: `SELECT ${columns({ ...job, day: "d.option_until" })} ${jobs} JOIN booking_details d ON d.job_id = j.id AND d.org_id = j.org_id WHERE j.org_id = ?1 AND j.status = 'option' AND d.option_until <= ?3 ORDER BY d.option_until, j.id`,
     read: (row, today) => ({ id: row.id, name: row.name, note: about(row, `${row.day! < today ? "ended" : "ends"} ${shortDay(row.day!)}`), path: `bookings/${row.id}`, late: row.day! < today }),

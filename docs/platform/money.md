@@ -20,11 +20,12 @@ It lives in `lib/platform/money/sums.ts`, and the database checks it too. Quanti
 - Commission comes out of the model's fee. Their share counts from the day the invoice is issued, before tax and after credits. Payments to a model can't be more than they're owed, so advances can't be recorded.
 - A client's statement (`client-statement.ts`) lists issued invoices, credit notes, payments and refunds with a running balance, one for each currency. It includes clients merged into this one. Void invoices are left out.
 - An expense to charge on can be on one live invoice, and is fixed while it's there.
+- An issued invoice can repeat (`repeats.ts`). Nothing runs by itself: on the day it shows in To do, and one press makes the next draft. Costs charged on are left out of copies, because each can be charged once.
 - Private links are kept only as a hash, end after 7 to 365 days, and can be cancelled. A quote can be answered once.
 
 ## Tables (`migrations/0050_money.sql`)
 
-`money_settings`, `money_documents` (all three kinds), `money_lines`, `money_payments`, `money_expenses`, `money_payouts`, `money_links`.
+`money_settings`, `money_documents` (all three kinds), `money_lines`, `money_payments`, `money_expenses`, `money_payouts`, `money_links`, and `money_repeats` (0115).
 Two views, `money_invoices` (paid, credited, balance) and `money_earnings` (each model's share), do the sums.
 Triggers keep the rules that two requests at once could break. Their messages become words in `lib/platform/money/change.ts`.
 
@@ -38,7 +39,8 @@ API under `/api/studio/<handle>/money`:
 | --- | --- |
 | `POST documents` | A draft from lines, or from `from_job` or `from_quote` |
 | `PUT`, `DELETE documents/<id>` | Change or delete a draft |
-| `POST documents/<id>/<step>` | `issue`, `void`, `answer`, `credit`, `payments`, `links` |
+| `POST documents/<id>/<step>` | `issue`, `void`, `answer`, `credit`, `payments`, `links`, `copy`, `repeat-now` |
+| `PUT`, `DELETE documents/<id>/repeat` | Send an invoice again every so often, or stop |
 | `DELETE payments/<id>`, `links/<id>`, `payouts/<id>` | Take one away |
 | `POST expenses`, `PUT`, `DELETE expenses/<id>` | Expenses |
 | `POST payouts` | A payment to a model |
@@ -50,7 +52,7 @@ A client answers a quote with `POST /api/s/money/<token>`.
 ## Not done
 
 - **Card payments.** They'd need an account with a payment company, its secret key on the server, a page of theirs for typing card details (never ours), and an address where they report payments. That address must check their signature, ignore repeats, and match amounts to invoices. Refunds would go through them too.
-- Sending by email, reminders for late invoices, and invoices that repeat.
+- Sending by email, and reminders for late invoices.
 - Discounts or lines below zero, a starting number other than 1, and receipt pictures.
 - Tax on the model's own share, and tax reports.
 - More than one currency. Documents keep the currency they were made in, but the overview and models’ statements add everything together, so a workspace shouldn't change currency once it has invoices.

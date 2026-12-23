@@ -64,7 +64,7 @@ const insertLines = (orgId: string, documentId: string, lines: DraftLine[]) =>
      SELECT value ->> 'id', ?1, ?2, key, value ->> 'description', value ->> 'quantity', value ->> 'unit_price', value ->> 'tax_rate', value ->> 'net', value ->> 'tax', value ->> 'model_id', value ->> 'commission', value ->> 'expense_id' FROM json_each(?3)`,
   ).bind(orgId, documentId, JSON.stringify(lines.map((line) => ({ ...line, ...lineSums(line), id: newId() }))));
 
-async function addDraft(member: Member, kind: Kind, draft: Draft, from: { job?: string; quote?: string } = {}) {
+export async function addDraft(member: Member, kind: Kind, draft: Draft, from: { job?: string; quote?: string } = {}) {
   const id = newId();
   const now = Date.now();
   const { net, tax, total } = totals(draft.lines.map(lineSums));
