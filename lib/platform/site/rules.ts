@@ -113,3 +113,6 @@ export function problems({ pages }: SiteDoc, shownModels: number) {
   }
   return found;
 }
+
+/** Search engines, link previews and other programs. They say so themselves, so this isn't perfect. */
+export const isProgram = (agent: string | null) => !agent || /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|curl|wget|python|headless|lighthouse|monitor/i.test(agent);

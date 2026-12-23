@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ApplyPage } from "@/components/site-builder/apply-page";
 import { CallsPage } from "@/components/site-builder/calls-page";
@@ -13,8 +14,9 @@ import { type ApplySettings, applySettings } from "@/lib/platform/models/applica
 import { pageMember } from "@/lib/platform/session";
 import { loadImages, loadLiveSite, loadPhotoSizes, loadPreview, loadPublicModels } from "@/lib/platform/site/public";
 import { letterIcon } from "@/lib/platform/site/icon";
-import { pageImages, pagePath, readPath } from "@/lib/platform/site/rules";
+import { isProgram, pageImages, pagePath, readPath } from "@/lib/platform/site/rules";
 import type { SitePage } from "@/lib/platform/site/types";
+import { countVisit } from "@/lib/platform/site/visits";
 import { searchText, siteWords } from "@/lib/platform/site/words";
 import { siteAddress } from "@/lib/server/address";
 
@@ -73,7 +75,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function Page(props: Props) {
   const { version, join, call, calls, ...found } = await find(props);
   const { model, site } = found;
-  const [sizes, words] = model ? await Promise.all([loadPhotoSizes(site.orgId, model.photos), modelAbout(site.orgId, model.id)]) : [new Map(), undefined];
+  const [sizes, words] = await Promise.all([
+    model ? loadPhotoSizes(site.orgId, model.photos) : new Map(),
+    model && modelAbout(site.orgId, model.id),
+    !found.preview && !isProgram((await headers()).get("user-agent")) && countVisit(site.orgId, site.timezone, found.slug),
+  ]);
   const view: View = { ...found, sizes, words };
   const banner = view.preview && (
     <p className="max-w-none bg-ink px-5 py-3 text-center font-semibold text-page">
