@@ -56,7 +56,6 @@ Later: `applications` (its `role_id` is set when they applied for a casting), `j
 
 ## Not done
 
-- Deleting a model for good, for example when someone asks for their data to be erased.
 - Choosing which photos go on the comp card, other than by their order.
 - A public link to a comp card.
 - Past dates aren't shown, though they are kept.

@@ -3,6 +3,7 @@ import { BranchPick } from "@/components/studio/branches";
 import { AboutCard } from "@/components/studio/models/about";
 import { ModelBadges } from "@/components/studio/models/badges";
 import { ChecksCard } from "@/components/studio/models/checks";
+import { Erase } from "@/components/studio/erase";
 import { Comments } from "@/components/studio/comments";
 import { Files } from "@/components/studio/files";
 import { LinkMaker } from "@/components/studio/link-maker";
@@ -76,6 +77,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
         <Comments {...talk} handle={handle} about="model" record={model.id} me={member.user.id} timezone={timezone} canWrite={canWrite} canManage={can(member.role, "manage")} />
         <PhotoBooks handle={handle} modelId={model.id} name={model.name} photos={model.photos} coverId={model.coverId} canWrite={canWrite} />
       </div>
+      {model.status === "archived" && can(member.role, "manage") && <Erase handle={handle} kind="models" id={model.id} name={model.name} />}
     </>
   );
 }

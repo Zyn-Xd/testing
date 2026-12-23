@@ -68,6 +68,5 @@ In a list for picking a client, leave out archived ones. That leaves out merged 
 
 ## Not done
 
-- No way to delete a client for good, for example when someone asks for their data to be erased.
 - No reminders. Follow-ups are only shown on screen.
 - If two people change the same client at once, the last one to save wins.

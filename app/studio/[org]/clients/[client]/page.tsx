@@ -6,6 +6,7 @@ import { Log } from "@/components/studio/clients/log";
 import { Facts, Pager } from "@/components/studio/clients/parts";
 import { StatusButton } from "@/components/studio/clients/status-button";
 import { ClientTasks } from "@/components/studio/clients/tasks";
+import { Erase } from "@/components/studio/erase";
 import { Comments } from "@/components/studio/comments";
 import { Files } from "@/components/studio/files";
 import { Badge, ButtonLink, Card, PageHead, Table } from "@/components/studio/ui";
@@ -88,6 +89,7 @@ export default async function Page({ params, searchParams }: Props) {
           )}
         </div>
       </div>
+      {client.status === "archived" && can(role, "manage") && <Erase handle={org.handle} kind="clients" id={id} name={client.name} />}
     </>
   );
 }
