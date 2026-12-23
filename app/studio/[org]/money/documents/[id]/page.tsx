@@ -4,7 +4,7 @@ import { AnswerForm, CreditForm, Payments, ShareLinks, VoidForm } from "@/compon
 import { EditorFor } from "@/components/studio/money/editor-for";
 import { Paper } from "@/components/studio/money/paper";
 import { linkStyle, StatusBadge, titleOf } from "@/components/studio/money/parts";
-import { PrintButton } from "@/components/studio/money/print";
+import { PrintButton } from "@/components/studio/print-button";
 import { CopyButton, RepeatCard } from "@/components/studio/money/repeat";
 import { StartButton } from "@/components/studio/money/start-buttons";
 import { Card, PageHead } from "@/components/studio/ui";
@@ -40,7 +40,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
       <PageHead title={titleOf(doc)} note={doc.bill_name}>
         <StatusBadge doc={doc} today={today} />
         {doc.kind !== "credit" && <CopyButton handle={org.handle} id={doc.id} />}
-        <PrintButton />
+        <PrintButton quiet small />
       </PageHead>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
         <Paper doc={doc} lines={lines} credits={original?.number} />

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FinalCopy } from "@/components/studio/contracts/final-copy";
 import { TextLink } from "@/components/studio/contracts/parts";
-import { PrintButton } from "@/components/studio/contracts/print-button";
+import { PrintButton } from "@/components/studio/print-button";
 import { PageHead, Problem } from "@/components/studio/ui";
 import { getDocument, isUnchanged } from "@/lib/platform/contracts/documents";
 import { found } from "@/lib/platform/contracts/page";
@@ -18,7 +18,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   return (
     <>
       <TextLink href={`/studio/${member.org.handle}/contracts/${id}`}>Back to the contract</TextLink>
-      <PageHead title="Final copy"><PrintButton /></PageHead>
+      <PageHead title="Final copy"><PrintButton quiet /></PageHead>
       {!(await isUnchanged(doc))
         ? <Problem>The text no longer matches its fingerprint, so there is no copy to print.</Problem>
         : (

@@ -1,7 +1,7 @@
 import { LinkMaker } from "@/components/studio/link-maker";
 import { photoSrc } from "@/components/studio/models/badges";
 import { CompCard } from "@/components/studio/models/comp-card";
-import { PrintButton } from "@/components/studio/models/print-button";
+import { PrintButton } from "@/components/studio/print-button";
 import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { addDays, todayIn } from "@/lib/platform/bookings/days";
 import { CARD_PHOTOS, cardLinks } from "@/lib/platform/models/cards";

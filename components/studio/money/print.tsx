@@ -1,9 +1,3 @@
-"use client";
-
-import { Button } from "../ui";
-
-export const PrintButton = () => <Button look="quiet" small onClick={() => print()}>Print or save as PDF</Button>;
-
 /**
  * The site's own print rules keep only the comp card. On pages with a #paper, these keep only that instead:
  * they hide everything that isn't the paper or something holding it.

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Figures } from "@/components/studio/money/parts";
 import { DeletePayout, PayoutForm } from "@/components/studio/money/payout-form";
-import { PrintButton, PrintStyle } from "@/components/studio/money/print";
+import { PrintStyle } from "@/components/studio/money/print";
+import { PrintButton } from "@/components/studio/print-button";
 import { Card, Empty, PageHead, Table } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
 import { getStatement, STATEMENT_ROWS } from "@/lib/platform/money/payouts";
@@ -23,7 +24,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const seller = sellerFrom(org, await getSettings(org.id));
   return (
     <>
-      <PageHead title={model.name}><PrintButton /></PageHead>
+      <PageHead title={model.name}><PrintButton quiet small /></PageHead>
       <PrintStyle />
       {owed > 0 && <Card title="Record a payment to them" className="mb-5"><PayoutForm handle={org.handle} modelId={model.id} suggested={ready || owed} today={today} /><p className="mt-4 text-soft">This only keeps a record. No money is moved from here.</p></Card>}
       <article id="paper" className="grid gap-5">

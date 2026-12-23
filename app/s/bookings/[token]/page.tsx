@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CallSheet } from "@/components/studio/bookings/call-sheet";
-import { PrintButton } from "@/components/studio/bookings/print-button";
+import { PrintButton } from "@/components/studio/print-button";
 import { ButtonLink } from "@/components/studio/ui";
 import { sheetForToken } from "@/lib/platform/bookings/queries";
 

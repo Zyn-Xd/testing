@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { ContractText } from "@/components/studio/contracts/contract-text";
 import { FinalCopy } from "@/components/studio/contracts/final-copy";
-import { PrintButton } from "@/components/studio/contracts/print-button";
+import { PrintButton } from "@/components/studio/print-button";
 import { NoteOpened, SigningForm } from "@/components/studio/contracts/signing-form";
 import { Card } from "@/components/studio/ui";
 import { dayText } from "@/lib/platform/contracts/dates";
@@ -35,7 +35,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
   if (stop || frozen === null) return frame(...(stop ?? closed.changed as [string, string]));
   if (state === "signed") {
     return frame("You have signed", signing.completedAt ? "Everyone has signed. Keep a copy: this link stops working in a while." : "Thank you. Others still need to sign. Keep a copy: this link stops working in a while.", (
-      <><div data-no-print className="mb-8"><PrintButton /></div><FinalCopy text={frozen} fingerprint={signing.fingerprint} orgName={orgName} timezone={signing.timezone} sentAt={signing.sentAt} signBy={signing.signBy} completedAt={signing.completedAt} outcome={signing.completedAt ? "completed" : "sent"} signers={signing.signers} /></>
+      <><div data-no-print className="mb-8"><PrintButton quiet /></div><FinalCopy text={frozen} fingerprint={signing.fingerprint} orgName={orgName} timezone={signing.timezone} sentAt={signing.sentAt} signBy={signing.signBy} completedAt={signing.completedAt} outcome={signing.completedAt ? "completed" : "sent"} signers={signing.signers} /></>
     ));
   }
   const ready = state === "ready";

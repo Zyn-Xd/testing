@@ -1,5 +1,5 @@
 import { CallSheet } from "@/components/studio/bookings/call-sheet";
-import { PrintButton } from "@/components/studio/bookings/print-button";
+import { PrintButton } from "@/components/studio/print-button";
 import { ButtonLink } from "@/components/studio/ui";
 import { orMissing } from "@/lib/platform/bookings/missing";
 import { loadSheet } from "@/lib/platform/bookings/queries";

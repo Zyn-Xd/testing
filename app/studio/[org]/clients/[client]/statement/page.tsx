@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { PrintButton, PrintStyle } from "@/components/studio/money/print";
+import { PrintStyle } from "@/components/studio/money/print";
+import { PrintButton } from "@/components/studio/print-button";
 import { Button, ButtonLink, Card, Empty, Input, PageHead, Table } from "@/components/studio/ui";
 import { shortDay } from "@/lib/platform/bookings/days";
 import { billingOf, findClient } from "@/lib/platform/clients/queries";
@@ -30,7 +31,7 @@ export default async function Page({ params, searchParams }: Props) {
       <PageHead title="Statement" note={client.name}>
         <ButtonLink look="quiet" href={`${base}/${id}`}>Back to the client</ButtonLink>
         <ButtonLink look="quiet" href={`/api/studio/${org.handle}/clients/${id}/statement?from=${from}&to=${to}`} download>Spreadsheet</ButtonLink>
-        <PrintButton />
+        <PrintButton quiet small />
       </PageHead>
       <PrintStyle />
       <Card title="Dates" className="mb-5">

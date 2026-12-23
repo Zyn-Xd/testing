@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Paper } from "@/components/studio/money/paper";
-import { PrintButton } from "@/components/studio/money/print";
+import { PrintButton } from "@/components/studio/print-button";
 import { QuoteAnswer } from "@/components/studio/money/quote-answer";
 import { Card } from "@/components/studio/ui";
 import { openLink } from "@/lib/platform/money/links";
@@ -17,7 +17,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
   const status = statusOf(doc, today);
   return (
     <main className="mx-auto grid max-w-[900px] gap-5 px-[max(4vw,18px)] py-9">
-      <div><PrintButton /></div>
+      <div><PrintButton quiet small /></div>
       <Paper doc={doc} lines={lines} />
       {doc.kind === "quote" && doc.state !== "void" && (
         <Card title="Your answer">

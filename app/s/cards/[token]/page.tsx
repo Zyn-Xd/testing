@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CompCard } from "@/components/studio/models/comp-card";
-import { PrintButton } from "@/components/studio/models/print-button";
+import { PrintButton } from "@/components/studio/print-button";
 import { shortDay } from "@/lib/platform/bookings/days";
 import { openCard } from "@/lib/platform/models/cards";
 
