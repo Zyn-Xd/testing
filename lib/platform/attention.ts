@@ -1,0 +1,81 @@
+import { env } from "../server/env";
+import { addDays, datesText, shortDay, todayIn } from "./bookings/days";
+import { feesOk } from "./contracts/access";
+import { numberText } from "./money/sums";
+import { can, type Permission } from "./permissions";
+import type { Member } from "./types";
+
+export type Waiting = { id: string; name: string; note: string; path: string; late: boolean };
+export type WaitingGroup = { key: string; title: string; why: string; items: Waiting[]; more: boolean };
+
+const EACH = 10;
+const OPTION_DAYS = 3;
+const SIGNING_DAYS = 7;
+const ENDING_DAYS = 30;
+
+type Row = { id: string; name: string; note: string | null; day: string | null; day_to: string | null; client_id: string | null; number: number | null };
+type Rule = { key: string; needs: Permission; title: string; why: string; sql: string; until?: number; read: (row: Row, today: string) => Waiting };
+
+const about = (row: Row, words: string) => [row.note, words].filter(Boolean).join(", ");
+const columns = (extra: Partial<Record<keyof Row, string>>) => (["id", "name", "note", "day", "day_to", "client_id", "number"] as const).map((name) => `${extra[name] ?? "NULL"} AS ${name}`).join(", ");
+const job = { id: "j.id", name: "j.title", note: "c.name", day: "j.starts_on", day_to: "j.ends_on" };
+const jobs = "FROM jobs j LEFT JOIN clients c ON c.id = j.client_id AND c.org_id = j.org_id";
+
+// In each: ?1 is the workspace, ?2 today, ?3 the last day that counts, ?4 whether this person may see fees.
+const rules: Rule[] = [
+  {
+    key: "invoices", needs: "money", title: "Overdue invoices", why: "The day to pay has passed and money is still owed.",
+    sql: `SELECT ${columns({ id: "id", name: "bill_name", day: "due_on", number: "number" })} FROM money_invoices WHERE org_id = ?1 AND state = 'issued' AND balance > 0 AND due_on < ?2 ORDER BY due_on, number`,
+    read: (row) => ({ id: row.id, name: row.name, note: `${numberText("invoice", row.number)}, due ${shortDay(row.day!)}`, path: `money/documents/${row.id}`, late: true }),
+  },
+  {
+    key: "options", needs: "read", title: "Options running out", why: `They end within ${OPTION_DAYS} days, or already have. Confirm, extend or cancel.`, until: OPTION_DAYS,
+    sql: `SELECT ${columns({ ...job, day: "d.option_until" })} ${jobs} JOIN booking_details d ON d.job_id = j.id AND d.org_id = j.org_id WHERE j.org_id = ?1 AND j.status = 'option' AND d.option_until <= ?3 ORDER BY d.option_until, j.id`,
+    read: (row, today) => ({ id: row.id, name: row.name, note: about(row, `${row.day! < today ? "ended" : "ends"} ${shortDay(row.day!)}`), path: `bookings/${row.id}`, late: row.day! < today }),
+  },
+  {
+    key: "finished", needs: "write", title: "Bookings to mark as done", why: "The last day has passed but they are still confirmed.",
+    sql: `SELECT ${columns(job)} ${jobs} WHERE j.org_id = ?1 AND j.status = 'confirmed' AND coalesce(j.ends_on, j.starts_on) < ?2 ORDER BY j.starts_on, j.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: about(row, datesText(row.day, row.day_to)), path: `bookings/${row.id}`, late: false }),
+  },
+  {
+    key: "billing", needs: "money", title: "Done but not invoiced", why: "These have fees and no invoice yet.",
+    sql: `SELECT ${columns(job)} ${jobs} WHERE j.org_id = ?1 AND j.status = 'done' AND EXISTS (SELECT 1 FROM job_models f WHERE f.job_id = j.id AND f.org_id = j.org_id AND f.fee > 0)
+      AND NOT EXISTS (SELECT 1 FROM money_documents i WHERE i.org_id = j.org_id AND i.kind = 'invoice' AND i.state <> 'void' AND (i.job_id = j.id OR i.from_job_id = j.id)) ORDER BY j.starts_on, j.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: about(row, datesText(row.day, row.day_to)), path: `bookings/${row.id}`, late: false }),
+  },
+  {
+    key: "signing", needs: "read", title: "Contracts waiting to be signed", why: `The day to sign by is within ${SIGNING_DAYS} days, or has passed.`, until: SIGNING_DAYS,
+    sql: `SELECT ${columns({ id: "id", name: "title", day: "sign_by" })} FROM contract_documents WHERE org_id = ?1 AND (fees = 0 OR ?4 = 1) AND status = 'sent' AND sign_by <= ?3 ORDER BY sign_by, id`,
+    read: (row, today) => ({ id: row.id, name: row.name, note: `Sign by ${shortDay(row.day!)}`, path: `contracts/${row.id}`, late: row.day! < today }),
+  },
+  {
+    key: "ending", needs: "read", title: "Contracts ending soon", why: `They end within ${ENDING_DAYS} days.`, until: ENDING_DAYS,
+    sql: `SELECT ${columns({ id: "id", name: "title", day: "ends_on" })} FROM contract_documents WHERE org_id = ?1 AND (fees = 0 OR ?4 = 1) AND status = 'completed' AND ends_on BETWEEN ?2 AND ?3 ORDER BY ends_on, id`,
+    read: (row) => ({ id: row.id, name: row.name, note: `Ends ${shortDay(row.day!)}`, path: `contracts/${row.id}`, late: false }),
+  },
+  {
+    key: "tasks", needs: "read", title: "Client tasks due", why: "Due today or earlier.",
+    sql: `SELECT ${columns({ id: "t.id", name: "t.title", note: "c.name", day: "t.due_on", client_id: "t.client_id" })} FROM client_tasks t JOIN clients c ON c.id = t.client_id AND c.org_id = t.org_id WHERE t.org_id = ?1 AND t.done_at IS NULL AND t.due_on <= ?2 ORDER BY t.due_on, t.id`,
+    read: (row, today) => ({ id: row.id, name: row.name, note: about(row, `due ${shortDay(row.day!)}`), path: `clients/${row.client_id}`, late: row.day! < today }),
+  },
+  {
+    key: "messages", needs: "manage", title: "Website messages to answer", why: "Sent from your website’s contact form.",
+    sql: `SELECT ${columns({ id: "id", name: "name", note: "company" })} FROM site_messages WHERE org_id = ?1 AND status = 'open' ORDER BY created_at, id`,
+    read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: "site/messages", late: false }),
+  },
+  {
+    key: "ages", needs: "write", title: "Models without a date of birth", why: "Add it, so under-18s get the right protection.",
+    sql: `SELECT ${columns({ id: "m.id", name: "m.name" })} FROM models m LEFT JOIN model_details d ON d.model_id = m.id AND d.org_id = m.org_id WHERE m.org_id = ?1 AND m.status = 'active' AND d.born_on IS NULL ORDER BY m.name, m.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: "", path: `models/${row.id}`, late: false }),
+  },
+];
+
+/** Everything in the workspace that is waiting for someone, for as far as this person may see. Lists with nothing in them are left out. */
+export async function needsAttention(member: Member): Promise<WaitingGroup[]> {
+  const today = todayIn(member.org.timezone);
+  const mine = rules.filter((rule) => can(member.role, rule.needs));
+  // Every statement gets the same four values. `given` names them all, because the database refuses values a statement doesn’t mention.
+  const answers = await env.DB.batch<Row>(mine.map(({ sql, until = 0 }) => env.DB.prepare(`WITH given AS (SELECT ?1, ?2, ?3, ?4) ${sql} LIMIT ${EACH + 1}`).bind(member.org.id, today, addDays(today, until), feesOk(member))));
+  return mine.map(({ key, title, why, read }, i) => ({ key, title, why, items: answers[i].results.slice(0, EACH).map((row) => read(row, today)), more: answers[i].results.length > EACH })).filter((group) => group.items.length);
+}

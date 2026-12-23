@@ -3,6 +3,7 @@ import type { ModuleIcon } from "@/lib/platform/modules";
 // One stroke weight and one 20px grid, so the menu reads as a set.
 const paths: Record<ModuleIcon, string> = {
   home: "M3 9l7-6 7 6v8h-5v-5H8v5H3z",
+  todo: "M3 5.5l1.500 1.500 2.500-3M3 13.500l1.500 1.500 2.500-3M10 5.500h7M10 13.500h7",
   calendar: "M3 5h14v12H3zM3 9h14M7 2.5V6M13 2.5V6",
   casting: "M3 3h6v8H3zM11 3h6v8h-6zM4 15h4M12 15h4",
   model: "M10 9a3 3 0 100-6 3 3 0 000 6zM4 17c0-3.5 2.5-5.5 6-5.5s6 2 6 5.5",
