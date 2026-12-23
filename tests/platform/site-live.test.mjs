@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { visitor } from "./helper.mjs";
-import { both, ok, photo, publish, publishedSite, revision, savePage } from "./site-helper.mjs";
+import { both, ok, photo, publish, publishedSite, revision, savePage, startedSite } from "./site-helper.mjs";
 
 const versionIds = async (me) => [...new Set([...ok(await me.call("GET", me.page("site/versions"))).matchAll(/\\?"id\\?":\\?"([0-9a-f-]{36})\\?",\\?"number\\?":(\d+)/g)].map((m) => `${m[2]} ${m[1]}`))].sort().map((line) => line.split(" ")[1]);
 
@@ -116,4 +116,11 @@ test("saved words can't become code", async () => {
   await savePage(me, me.pages.about, { title: both(nasty), sections: [{ ...words, heading: both(nasty), body: both(nasty) }, facts] });
   ok(await publish(me));
   assert.doesNotMatch(ok(await visitor()("GET", me.url("/about"))), /<script>alert/);
+});
+
+test("search engines are told about a website once it is published", async () => {
+  const [live, draft] = [await publishedSite(), await startedSite()];
+  const robots = ok(await visitor()("GET", "/robots.txt"));
+  assert.match(robots, new RegExp(`Sitemap: http://localhost:\\d+/m/${live.handle}/sitemap\\.xml`));
+  assert.ok(!robots.includes(draft.handle) && /Sitemap: \S+:\d+\/sitemap\.xml/.test(robots));
 });

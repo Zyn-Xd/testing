@@ -17,6 +17,10 @@ export const loadLiveSite = cache(async (handle: string): Promise<PublicSite | n
   return row && { orgId: row.org_id, kind: row.kind, handle, timezone: row.timezone, doc: JSON.parse(row.doc) as SiteDoc, publishedAt: row.created_at };
 });
 
+/** Every website that is published, for search engines. */
+export const liveHandles = async () =>
+  (await env.DB.prepare("SELECT o.handle FROM sites s JOIN orgs o ON o.id = s.org_id WHERE s.live_version IS NOT NULL ORDER BY o.handle LIMIT 2000").all<{ handle: string }>()).results.map((row) => row.handle);
+
 /** Where a page that used to have this address lives now. Null when it never existed, or has been taken down. */
 export async function movedTo(site: PublicSite, slug: string): Promise<string | null> {
   const row = await env.DB.prepare("SELECT page_id FROM site_moves WHERE org_id = ? AND slug = ?").bind(site.orgId, slug).first<{ page_id: string }>();
