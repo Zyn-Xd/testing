@@ -3,7 +3,7 @@ import type { JobRow, JobStatus } from "../types";
 /** What someone fills in about a booking. `notes` stay inside the workspace; `sheet_notes` are printed on the call sheet. */
 export type BookingFields = {
   title: string; client_id: string | null; starts_on: string | null; ends_on: string | null;
-  location: string; call_time: string; usage_media: string; usage_territory: string; usage_length: string; notes: string; sheet_notes: string;
+  location: string; call_time: string; usage_media: string; usage_territory: string; usage_length: string; usage_until: string | null; notes: string; sheet_notes: string;
 };
 export type ScheduleItem = { day: string; time: string; what: string; place: string };
 export type Contact = { name: string; role: string; phone: string; email: string; show_details: boolean };

@@ -98,9 +98,9 @@ export const modelIds = async (orgId: string, jobId: string) =>
 /** Saves the fields that live beside the shared jobs table. */
 export const saveDetails = (orgId: string, jobId: string, f: BookingFields) =>
   env.DB.prepare(`
-    INSERT INTO booking_details (job_id, org_id, location, call_time, usage_media, usage_territory, usage_length, notes, sheet_notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT (job_id) DO UPDATE SET location = excluded.location, call_time = excluded.call_time, usage_media = excluded.usage_media, usage_territory = excluded.usage_territory, usage_length = excluded.usage_length, notes = excluded.notes, sheet_notes = excluded.sheet_notes`)
-    .bind(jobId, orgId, f.location, f.call_time, f.usage_media, f.usage_territory, f.usage_length, f.notes, f.sheet_notes);
+    INSERT INTO booking_details (job_id, org_id, location, call_time, usage_media, usage_territory, usage_length, usage_until, notes, sheet_notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (job_id) DO UPDATE SET location = excluded.location, call_time = excluded.call_time, usage_media = excluded.usage_media, usage_territory = excluded.usage_territory, usage_length = excluded.usage_length, usage_until = excluded.usage_until, notes = excluded.notes, sheet_notes = excluded.sheet_notes`)
+    .bind(jobId, orgId, f.location, f.call_time, f.usage_media, f.usage_territory, f.usage_length, f.usage_until, f.notes, f.sheet_notes);
 
 /** Sets how long this booking's options hold. One that had already run out lost its place, so it goes to the back. */
 export const holdUntil = ({ org }: Member, jobId: string, until: string | null) => [

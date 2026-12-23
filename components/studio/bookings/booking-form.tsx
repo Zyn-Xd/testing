@@ -30,10 +30,11 @@ export function BookingForm({ handle, id, start, clients }: Props) {
         </div>
       </Card>
       <Card title="Usage">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Input label="Media" name="usage_media" defaultValue={start.usage_media} maxLength={200} placeholder="Web and social" />
           <Input label="Territory" name="usage_territory" defaultValue={start.usage_territory} maxLength={200} placeholder="UK" />
           <Input label="Length" name="usage_length" defaultValue={start.usage_length} maxLength={100} placeholder="1 year" />
+          <Input label="Last day of use" name="usage_until" type="date" defaultValue={start.usage_until ?? ""} />
         </div>
       </Card>
       <Card title="Notes">

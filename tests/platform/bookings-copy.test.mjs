@@ -14,7 +14,7 @@ test("a copy is a fresh enquiry on the new dates", async () => {
   const copy = (await me.send(201, "POST", `bookings/${id}/copy`, { starts_on: "2027-05-10" })).id;
   const made = await me.read(copy);
   assert.deepEqual([made.title, made.status, made.starts_on, made.ends_on, made.client, made.location, made.notes, made.option_until], ["Lookbook", "enquiry", "2027-05-10", "2027-05-12", "Acme", "Pier", "Bring tape", null]);
-  assert.deepEqual(made.models, [{ model_id: ada, name: "Ada", fee: 7000 }], "an archived model isn't booked again");
+  assert.deepEqual(made.models, [{ model_id: ada, name: "Ada", fee: 7000, answer: null, reply: null }], "an archived model isn't booked again");
   assert.deepEqual(made.schedule, [{ day: "2027-05-11", time: "09:00", what: "Hair", place: "Van" }]);
   assert.deepEqual([made.contacts.length, made.contacts[0].show_details, made.options.length, made.shares.length], [1, true, 0, 0]);
   const undated = await me.read((await me.send(201, "POST", `bookings/${id}/copy`, {})).id);

@@ -67,13 +67,13 @@ export const findClashes = async (orgId: string, jobId: string, models: string[]
     ORDER BY j.starts_on, m.name LIMIT 50`).bind(orgId, jobId, JSON.stringify(models), starts, ends).all<Clash>()).results;
 
 type Details = Omit<BookingFields, "title" | "client_id" | "starts_on" | "ends_on"> & { option_until: string | null };
-const noDetails: Details = { location: "", call_time: "", usage_media: "", usage_territory: "", usage_length: "", notes: "", sheet_notes: "", option_until: null };
+const noDetails: Details = { location: "", call_time: "", usage_media: "", usage_territory: "", usage_length: "", usage_until: null, notes: "", sheet_notes: "", option_until: null };
 
 /** A booking's own fields, enough for the edit form and for comparing before and after. */
 export async function bookingFields(orgId: string, id: unknown) {
   const job = await getCore("jobs", orgId, id);
   const [details, client] = await Promise.all([
-    env.DB.prepare("SELECT location, call_time, usage_media, usage_territory, usage_length, notes, sheet_notes, option_until FROM booking_details WHERE job_id = ? AND org_id = ?").bind(job.id, orgId).first<Details>(),
+    env.DB.prepare("SELECT location, call_time, usage_media, usage_territory, usage_length, usage_until, notes, sheet_notes, option_until FROM booking_details WHERE job_id = ? AND org_id = ?").bind(job.id, orgId).first<Details>(),
     env.DB.prepare("SELECT name FROM clients WHERE id = ? AND org_id = ?").bind(job.client_id, orgId).first<{ name: string }>(),
   ]);
   return { job, fields: { ...noDetails, ...details, title: job.title, client_id: job.client_id, starts_on: job.starts_on, ends_on: job.ends_on, client: client?.name ?? null } };

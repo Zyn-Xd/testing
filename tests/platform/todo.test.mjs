@@ -40,3 +40,18 @@ test("everything late or due shows once, and only to those who may see it", asyn
   for (const title of ["Done but not invoiced", "Bookings to mark as done", "Models without a date of birth"]) assert.ok(!viewer.includes(title), title);
   assert.ok(viewer.includes("Soon option"));
 });
+
+test("usage that is about to end waits on To do, for real bookings only", async () => {
+  const me = await agency();
+  const [ada, client] = [await me.model("Ada"), await me.client("Acme")];
+  const shoot = { client_id: client, starts_on: addDays(today, -40), ends_on: addDays(today, -40) };
+  await me.send(400, "POST", "bookings", { title: "Backwards", ...shoot, usage_until: addDays(today, -41) });
+  const id = await me.booking({ title: "Poster shoot", ...shoot, usage_until: addDays(today, 10) }, [ada], "confirmed");
+  await me.booking({ title: "Only asked", ...shoot, usage_until: addDays(today, 10) });
+  await me.booking({ title: "Long ago", ...shoot, starts_on: addDays(today, -80), ends_on: addDays(today, -80), usage_until: addDays(today, -31) }, [ada], "confirmed");
+  const list = (await page(me)).split("Usage ending")[1].split("</section>")[0];
+  assert.ok(list.includes("Poster shoot") && !list.includes("Only asked"));
+  assert.equal((await me.read(id)).usage_until, addDays(today, 10));
+  const { id: copy } = await me.send(201, "POST", `bookings/${id}/copy`, { starts_on: "" });
+  assert.equal((await me.read(copy)).usage_until, null, "a copy is a new agreement");
+});

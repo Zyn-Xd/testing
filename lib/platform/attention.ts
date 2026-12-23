@@ -56,6 +56,11 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: `Ends ${shortDay(row.day!)}`, path: `contracts/${row.id}`, late: false }),
   },
   {
+    key: "usage", needs: "read", title: "Usage ending", why: `The client’s right to use the pictures ends within ${ENDING_DAYS} days, or ended in the last ${ENDING_DAYS}. Offer to renew it, or check they’ve stopped.`, until: ENDING_DAYS,
+    sql: `SELECT ${columns({ ...job, day: "d.usage_until" })} ${jobs} JOIN booking_details d ON d.job_id = j.id AND d.org_id = j.org_id WHERE j.org_id = ?1 AND j.status IN ('confirmed', 'done') AND d.usage_until BETWEEN date(?2, '-${ENDING_DAYS} days') AND ?3 ORDER BY d.usage_until, j.id`,
+    read: (row, today) => ({ id: row.id, name: row.name, note: about(row, `${row.day! < today ? "ended" : "ends"} ${shortDay(row.day!)}`), path: `bookings/${row.id}`, late: row.day! < today }),
+  },
+  {
     key: "files", needs: "write", title: "Files running out", why: `IDs, permits and other files that end within ${ENDING_DAYS} days, or already have.`, until: ENDING_DAYS,
     sql: `SELECT ${columns({ id: "f.id", name: "f.name", note: "coalesce(m.name, c.name, j.title)", day: "f.expires_on", client_id: "CASE WHEN f.model_id IS NOT NULL THEN 'models/' || f.model_id WHEN f.client_id IS NOT NULL THEN 'clients/' || f.client_id ELSE 'bookings/' || f.job_id END" })}
       FROM files f LEFT JOIN models m ON m.id = f.model_id LEFT JOIN clients c ON c.id = f.client_id LEFT JOIN jobs j ON j.id = f.job_id WHERE f.org_id = ?1 AND f.money <= ?4 AND f.expires_on <= ?3 AND coalesce(m.status, '') <> 'archived' ORDER BY f.expires_on, f.id`,

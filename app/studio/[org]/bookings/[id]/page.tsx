@@ -84,7 +84,7 @@ const Lines = ({ empty, children }: { empty: string; children: ReactNode[] }) =>
 function Details({ booking }: { booking: Booking }) {
   const facts = [
     ["Client", booking.client], ["Call time", booking.call_time], ["Location", booking.location],
-    ["Media", booking.usage_media], ["Territory", booking.usage_territory], ["Length of use", booking.usage_length],
+    ["Media", booking.usage_media], ["Territory", booking.usage_territory], ["Length of use", booking.usage_length], ["Last day of use", booking.usage_until && datesText(booking.usage_until, null)],
     ["Private notes", booking.notes], ["Call sheet notes", booking.sheet_notes],
   ];
   return <Card title="Details"><dl className="grid gap-3">{facts.map(([name, value]) => <div key={name}><dt className="text-[15px] text-soft">{name}</dt><dd className="whitespace-pre-wrap wrap-anywhere">{value || "Not set"}</dd></div>)}</dl></Card>;

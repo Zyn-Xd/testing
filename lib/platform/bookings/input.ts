@@ -21,6 +21,8 @@ export function readBooking(input: Input): BookingFields {
   if (last && !starts_on) throw new Refuse(400, "Add the first day too.");
   if (last && starts_on && last < starts_on) throw new Refuse(400, "The last day is before the first.");
   if (last && starts_on && daysBetween(starts_on, last) >= MOST.days) throw new Refuse(400, `A booking can last up to ${MOST.days} days.`);
+  const usage_until = day(input.usage_until, "The last day of use", false);
+  if (usage_until && starts_on && usage_until < starts_on) throw new Refuse(400, "The last day of use is before the booking.");
   return {
     title: text(input.title, "The name", 120),
     client_id: typeof input.client_id === "string" && input.client_id ? input.client_id : null,
@@ -31,6 +33,7 @@ export function readBooking(input: Input): BookingFields {
     usage_media: text(input.usage_media, "The media", 200, false),
     usage_territory: text(input.usage_territory, "The territory", 200, false),
     usage_length: text(input.usage_length, "The length of use", 100, false),
+    usage_until,
     notes: text(input.notes, "The private notes", 4000, false),
     sheet_notes: text(input.sheet_notes, "The call sheet notes", 4000, false),
   };
