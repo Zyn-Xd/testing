@@ -84,7 +84,7 @@ const joining = (invite: Found, user: User) => {
     mustHaveChanged(),
     env.DB.prepare("INSERT INTO members (org_id, user_id, role, created_at) VALUES (?, ?, ?, ?)").bind(invite.org.id, user.id, invite.role, now),
     logged({ user, org: invite.org, role: invite.role }, `joined as a ${roleWord(invite.role)}`, user.name, user.id),
-    notify(invite.org.id, { to: "manage", except: user.id, text: `${user.name} joined as a ${roleWord(invite.role)}.`, path: "team" }),
+    notify(invite.org.id, { kind: "joins", to: "manage", except: user.id, text: `${user.name} joined as a ${roleWord(invite.role)}.`, path: "team" }),
   ];
 };
 const FULL = `This invite can’t be used. It may have just ended, or the workspace may already have ${MOST_PEOPLE} people.`;

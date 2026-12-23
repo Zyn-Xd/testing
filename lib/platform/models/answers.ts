@@ -21,7 +21,7 @@ async function answerJob(token: string, input: Input) {
      ON CONFLICT (job_id, model_id) DO UPDATE SET answer = excluded.answer, note = excluded.note, starts_on = excluded.starts_on, ends_on = excluded.ends_on, answered_at = excluded.answered_at RETURNING job_id, starts_on, ends_on`,
   ).bind(answer, note, Date.now(), text(input.id, "The job", 100), link.org_id, link.model_id, link.today).first<{ job_id: string; starts_on: string; ends_on: string | null }>();
   if (!job) throw new Refuse(404, "That job isn’t on your page any more.");
-  await notify(link.org_id, { to: "write", text: `${link.name} said ${answer === "yes" ? "yes" : "they can’t work"}, ${datesText(job.starts_on, job.ends_on)}${note && `: ${note}`}`, path: `bookings/${job.job_id}` }).run();
+  await notify(link.org_id, { kind: "answers", to: "write", text: `${link.name} said ${answer === "yes" ? "yes" : "they can’t work"}, ${datesText(job.starts_on, job.ends_on)}${note && `: ${note}`}`, path: `bookings/${job.job_id}` }).run();
 }
 
 /** Saves whether a model can come to a casting they were invited to, while it is open. */
@@ -34,7 +34,7 @@ async function answerCasting(token: string, input: Input) {
   ).bind(answer, note, Date.now(), text(input.id, "The casting", 100), link.org_id, link.model_id).first();
   if (!saved) throw new Refuse(404, "That casting isn’t on your page any more.");
   const casting = await env.DB.prepare("SELECT c.id, c.title FROM casting_people p JOIN castings c ON c.id = p.casting_id WHERE p.id = ?").bind(input.id).first<{ id: string; title: string }>();
-  if (casting) await notify(link.org_id, { to: "write", text: `${link.name} ${answer === "yes" ? "can" : "can’t"} come to ${casting.title}${note && `: ${note}`}`, path: `castings/${casting.id}` }).run();
+  if (casting) await notify(link.org_id, { kind: "answers", to: "write", text: `${link.name} ${answer === "yes" ? "can" : "can’t"} come to ${casting.title}${note && `: ${note}`}`, path: `castings/${casting.id}` }).run();
 }
 
 export const answerFromPage = (token: string, input: Input) => (input.about === "casting" ? answerCasting(token, input) : answerJob(token, input));

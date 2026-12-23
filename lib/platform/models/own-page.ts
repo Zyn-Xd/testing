@@ -118,7 +118,7 @@ export async function addOwnDates(token: string, d: Omit<ModelDate, "id">) {
   await env.DB.batch([
     env.DB.prepare("INSERT INTO model_dates (id, org_id, model_id, kind, starts_on, ends_on, note, by_model) VALUES (?, ?, ?, ?, ?, ?, ?, 1)").bind(id, link.org_id, link.model_id, d.kind, d.startsOn, d.endsOn, d.note),
     history(link, "dates added by the model"),
-    notify(link.org_id, { to: "write", text: `${link.name} added dates when they are ${d.kind === "travel" ? "travelling" : "unavailable"}.`, path: `models/${link.model_id}` }),
+    notify(link.org_id, { kind: "dates", to: "write", text: `${link.name} added dates when they are ${d.kind === "travel" ? "travelling" : "unavailable"}.`, path: `models/${link.model_id}` }),
   ]);
   return id;
 }
@@ -130,6 +130,6 @@ export async function removeOwnDates(token: string, id: unknown) {
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM model_dates WHERE ${where}`).bind(...values),
     history(link, "dates taken off by the model"),
-    notify(link.org_id, { to: "write", text: `${link.name} took some of their dates off.`, path: `models/${link.model_id}` }),
+    notify(link.org_id, { kind: "dates", to: "write", text: `${link.name} took some of their dates off.`, path: `models/${link.model_id}` }),
   ]);
 }

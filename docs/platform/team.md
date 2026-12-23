@@ -16,12 +16,12 @@ People, invites, roles, settings, history, announcements and notifications for a
 
 ## Tables
 
-`team_invites`, `team_announcements`, `team_notices` (one row for each person told), `account_devices` (names for rows in `user_sessions`)
+`team_invites`, `team_announcements`, `team_notices` (one row for each person told), `team_notice_off` (kinds someone turned off: see `notice-kinds.ts`), `account_devices` (names for rows in `user_sessions`)
 and `team_guard`, which is always empty: see `lib/platform/team/save.ts`.
 
 ## Routes
 
-Under `/api/studio/<handle>/team/`: `members`, `members/<id>`, `owner`, `invites`, `invites/<id>`, `settings`, `settings/address`, `news`, `news/<id>`, `notices`, `history`.
+Under `/api/studio/<handle>/team/`: `members`, `members/<id>`, `owner`, `invites`, `invites/<id>`, `settings`, `settings/address`, `news`, `news/<id>`, `notices`, `notices/choices`, `history`.
 Under `/api/studio/account/`: the account itself, `email`, `password`, `devices`, `devices/<id>`, `data`.
 Under `/api/s/team/<token>`: accept while signed in, and `join` for a new account.
 

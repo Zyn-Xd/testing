@@ -66,7 +66,7 @@ export async function apply(org: { id: string; timezone: string }, input: Input,
      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16 WHERE (SELECT count(*) FROM applications WHERE org_id = ?2) < ?17 RETURNING id`,
   ).bind(...row, MOST_KEPT).first();
   if (!saved) throw new Refuse(503, "We can’t take more applications right now.");
-  await notify(org.id, { to: "write", text: call ? `${name} applied for ${call.title_en} from your website.` : `${name} applied to join from your website.`, path: "models/applications" }).run();
+  await notify(org.id, { kind: "applications", to: "write", text: call ? `${name} applied for ${call.title_en} from your website.` : `${name} applied to join from your website.`, path: "models/applications" }).run();
 }
 
 export const applicationStates = ["new", "accepted", "declined"] as const;
