@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkMaker } from "@/components/studio/link-maker";
 import { Pick } from "@/components/studio/bookings/pick";
 import { Faces } from "@/components/studio/face";
 import { Views } from "@/components/studio/bookings/views";
@@ -6,6 +7,7 @@ import { Button, ButtonLink, PageHead, tab } from "@/components/studio/ui";
 import { cn } from "@/lib/cn";
 import { addMonths, dayName, isDay, isoDay, monthDays, monthName, monthOf } from "@/lib/format";
 import { addDays, datesText, todayIn, weekOf } from "@/lib/platform/bookings/days";
+import { calendarLinks } from "@/lib/platform/bookings/feed";
 import { bookingsBetween, MOST_IN_CALENDAR } from "@/lib/platform/bookings/queries";
 import { statusNames } from "@/lib/platform/bookings/status";
 import type { BookingLine } from "@/lib/platform/bookings/types";
@@ -33,6 +35,7 @@ export default async function Page({ params, searchParams }: Props) {
   // The month view has no room for faces.
   const people = week ? await peopleOn(member.org, bookings.map((b) => b.id)) : {};
 
+  const links = await calendarLinks(member);
   const base = `/studio/${member.org.handle}/bookings`;
   const canWrite = can(member.role, "write");
   const link = (to: string, view = week ? "week" : "month") => `${base}/calendar?${new URLSearchParams({ view, day: to, ...(model && { model }) })}`;
@@ -80,6 +83,14 @@ export default async function Page({ params, searchParams }: Props) {
           );
         })}
       </ol>
+      <details className="mt-8 rounded-[14px] border border-line bg-field p-5">
+        <summary className="cursor-pointer text-xl font-semibold">Follow this calendar on your phone or computer</summary>
+        <div className="mt-4 max-w-[640px]">
+          <LinkMaker path={`${member.org.handle}/calendar-links`} links={links} today={today} suggested={addDays(today, 365)} warning="Calendars that use it stop getting changes.">
+            <p>Make a link, then add it in Google Calendar (“From URL”), Apple Calendar (“New calendar subscription”) or Outlook (“Subscribe from web”). It has options and confirmed bookings, without fees, and keeps up with changes. How often it checks is up to the calendar app.</p>
+          </LinkMaker>
+        </div>
+      </details>
     </>
   );
 }

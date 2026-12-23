@@ -8,8 +8,11 @@ const escape = (text: string) => text.replace(/[\\;,]/g, "\\$&").replace(/\r\n|\
 const compact = (day: string) => day.replaceAll("-", "");
 const states: Record<JobStatus, string> = { enquiry: "TENTATIVE", option: "TENTATIVE", confirmed: "CONFIRMED", done: "CONFIRMED", cancelled: "CANCELLED" };
 
-/** Bookings as all-day events, without fees or private notes. Importing the file again updates them instead of adding copies. */
-export function bookingsCalendar(entries: CalendarEntry[], now = new Date()) {
+/**
+ * Bookings as all-day events, without fees or private notes. Importing the file again updates them instead of adding copies.
+ * A calendar that is followed by link also has a name, and asks to be read again every hour.
+ */
+export function bookingsCalendar(entries: CalendarEntry[], now = new Date(), name = "") {
   const stamp = now.toISOString().replace(/[-:]|\.\d+/g, "");
   const events = entries.flatMap((entry) => {
     if (!entry.starts_on) return [];
@@ -27,7 +30,7 @@ export function bookingsCalendar(entries: CalendarEntry[], now = new Date()) {
       "END:VEVENT",
     ];
   });
-  return `${["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Model site//Bookings//EN", ...events, "END:VCALENDAR"].map(fold).join("\r\n")}\r\n`;
+  return `${["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Model site//Bookings//EN", ...(name ? [`X-WR-CALNAME:${escape(name)}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"] : []), ...events, "END:VCALENDAR"].map(fold).join("\r\n")}\r\n`;
 }
 export const calendarFile = (text: string, name: string) =>
   new Response(text, { headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": `attachment; filename="${name}.ics"`, "cache-control": "no-store" } });
