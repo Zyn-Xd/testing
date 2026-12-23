@@ -38,3 +38,15 @@ test("so is saving a client", async () => {
   await us.send(201, "POST", `clients/${id}/contacts`, { name: "Sam" });
   await us.send(200, "PUT", `clients/${id}`, { ...form, notes: "Mine", seen: again });
 });
+
+test("and a model", async () => {
+  const id = await us.model("Bea");
+  const form = { name: "Bea", city: "Leeds", tags: ["Commercial"], skills: [] };
+  await us.send(200, "PUT", `models/${id}`, form);
+  const [mine, theirs] = [await openForm(`models/${id}/edit`), await openForm(`models/${id}/edit`)];
+  await us.send(200, "PUT", `models/${id}`, { ...form, city: "York", seen: theirs });
+  await us.send(409, "PUT", `models/${id}`, { ...form, phone: "07000", seen: mine });
+  const again = await openForm(`models/${id}/edit`);
+  await us.send(201, "POST", `models/${id}/dates`, { kind: "travel", startsOn: "2027-08-01", note: "Paris" });
+  await us.send(200, "PUT", `models/${id}`, { ...form, phone: "07000", seen: again });
+});

@@ -7,8 +7,8 @@ import type { Details } from "@/lib/platform/models/types";
 import { Area, Button, ButtonLink, Input, Problem } from "../ui";
 import { useSend } from "../use-send";
 
-/** Adds a model, or changes one when `id` is given. */
-export function ModelForm({ handle, id, start, tagsInUse, skillsInUse }: { handle: string; id?: string; start?: Details; tagsInUse: string[]; skillsInUse: string[] }) {
+/** Adds a model, or changes one when `id` is given. `seen` marks how it looked when the page opened. */
+export function ModelForm({ handle, id, seen, start, tagsInUse, skillsInUse }: { handle: string; id?: string; seen?: string; start?: Details; tagsInUse: string[]; skillsInUse: string[] }) {
   const router = useRouter();
   const { send, busy, problem } = useSend();
   const [tags, setTags] = useState(start?.tags.join(", ") ?? "");
@@ -17,7 +17,7 @@ export function ModelForm({ handle, id, start, tagsInUse, skillsInUse }: { handl
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const details = { ...Object.fromEntries(new FormData(event.currentTarget)), tags: splitList(tags), skills: splitList(skills) };
+    const details = { ...Object.fromEntries(new FormData(event.currentTarget)), tags: splitList(tags), skills: splitList(skills), seen };
     const saved = id ? await send("PUT", `${handle}/models/${id}`, details) : await send<{ id: string }>("POST", `${handle}/models`, details, false);
     if (saved) router.push(`${roster}/${id ?? ("id" in saved ? saved.id : "")}`);
   };

@@ -52,6 +52,9 @@ export async function getProfile({ org, role }: Member, id: string): Promise<Pro
   };
 }
 
+/** Only what the model form changes, so new photos or dates don’t stop someone saving. */
+export const editable = ({ name, pronouns, city, languages, tags, skills, private: own }: Profile) => ({ name, pronouns, city, languages, tags, skills, ...own });
+
 const saveDetails = (orgId: string, id: string, d: Details) => [
   env.DB.prepare(
     `INSERT INTO model_details (model_id, org_id, phone, pronouns, born_on, city, languages, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
