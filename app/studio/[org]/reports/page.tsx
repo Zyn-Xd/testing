@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ReportViews } from "@/components/studio/report-views";
 import { Card, PageHead, tab, Table } from "@/components/studio/ui";
 import { monthName, monthOf } from "@/lib/format";
 import { moneyText } from "@/lib/platform/money";
@@ -29,6 +30,7 @@ export default async function Page({ params, searchParams }: Props) {
   return (
     <>
       <PageHead title={`Reports for ${year}`} note="Money is from issued invoices, before tax, with credit notes taken off." />
+      <ReportViews handle={org.handle} now="Year by year" />
       <nav aria-label="Year" className="mb-6 flex flex-wrap gap-1">{years.slice(0, 5).map((n) => <Link key={n} href={`${base}/reports?year=${n}`} aria-current={n === year ? "page" : undefined} className={tab}>{n}</Link>)}</nav>
       <div className="grid gap-8">
         <Card title="The year in short">

@@ -24,6 +24,7 @@ const answers: Answer[] = [
   { q: "A client books the same job every season. Do I type it again?", needs: "write", a: (to) => <>No. Open the last one from {to("bookings", "Bookings")} and choose Copy.</> },
   { q: "How do I invoice a booking?", needs: "money", a: (to) => <>Put the fee on the booking, then start an invoice from it in {to("money/invoices", "Invoices")}.</> },
   { q: "A client asks what they still owe.", needs: "money", a: (to) => <>Open them from {to("clients", "Clients")} and choose Statement. You can print it or download it.</> },
+  { q: "Which clients have stopped booking?", needs: "money", a: (to) => <>{to("reports/clients", "Client habits")} compares each client with their own usual gap and shows who has gone quiet.</> },
   { q: "Does this send emails?", a: () => "No. Invoices, contracts, packages and call sheets have private links that you copy and send yourself." },
   { q: "What if someone forgets their password?", a: () => <>One of their recovery codes lets them choose a new one. Everyone should make a set on <Link href="/account" className={link}>their account page</Link> and keep it somewhere safe. Without one, a forgotten password can’t be changed.</> },
   { q: "Who can see what?", a: (to) => <>Viewers can look. Bookers can also change models, clients and bookings. Managers and owners can also see fees and invoices, run the website and look after the {to("team", "team")}. Only owners can hand over or delete the workspace.</> },

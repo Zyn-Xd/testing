@@ -3,6 +3,8 @@ import { env } from "../server/env";
 import { Refuse } from "../server/http";
 import { todayIn } from "./bookings/days";
 import { writeCsv } from "./clients/csv";
+import { habitNames } from "./habits";
+import { clientHabits, modelResults, monthsAhead } from "./insights";
 import type { Member } from "./types";
 
 const MOST = 500;
@@ -78,8 +80,20 @@ export async function yearReport({ org }: Member, year: number): Promise<Report>
 }
 
 const pounds = (pence: number) => pence / 100;
+/** The reports that aren't about one calendar year. Null when the name isn't one of them. */
+async function insightCsv(member: Member, sheet: string) {
+  const money = (name: string) => `${name} (${member.org.currency})`;
+  switch (sheet) {
+    case "ahead": return writeCsv([["Month", "Confirmed", money("Confirmed fees"), "On option", money("Option fees"), "Enquiries", money("Enquiry fees")], ...(await monthsAhead(member)).months.map((m) => [m.month, m.confirmed, pounds(m.confirmed_fees), m.option, pounds(m.option_fees), m.enquiry, pounds(m.enquiry_fees)])]);
+    case "habits": return writeCsv([["Client", "Habit", "First booking", "Last booking", "Usual gap in days", "Last 12 months", "Year before", money("Fees, last 12 months")], ...(await clientHabits(member)).map((c) => [c.name, habitNames[c.habit], c.first, c.last, c.gap ?? "", c.lastYear, c.yearBefore, pounds(c.fees)])]);
+    case "results": return writeCsv([["Model", "Bookings", "Days", money("Fees"), "Put forward", "Chosen", "Days away", "Last worked", "Next booking"], ...(await modelResults(member)).map((m) => [m.name, m.bookings, m.days, pounds(m.fees), m.put_forward, m.chosen, m.away, m.last_on ?? "", m.next_on ?? ""])]);
+    default: return null;
+  }
+}
 /** One part of a year's report for a spreadsheet. */
 export async function reportCsv(member: Member, sheet: string, year: number) {
+  const other = await insightCsv(member, sheet);
+  if (other) return other;
   const report = await yearReport(member, year);
   const money = (name: string) => `${name} (${member.org.currency})`;
   switch (sheet) {
