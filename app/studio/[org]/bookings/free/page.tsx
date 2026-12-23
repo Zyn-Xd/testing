@@ -7,6 +7,7 @@ import { Button, Empty, Input, PageHead, tab } from "@/components/studio/ui";
 import { cn } from "@/lib/cn";
 import { dayName, isDay } from "@/lib/format";
 import { addDays, datesText, todayIn } from "@/lib/platform/bookings/days";
+import { listBranches } from "@/lib/platform/branches";
 import { rosterBetween, rosterTags } from "@/lib/platform/bookings/free";
 import { type Cell, cellNames, type CellState, MOST_DAYS, roster, stretch } from "@/lib/platform/bookings/roster";
 import { facesOf } from "@/lib/platform/models/faces";
@@ -34,11 +35,13 @@ export default async function Page({ params, searchParams }: Props) {
   const open = asked.open === "1";
   const tags = await rosterTags(org.id);
   const tag = tags.find((name) => name === asked.tag) ?? "";
-  const { models, jobs, dates } = await rosterBetween(org.id, from, last, tag);
+  const branches = await listBranches(org.id);
+  const branch = branches.find(({ id }) => id === asked.branch)?.id ?? "";
+  const { models, jobs, dates } = await rosterBetween(org.id, from, last, tag, branch);
   const rows = roster(models, days, jobs, dates, open);
   const faces = await facesOf(org, rows.map((row) => row.id));
   const base = `/studio/${org.handle}`;
-  const step = (by: number) => `${base}/bookings/free?${new URLSearchParams({ from: addDays(from, by), to: addDays(last, by), ...(tag && { tag }), ...(open && { open: "1" }) })}`;
+  const step = (by: number) => `${base}/bookings/free?${new URLSearchParams({ from: addDays(from, by), to: addDays(last, by), ...(tag && { tag }), ...(branch && { branch }), ...(open && { open: "1" }) })}`;
   return (
     <>
       <PageHead title="Bookings" />
@@ -47,6 +50,7 @@ export default async function Page({ params, searchParams }: Props) {
         <Input label="From" name="from" type="date" required defaultValue={from} />
         <Input label="To" name="to" type="date" required defaultValue={last} />
         {tags.length > 0 && <Pick label="Tag" name="tag" defaultValue={tag} empty="Everyone" options={tags.map((name) => ({ value: name, name }))} />}
+        {branches.length > 0 && <Pick label="Branch" name="branch" defaultValue={branch} empty="Any" options={branches.map(({ id, name }) => ({ value: id, name }))} />}
         <label className="flex min-h-11 items-center gap-2.5 font-semibold"><input type="checkbox" name="open" value="1" defaultChecked={open} className="size-5 accent-ink" />Only people who are free for all of it</label>
         <Button type="submit" small>Show</Button>
       </form>

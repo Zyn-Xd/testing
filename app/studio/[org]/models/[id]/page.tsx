@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BranchPick } from "@/components/studio/branches";
 import { AboutCard } from "@/components/studio/models/about";
 import { ModelBadges } from "@/components/studio/models/badges";
 import { ChecksCard } from "@/components/studio/models/checks";
@@ -12,6 +13,7 @@ import { StatusButtons } from "@/components/studio/models/status-buttons";
 import { Badge, ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
 import { addDays } from "@/lib/platform/bookings/days";
+import { listBranches } from "@/lib/platform/branches";
 import { talkAbout } from "@/lib/platform/comments";
 import { listFiles } from "@/lib/platform/files/files";
 import { can } from "@/lib/platform/permissions";
@@ -28,7 +30,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const canWrite = own !== null;
   const path = `${handle}/models/${model.id}`;
   const today = todayIn(timezone);
-  const talk = await talkAbout(member, "model", model.id);
+  const [talk, branches] = await Promise.all([talkAbout(member, "model", model.id), listBranches(member.org.id)]);
   const [links, files, words, checks] = canWrite ? await Promise.all([modelLinks(member, model.id), listFiles(member, "model", model.id), modelAbout(member.org.id, model.id), modelChecks(member.org.id, model.id)]) : [[], [], null, []];
   const labels = (list: string[]) => (list.length ? <span className="flex flex-wrap gap-1.5">{list.map((label) => <Badge key={label}>{label}</Badge>)}</span> : null);
 
@@ -41,6 +43,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
       </PageHead>
       <div className="mb-4"><ModelBadges status={model.status} minor={model.minor} /></div>
       {canWrite && <StatusButtons path={path} name={model.name} status={model.status} bookings={model.bookings.length} />}
+      {canWrite && branches.length > 0 && <div className="mb-5"><BranchPick handle={handle} kind="models" id={model.id} now={model.branchId} branches={branches} /></div>}
       <div className="grid gap-5">
         <Card title="Details">
           <dl className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
@@ -51,6 +54,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
                 <Fact name="Date of birth">{own.bornOn ? dayName(own.bornOn) : "Not known, so we can’t tell if they’re under 18"}</Fact>
               </>
             )}
+            {!canWrite && <Fact name="Branch">{branches.find(({ id }) => id === model.branchId)?.name}</Fact>}
             <Fact name="Languages">{model.languages}</Fact>
             <Fact name="Tags">{labels(model.tags)}</Fact>
             <Fact name="Skills">{labels(model.skills)}</Fact>

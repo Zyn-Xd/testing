@@ -57,6 +57,8 @@ export type Filters = {
   status: (typeof statusFilters)[number];
   tag: string;
   skill: string;
+  /** A branch’s id, "none" for models without one, or empty for everyone. */
+  branch: string;
   from: string | null;
   to: string | null;
   ranges: { key: (typeof sizes)[number]["key"]; min: number | null; max: number | null }[];
@@ -81,6 +83,7 @@ export function readFilters(params: URLSearchParams): Filters {
     status: oneOf(params.get("status") || "current", statusFilters, "The status"),
     tag: text(params.get("tag"), "The tag", 40, false),
     skill: text(params.get("skill"), "The skill", 40, false),
+    branch: text(params.get("branch"), "The branch", 60, false),
     from,
     to,
     ranges,

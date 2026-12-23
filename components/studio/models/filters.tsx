@@ -1,9 +1,10 @@
 import type { Filters } from "@/lib/platform/models/read";
 import { sizes } from "@/lib/platform/models/rules";
+import { Pick } from "../bookings/pick";
 import { Button, Input, Select } from "../ui";
 
 /** A plain form, so every search has its own address and works before the page's scripts load. */
-export function RosterFilters({ action, filters, tags, skills }: { action: string; filters: Filters | null; tags: string[]; skills: string[] }) {
+export function RosterFilters({ action, filters, tags, skills, branches }: { action: string; filters: Filters | null; tags: string[]; skills: string[]; branches: { value: string; name: string }[] }) {
   const range = (key: string) => filters?.ranges.find((r) => r.key === key);
   const more = Boolean(filters && (filters.ranges.length || filters.skill || filters.from));
   return (
@@ -12,6 +13,7 @@ export function RosterFilters({ action, filters, tags, skills }: { action: strin
       <div className="flex flex-wrap items-end gap-4">
         <Input label="Search by name or city" name="search" type="search" maxLength={100} defaultValue={filters?.search} className="flex-[2_1_220px]" />
         <div className="flex-[1_1_160px]"><Select label="Tag" name="tag" options={["", ...tags]} defaultValue={filters?.tag} /></div>
+        {branches.length > 1 && <div className="flex-[1_1_160px]"><Pick label="Branch" name="branch" empty="Any" options={branches} defaultValue={filters?.branch} /></div>}
         <Button type="submit">Search</Button>
       </div>
       <details open={more} className="mt-3">

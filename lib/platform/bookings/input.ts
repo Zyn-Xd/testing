@@ -69,6 +69,6 @@ export function readFilters(params: Params): Filters {
   const one = (name: string) => (typeof params[name] === "string" ? params[name].trim().slice(0, 100) : "");
   const dayOr = (name: string) => (isDay(one(name)) ? one(name) : "");
   const page = Number(one("page"));
-  return { q: one("q"), status: statuses.find((s) => s === one("status")) ?? "", client: one("client"), model: one("model"), from: dayOr("from"), to: dayOr("to"), page: Number.isSafeInteger(page) && page > 0 && page < 100_000 ? page : 1 };
+  return { q: one("q"), status: statuses.find((s) => s === one("status")) ?? "", client: one("client"), model: one("model"), branch: one("branch"), from: dayOr("from"), to: dayOr("to"), page: Number.isSafeInteger(page) && page > 0 && page < 100_000 ? page : 1 };
 }
 export const filtersFrom = (request: Request) => readFilters(Object.fromEntries(new URL(request.url).searchParams));

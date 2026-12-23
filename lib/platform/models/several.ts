@@ -1,12 +1,13 @@
 import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
+import { needBranch } from "../branches";
 import { type Input, items, oneOf, text } from "../input";
 import { logged } from "../orgs";
 import type { Member } from "../types";
 
 const MOST = 100;
 const MOST_TAGS = 20;
-export const severalActions = ["tag", "untag", "active", "paused", "archived"] as const;
+export const severalActions = ["tag", "untag", "branch", "active", "paused", "archived"] as const;
 const said = { tag: "added the tag", untag: "took off the tag", active: "made active", paused: "paused", archived: "archived" } as const;
 
 /** Changes many models at once, all or nothing. Answers with how many really changed. */
@@ -32,6 +33,14 @@ export async function changeSeveral(member: Member, input: Input) {
       ? env.DB.prepare("INSERT OR IGNORE INTO model_labels (model_id, org_id, kind, label) SELECT value, ?1, 'tag', ?3 FROM json_each(?2) RETURNING model_id")
       : env.DB.prepare("DELETE FROM model_labels WHERE org_id = ?1 AND kind = 'tag' AND label = ?3 AND model_id IN (SELECT value FROM json_each(?2)) RETURNING model_id");
     const [changed] = await env.DB.batch([change.bind(org.id, list, tag), logged(member, `${said[action]} “${tag}” ${action === "tag" ? "to" : "from"}`, many)]);
+    return changed.results.length;
+  }
+  if (action === "branch") {
+    const branch = await needBranch(org.id, input.branch);
+    const [changed] = await env.DB.batch([
+      env.DB.prepare("UPDATE models SET branch_id = ?1 WHERE org_id = ?2 AND branch_id IS NOT ?1 AND id IN (SELECT value FROM json_each(?3)) RETURNING id").bind(branch?.id ?? null, org.id, list),
+      logged(member, branch ? `moved to the ${branch.name} branch` : "took out of their branch", many),
+    ]);
     return changed.results.length;
   }
   const [changed] = await env.DB.batch([

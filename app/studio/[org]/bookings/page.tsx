@@ -8,6 +8,7 @@ import { datesText } from "@/lib/platform/bookings/days";
 import { readFilters } from "@/lib/platform/bookings/input";
 import { listBookings } from "@/lib/platform/bookings/queries";
 import { statuses, statusNames } from "@/lib/platform/bookings/status";
+import { branchChoices, listBranches } from "@/lib/platform/branches";
 import { listCore } from "@/lib/platform/core";
 import { peopleOn } from "@/lib/platform/models/faces";
 import { moneyText } from "@/lib/platform/money";
@@ -20,7 +21,7 @@ export default async function Page({ params, searchParams }: Props) {
   const member = await pageMember((await params).org);
   const { org, role } = member;
   const filters = readFilters(await searchParams);
-  const [{ bookings, total, pages }, clients, models] = await Promise.all([listBookings(member, filters), listCore("clients", org.id), listCore("models", org.id)]);
+  const [{ bookings, total, pages }, clients, models, branches] = await Promise.all([listBookings(member, filters), listCore("clients", org.id), listCore("models", org.id), listBranches(org.id)]);
   const people = await peopleOn(org, bookings.map((b) => b.id));
   const base = `/studio/${org.handle}/bookings`;
   const money = can(role, "money");
@@ -41,6 +42,7 @@ export default async function Page({ params, searchParams }: Props) {
         <Pick label="Status" name="status" defaultValue={filters.status} empty="Any" options={statuses.map((value) => ({ value, name: statusNames[value] }))} />
         <Pick label="Client" name="client" defaultValue={filters.client} empty="Any" options={clients.map(toChoice)} />
         <Pick label="Model" name="model" defaultValue={filters.model} empty="Any" options={models.map(toChoice)} />
+        {branches.length > 0 && <Pick label="Branch" name="branch" defaultValue={filters.branch} empty="Any" options={branchChoices(branches)} />}
         <Input label="From" name="from" type="date" defaultValue={filters.from} />
         <Input label="To" name="to" type="date" defaultValue={filters.to} />
         <div className="flex flex-wrap items-center gap-3"><Button type="submit">Show</Button>{query.size > 0 && <Link href={base} className={pageStyle}>Clear</Link>}</div>

@@ -23,9 +23,9 @@ export async function busyOn({ org, role }: Member, jobId: string, starts: strin
 }
 
 /** Active models and what they have on between two days. The reasons for being away are left out. */
-export async function rosterBetween(orgId: string, first: string, last: string, tag: string) {
+export async function rosterBetween(orgId: string, first: string, last: string, tag: string, branch = "") {
   const [models, jobs, dates] = await env.DB.batch<Record<string, unknown>>([
-    env.DB.prepare("SELECT id, name FROM models m WHERE org_id = ?1 AND status = 'active' AND (?2 = '' OR EXISTS (SELECT 1 FROM model_labels l WHERE l.model_id = m.id AND l.org_id = m.org_id AND l.kind = 'tag' AND l.label = ?2)) ORDER BY name, id").bind(orgId, tag),
+    env.DB.prepare("SELECT id, name FROM models m WHERE org_id = ?1 AND status = 'active' AND (?2 = '' OR EXISTS (SELECT 1 FROM model_labels l WHERE l.model_id = m.id AND l.org_id = m.org_id AND l.kind = 'tag' AND l.label = ?2)) AND (?3 = '' OR m.branch_id = ?3) ORDER BY name, id").bind(orgId, tag, branch),
     env.DB.prepare(
       `SELECT j.id, jm.model_id, j.title, j.status, j.starts_on, coalesce(j.ends_on, j.starts_on) AS ends_on FROM job_models jm JOIN jobs j ON j.id = jm.job_id AND j.org_id = jm.org_id
        WHERE jm.org_id = ? AND j.status IN ('option', 'confirmed', 'done') AND j.starts_on <= ? AND coalesce(j.ends_on, j.starts_on) >= ? ORDER BY j.starts_on, j.title`,

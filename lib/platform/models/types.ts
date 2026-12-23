@@ -21,6 +21,7 @@ export type Profile = {
   status: ModelStatus;
   minor: boolean;
   coverId: string | null;
+  branchId: string | null;
   pronouns: string;
   city: string;
   languages: string;

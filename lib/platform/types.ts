@@ -6,9 +6,9 @@ export type Org = { id: string; handle: string; name: string; kind: OrgKind; cur
 export type Member = { user: User; org: Org; role: Role };
 
 export type ModelStatus = "active" | "paused" | "archived";
-export type ModelRow = { id: string; org_id: string; name: string; email: string; status: ModelStatus; created_at: number; updated_at: number };
+export type ModelRow = { id: string; org_id: string; name: string; email: string; status: ModelStatus; branch_id: string | null; created_at: number; updated_at: number };
 export type ClientStatus = "active" | "archived";
 export type ClientRow = { id: string; org_id: string; name: string; email: string; status: ClientStatus; created_at: number; updated_at: number };
 export type JobStatus = "enquiry" | "option" | "confirmed" | "done" | "cancelled";
 /** Days are YYYY-MM-DD. Money everywhere is a whole number of pence or cents. */
-export type JobRow = { id: string; org_id: string; client_id: string | null; title: string; status: JobStatus; starts_on: string | null; ends_on: string | null; created_at: number; updated_at: number };
+export type JobRow = { id: string; org_id: string; client_id: string | null; title: string; status: JobStatus; starts_on: string | null; ends_on: string | null; branch_id: string | null; created_at: number; updated_at: number };

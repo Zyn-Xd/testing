@@ -19,7 +19,7 @@ export async function getProfile({ org, role }: Member, id: string): Promise<Pro
   const about = (sql: string, ...more: unknown[]) => env.DB.prepare(sql).bind(id, org.id, ...more);
   const [models, labels, measurements, photos, dates, bookings] = await env.DB.batch<unknown>([
     about(
-      `SELECT m.id, m.name, m.status, m.email, ${COVER} AS coverId, coalesce(d.pronouns, '') AS pronouns, coalesce(d.city, '') AS city, coalesce(d.languages, '') AS languages,
+      `SELECT m.id, m.name, m.status, m.email, m.branch_id AS branchId, ${COVER} AS coverId, coalesce(d.pronouns, '') AS pronouns, coalesce(d.city, '') AS city, coalesce(d.languages, '') AS languages,
        coalesce(d.phone, '') AS phone, d.born_on AS bornOn, coalesce(d.notes, '') AS notes
        FROM models m LEFT JOIN model_details d ON d.model_id = m.id AND d.org_id = m.org_id WHERE m.id = ? AND m.org_id = ?`,
     ),

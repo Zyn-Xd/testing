@@ -5,6 +5,7 @@ import { Searches } from "@/components/studio/models/searches";
 import { Several } from "@/components/studio/models/several";
 import { Badge, ButtonLink, Empty, PageHead, Problem, tab } from "@/components/studio/ui";
 import { sizeText } from "@/lib/format";
+import { branchChoices, listBranches } from "@/lib/platform/branches";
 import { findModels, labelsInUse } from "@/lib/platform/models/find";
 import { type Filters, readFilters, statusFilters } from "@/lib/platform/models/read";
 import { listSearches, searchOf } from "@/lib/platform/models/searches";
@@ -29,7 +30,7 @@ export default async function Page({ params, searchParams }: Props) {
     if (!(error instanceof Refuse)) throw error;
     problem = error.message;
   }
-  const [labels, searches, { models, total, pages }] = await Promise.all([labelsInUse(orgId), listSearches(orgId), filters ? findModels(member, filters) : { models: [], total: 0, pages: 1 }]);
+  const [labels, searches, branches, { models, total, pages }] = await Promise.all([labelsInUse(orgId), listSearches(orgId), listBranches(orgId), filters ? findModels(member, filters) : { models: [], total: 0, pages: 1 }]);
   const canWrite = can(member.role, "write");
   const several = canWrite && asked.get("several") === "1";
   const page = filters?.page ?? 1;
@@ -46,7 +47,7 @@ export default async function Page({ params, searchParams }: Props) {
         {canWrite && <ButtonLink href={`${base}/new`} look="red">Add a model</ButtonLink>}
       </PageHead>
       {/* The key gives the form fresh values when the address changes. */}
-      <RosterFilters key={asked.toString()} action={base} filters={filters} {...labels} />
+      <RosterFilters key={asked.toString()} action={base} filters={filters} branches={branchChoices(branches)} {...labels} />
       <Searches handle={handle} searches={searches} now={problem ? "" : searchOf(asked)} canWrite={canWrite} />
       <nav aria-label="Status" className="mb-6 flex flex-wrap gap-2">
         {statusFilters.map((status) => <Link key={status} href={linkTo({ status, page: "1" })} aria-current={filters?.status === status ? "true" : undefined} className={tab}>{statusNames[status]}</Link>)}
@@ -56,7 +57,7 @@ export default async function Page({ params, searchParams }: Props) {
       {problem ? <Problem>{problem}</Problem> : models.length === 0 ? (
         <Empty><p>{filtered || page > 1 ? "No models match. Try fewer filters." : canWrite ? "No models yet. Add your first one to start your roster." : "No models yet. Someone who can change records needs to add them."}</p></Empty>
       ) : several ? (
-        <Several handle={handle} models={models} tags={labels.tags} />
+        <Several handle={handle} models={models} tags={labels.tags} branches={branches} />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {models.map((model) => (

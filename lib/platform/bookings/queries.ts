@@ -23,16 +23,17 @@ const from = "FROM jobs j LEFT JOIN clients c ON c.id = j.client_id AND c.org_id
 const withModel = (n: number) => `(?${n} = '' OR EXISTS (SELECT 1 FROM job_models jm WHERE jm.job_id = j.id AND jm.model_id = ?${n}))`;
 const overlaps = (a: number, b: number) => `(?${a} = '' OR coalesce(j.ends_on, j.starts_on) >= ?${a}) AND (?${b} = '' OR j.starts_on <= ?${b})`;
 const matching = `${from} AND (?3 = '' OR j.status = ?3) AND (?4 = '' OR j.client_id = ?4) AND ${withModel(5)} AND ${overlaps(6, 7)}
-  AND (?8 = '' OR instr(lower(j.title || ' ' || coalesce(c.name, '') || ' ' || coalesce(d.location, '')), lower(?8)) > 0)`;
+  AND (?8 = '' OR instr(lower(j.title || ' ' || coalesce(c.name, '') || ' ' || coalesce(d.location, '')), lower(?8)) > 0)
+  AND (?9 = '' OR j.branch_id = ?9 OR (?9 = 'none' AND j.branch_id IS NULL))`;
 
 type RawLine = Omit<BookingLine, "expired"> & { expired: number | null };
 const toLine = (row: RawLine): BookingLine => ({ ...row, expired: Boolean(row.expired) });
-const values = ({ org }: Member, f: Filters) => [org.id, todayIn(org.timezone), f.status, f.client, f.model, f.from, f.to, f.q];
+const values = ({ org }: Member, f: Filters) => [org.id, todayIn(org.timezone), f.status, f.client, f.model, f.from, f.to, f.q, f.branch];
 
 /** One page of bookings: those without dates first, then the latest dates. */
 export async function listBookings(member: Member, filters: Filters) {
   const [rows, count] = await env.DB.batch<RawLine & { total: number }>([
-    env.DB.prepare(`${line(can(member.role, "money"))} ${matching} ORDER BY j.starts_on IS NOT NULL, j.starts_on DESC, j.created_at DESC, j.id LIMIT ${PER_PAGE} OFFSET ?9`).bind(...values(member, filters), (filters.page - 1) * PER_PAGE),
+    env.DB.prepare(`${line(can(member.role, "money"))} ${matching} ORDER BY j.starts_on IS NOT NULL, j.starts_on DESC, j.created_at DESC, j.id LIMIT ${PER_PAGE} OFFSET ?10`).bind(...values(member, filters), (filters.page - 1) * PER_PAGE),
     env.DB.prepare(`SELECT count(*) AS total, ?2 AS today ${matching}`).bind(...values(member, filters)),
   ]);
   const total = count.results[0].total;
@@ -100,7 +101,7 @@ export async function loadBooking({ org, role }: Member, id: unknown): Promise<B
   ]);
   const clashes = job.starts_on && job.status !== "cancelled" ? await findClashes(org.id, job.id, models.map((m) => m.model_id), job.starts_on, job.ends_on ?? job.starts_on) : [];
   return {
-    ...fields, id: job.id, status: job.status, created_at: job.created_at, updated_at: job.updated_at, models, options, clashes, schedule, shares, history,
+    ...fields, id: job.id, status: job.status, branch_id: job.branch_id, created_at: job.created_at, updated_at: job.updated_at, models, options, clashes, schedule, shares, history,
     contacts: contacts.map((c) => ({ ...c, show_details: Boolean(c.show_details) })),
     items: items.map((i) => ({ ...i, done: Boolean(i.done) })),
   };

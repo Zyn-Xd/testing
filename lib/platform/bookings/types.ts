@@ -18,7 +18,7 @@ export type OptionDay = { model_id: string; day: string; rank: number; expires_o
 export type BookedModel = { model_id: string; name: string; fee?: number; answer: "yes" | "no" | null; reply: string | null };
 export type Clash = { model_id: string; name: string; job_id: string; title: string; starts_on: string; ends_on: string };
 
-export type Booking = BookingFields & Pick<JobRow, "id" | "status" | "created_at" | "updated_at"> & {
+export type Booking = BookingFields & Pick<JobRow, "id" | "status" | "branch_id" | "created_at" | "updated_at"> & {
   client: string | null;
   option_until: string | null;
   models: BookedModel[];
@@ -32,7 +32,7 @@ export type Booking = BookingFields & Pick<JobRow, "id" | "status" | "created_at
 };
 /** One line in a list, on the board or in the calendar. `fees` is the total, only for people who may see money. */
 export type BookingLine = Pick<JobRow, "id" | "title" | "status" | "starts_on" | "ends_on"> & { client: string | null; location: string; call_time: string; models: string | null; expired: boolean; fees?: number };
-export type Filters = { q: string; status: JobStatus | ""; client: string; model: string; from: string; to: string; page: number };
+export type Filters = { q: string; status: JobStatus | ""; client: string; model: string; branch: string; from: string; to: string; page: number };
 
 /** Everything on a call sheet. Fees and private notes are never read for it. */
 export type Sheet = Pick<JobRow, "id" | "title" | "status" | "starts_on" | "ends_on" | "updated_at"> & Pick<BookingFields, "location" | "call_time" | "usage_media" | "usage_territory" | "usage_length" | "sheet_notes"> & {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BranchPick } from "@/components/studio/branches";
 import { Checklist } from "@/components/studio/bookings/checklist";
 import { ContactsForm } from "@/components/studio/bookings/contacts-form";
 import { CopyBooking } from "@/components/studio/bookings/copy-booking";
@@ -20,6 +21,7 @@ import { travelNames, travelPlaces, travelTimes } from "@/lib/platform/bookings/
 import { orMissing } from "@/lib/platform/bookings/missing";
 import { loadBooking } from "@/lib/platform/bookings/queries";
 import type { Booking } from "@/lib/platform/bookings/types";
+import { listBranches } from "@/lib/platform/branches";
 import { listCore } from "@/lib/platform/core";
 import { talkAbout } from "@/lib/platform/comments";
 import { listFiles } from "@/lib/platform/files/files";
@@ -31,7 +33,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const { org: handle, id } = await params;
   const member = await pageMember(handle);
   const { org, role } = member;
-  const [booking, everyone] = await Promise.all([orMissing(loadBooking(member, id)), listCore("models", org.id)]);
+  const [booking, everyone, branches] = await Promise.all([orMissing(loadBooking(member, id)), listCore("models", org.id), listBranches(org.id)]);
   const canWrite = can(role, "write");
   const nobody: Busy = { away: [], booked: [] };
   const [travel, busy, faces, talk, files] = await Promise.all([travelOf(org.id, booking.id), booking.starts_on && booking.status !== "cancelled" ? busyOn(member, booking.id, booking.starts_on, booking.ends_on ?? booking.starts_on) : nobody, facesOf(org, booking.models.map((m) => m.model_id)), talkAbout(member, "job", booking.id), canWrite ? listFiles(member, "job", booking.id) : []]);
@@ -71,10 +73,11 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
             <ul>{away.map((dates) => <li key={dates.model_id + dates.starts_on} className="wrap-anywhere">{awayText(dates)}</li>)}</ul>
           </div>
         )}
+        {canWrite && branches.length > 0 && <BranchPick handle={org.handle} kind="jobs" id={booking.id} now={booking.branch_id} branches={branches} />}
         {canWrite && <StatusMoves key={booking.status} path={path} status={booking.status} today={today} warnings={[...away.map(awayText), ...behind]} />}
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <Details booking={booking} />
+        <Details booking={booking} branch={canWrite ? null : (branches.find(({ id }) => id === booking.branch_id)?.name ?? null)} />
         <Card title="Models"><ModelsPart path={path} status={booking.status} today={today} currency={org.currency} canWrite={canWrite} canMoney={can(role, "money")} models={booking.models} faces={faces} options={booking.options} optionUntil={booking.option_until} others={others} /></Card>
         <Card title="Schedule">{canWrite ? <ScheduleForm path={path} start={booking.schedule} firstDay={booking.starts_on ?? today} /> : <Lines empty="Nothing planned yet.">{booking.schedule.map((s, i) => <li key={i}><b>{datesText(s.day, null)} {s.time}</b> {s.what}{s.place && `, ${s.place}`}</li>)}</Lines>}</Card>
         <Card title="Travel and hotels">{canWrite ? <TravelForm key={booking.models.map((m) => m.model_id).join()} path={path} start={travel} firstDay={booking.starts_on ?? today} models={booking.models.map((m) => ({ value: m.model_id, name: m.name }))} /> : <Lines empty="None yet.">{travel.map((t, i) => <li key={i} className="wrap-anywhere"><b>{travelTimes(t)}</b> {[`${travelNames[t.kind]}: ${t.what}`, travelPlaces(t), booking.models.find((m) => m.model_id === t.model_id)?.name].filter(Boolean).join(", ")}</li>)}</Lines>}</Card>
@@ -97,9 +100,9 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
 
 const Lines = ({ empty, children }: { empty: string; children: ReactNode[] }) => (children.length ? <ul className="grid gap-2">{children}</ul> : <p className="text-soft">{empty}</p>);
 
-function Details({ booking }: { booking: Booking }) {
+function Details({ booking, branch }: { booking: Booking; branch: string | null }) {
   const facts = [
-    ["Client", booking.client], ["Call time", booking.call_time], ["Location", booking.location],
+    ["Client", booking.client], ["Branch", branch], ["Call time", booking.call_time], ["Location", booking.location],
     ["Media", booking.usage_media], ["Territory", booking.usage_territory], ["Length of use", booking.usage_length], ["Last day of use", booking.usage_until && datesText(booking.usage_until, null)],
     ["Private notes", booking.notes], ["Call sheet notes", booking.sheet_notes],
   ];

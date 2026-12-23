@@ -31,6 +31,8 @@ export async function findModels({ org, role }: Member, filters: Filters): Promi
   }
   for (const kind of ["tag", "skill"] as const)
     if (filters[kind]) only("EXISTS (SELECT 1 FROM model_labels l WHERE l.model_id = m.id AND l.org_id = m.org_id AND l.kind = ? AND l.label = ?)", kind, filters[kind]);
+  if (filters.branch === "none") where.push("m.branch_id IS NULL");
+  else if (filters.branch) only("m.branch_id = ?", filters.branch);
   for (const { key, min, max } of filters.ranges) {
     if (min !== null) only(`s.${key} >= ?`, min);
     if (max !== null) only(`s.${key} <= ?`, max);
