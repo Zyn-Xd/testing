@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ModelBadges } from "@/components/studio/models/badges";
+import { Files } from "@/components/studio/files";
 import { LinkMaker } from "@/components/studio/link-maker";
 import { DatesCard } from "@/components/studio/models/dates";
 import { MeasurementsCard } from "@/components/studio/models/measurements";
@@ -8,6 +9,8 @@ import { StatusButtons } from "@/components/studio/models/status-buttons";
 import { Badge, ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
 import { addDays } from "@/lib/platform/bookings/days";
+import { listFiles } from "@/lib/platform/files/files";
+import { can } from "@/lib/platform/permissions";
 import { modelLinks } from "@/lib/platform/models/own-page";
 import { todayIn } from "@/lib/platform/models/rules";
 import { loadModel } from "./load";
@@ -19,7 +22,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const canWrite = own !== null;
   const path = `${handle}/models/${model.id}`;
   const today = todayIn(timezone);
-  const links = canWrite ? await modelLinks(member, model.id) : [];
+  const [links, files] = canWrite ? await Promise.all([modelLinks(member, model.id), listFiles(member, "model", model.id)]) : [[], []];
   const labels = (list: string[]) => (list.length ? <span className="flex flex-wrap gap-1.5">{list.map((label) => <Badge key={label}>{label}</Badge>)}</span> : null);
 
   return (
@@ -48,6 +51,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
         </Card>
         <MeasurementsCard path={path} list={model.measurements} today={today} canWrite={canWrite} />
         <DatesCard path={path} dates={model.dates} bookings={model.bookings} today={today} canWrite={canWrite} />
+        {canWrite && <Files handle={handle} about="model" record={model.id} files={files} today={today} canMoney={can(member.role, "money")} />}
         {canWrite && model.status !== "archived" && (
           <Card title="Their own page">
             <LinkMaker path={`${path}/links`} links={links} today={today} suggested={addDays(today, 180)} warning={`${model.name} can’t open their page with it any more.`}>

@@ -1,6 +1,6 @@
 /** Everything that belongs to a workspace, in an order that reads from people to paperwork. A test checks that no new table is forgotten. */
 export const backedUp = [
-  "members", "models", "model_details", "model_measurements", "model_labels", "model_dates", "model_photos", "applications", "application_settings",
+  "members", "models", "model_details", "model_measurements", "model_labels", "model_dates", "model_photos", "applications", "application_settings", "files",
   "clients", "client_details", "client_billing", "client_tags", "client_contacts", "client_log", "client_tasks", "client_merges",
   "jobs", "job_models", "booking_details", "booking_schedule", "booking_contacts", "booking_items", "booking_options", "booking_history",
   "castings", "casting_roles", "casting_people", "casting_notes", "casting_slots", "packages", "package_models", "package_answers",
@@ -10,4 +10,4 @@ export const backedUp = [
   "team_announcements", "activity",
 ] as const;
 /** Left out on purpose: private links, which would be keys to the workspace, one person's own notices, and photo files, which are too big. */
-export const notBackedUp = ["booking_shares", "package_links", "money_links", "model_links", "calendar_links", "team_invites", "team_notices", "model_photo_files", "site_image_files"];
+export const notBackedUp = ["booking_shares", "package_links", "money_links", "model_links", "calendar_links", "team_invites", "team_notices", "model_photo_files", "site_image_files", "file_parts"];

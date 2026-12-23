@@ -6,10 +6,12 @@ import { Log } from "@/components/studio/clients/log";
 import { Facts, Pager } from "@/components/studio/clients/parts";
 import { StatusButton } from "@/components/studio/clients/status-button";
 import { ClientTasks } from "@/components/studio/clients/tasks";
+import { Files } from "@/components/studio/files";
 import { Badge, ButtonLink, Card, PageHead, Table } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
 import { billingOf, contactsOf, findClient, jobsOf, LOG_PAGE, logOf, mergedInto, pageNumber, peopleIn, tagsOf, tasksOf, todayIn } from "@/lib/platform/clients/queries";
 import { clientTypes } from "@/lib/platform/clients/types";
+import { listFiles } from "@/lib/platform/files/files";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 import type { JobStatus } from "@/lib/platform/types";
@@ -20,7 +22,8 @@ type Props = { params: Promise<{ org: string; client: string }>; searchParams: P
 
 export default async function Page({ params, searchParams }: Props) {
   const { org: handle, client: id } = await params;
-  const { org, role } = await pageMember(handle);
+  const member = await pageMember(handle);
+  const { org, role } = member;
   const base = `/studio/${org.handle}/clients`;
   const client = await findClient(org.id, id);
   if (!client) notFound();
@@ -29,8 +32,8 @@ export default async function Page({ params, searchParams }: Props) {
   const canWrite = can(role, "write");
   const money = can(role, "money");
   const logPage = pageNumber((await searchParams).log);
-  const [tags, contacts, log, tasks, { jobs, total }, people, merged, billing] = await Promise.all([
-    tagsOf(org.id, id), contactsOf(org.id, id), logOf(org.id, id, logPage), tasksOf(org.id, id), jobsOf(org.id, id), peopleIn(org.id), mergedInto(org.id, id, money), money ? billingOf(org.id, id) : null,
+  const [tags, contacts, log, tasks, { jobs, total }, people, merged, billing, files] = await Promise.all([
+    tagsOf(org.id, id), contactsOf(org.id, id), logOf(org.id, id, logPage), tasksOf(org.id, id), jobsOf(org.id, id), peopleIn(org.id), mergedInto(org.id, id, money), money ? billingOf(org.id, id) : null, canWrite ? listFiles(member, "client", id) : [],
   ]);
   const today = todayIn(org);
   const path = `${org.handle}/clients/${id}`;
@@ -68,6 +71,7 @@ export default async function Page({ params, searchParams }: Props) {
             ) : <p>No bookings with this client yet.</p>}
             {total > jobs.length && <p className="mt-3">Showing the latest {jobs.length} of {total}.</p>}
           </Card>
+          {canWrite && <Files handle={org.handle} about="client" record={id} files={files} today={today} canMoney={money} />}
           {merged.length > 0 && (
             <Card title="Merged into this client">
               {merged.map(({ billing: old, ...was }) => (
