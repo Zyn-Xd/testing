@@ -7,7 +7,8 @@ The roster: who the workspace represents, their measurements, photos and dates.
 - **Roster** (`/studio/<handle>/models`): photo cards, 24 to a page. Search by name or city (and email, for people who can change records), and filter by status, tag, skill, measurements and free dates. Every search has its own address.
 - **One model**: details, tags, skills, measurements with a dated history, unavailable dates, travel, confirmed bookings, and photos in two ordered books, portfolio and digitals.
 - **Comp card** (`/models/<id>/card`): prints on one A4 page. The cover is on the front. The first four other portfolio photos and the measurements are on the back.
-- Models are archived, never deleted.
+- **Comp card links** (`cards.ts`, `/s/cards/<token>`): the card for people without an account. It shows only what `publicModels` allows, so no measurements or digitals of under-18s.
+- Models are archived, not deleted. An archived one can be erased for good: see `shared.md`.
 - **Compare** (`/models/compare?m=<id>&m=<id>`): up to four models side by side.
 - **Import and export** (`/models/import`, `GET .../models/export`): a spreadsheet, checked before anything is saved. The headings are the same both ways. Dates with slashes are read day first.
 - **Their own page** (`/s/models/<token>`): a model sees their options and confirmed work and adds dates they can't work. No fees, private notes or staff reasons. Options show their days only. A model can only take off dates with `by_model = 1`.
@@ -31,7 +32,7 @@ The roster: who the workspace represents, their measurements, photos and dates.
 `model_details`, `model_measurements`, `model_labels` (tags and skills), `model_dates` (unavailable and travel), `model_photos` (order), `model_photo_files` (the pictures, two sizes each).
 A model added by another module may have no `model_details` row, so join it with LEFT JOIN.
 
-Later: `applications` (its `role_id` is set when they applied for a casting), `job_replies` (0097), `model_about` and `model_credits` (0099), `model_checks` (0101), `model_searches` (0104).
+Later: `applications` (its `role_id` is set when they applied for a casting), `job_replies` (0097), `model_about` and `model_credits` (0099), `model_checks` (0101), `model_searches` (0104), `card_links` (0117).
 
 ## Routes, under `/api/studio/<handle>/models`
 
@@ -44,6 +45,7 @@ Later: `applications` (its `role_id` is set when they applied for a casting), `j
 | POST `/<id>/dates`, DELETE `/<id>/dates/<date id>` | Unavailable dates and travel |
 | POST, PUT `/<id>/photos` | Add a photo; put a book in a new order |
 | GET, PUT, DELETE `/<id>/photos/<photo>` | The picture (`?size=small`); make it the cover or move it to the other book; delete |
+| POST `/<id>/card-links`, DELETE `/<id>/card-links/<link>` | Make or cancel a comp card link |
 | PUT `/<id>/about` | The biography and work, all at once |
 | PUT, DELETE `/<id>/checks/<kind>` | Note or remove a check |
 | PUT `/several` | One change for many models, all or nothing |
@@ -57,5 +59,4 @@ Later: `applications` (its `role_id` is set when they applied for a casting), `j
 ## Not done
 
 - Choosing which photos go on the comp card, other than by their order.
-- A public link to a comp card.
 - Past dates aren't shown, though they are kept.
