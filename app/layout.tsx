@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { visitorLang } from "@/lib/server/site";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "Model portfolio" };
+export const metadata: Metadata = { title: "Agency Studio" };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ef4b32" };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

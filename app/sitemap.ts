@@ -7,5 +7,5 @@ export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [address, { content }] = await Promise.all([siteAddress(), loadSiteSafely()]);
-  return [{ url: `${address}/` }, ...shootSlugs(content.jobs).map((slug) => ({ url: `${address}/shoots/${slug}` }))];
+  return [{ url: `${address}/` }, { url: `${address}/demo` }, ...shootSlugs(content.jobs).map((slug) => ({ url: `${address}/shoots/${slug}` }))];
 }

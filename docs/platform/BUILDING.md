@@ -1,7 +1,7 @@
 # Building a studio module
 
 The platform lets solo models and agencies run their work: each has a workspace ("org") at `/studio/<handle>`.
-The old single-model site at `/` and `/admin` is the demo. Leave it alone.
+The old single-model site at `/demo` and `/admin` is the demo. Leave it alone.
 
 ## Read first
 

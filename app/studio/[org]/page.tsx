@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ButtonLink, Card, Empty, PageHead } from "@/components/studio/ui";
+import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { Week } from "@/components/studio/week";
 import { dayName } from "@/lib/format";
 import { can } from "@/lib/platform/permissions";
@@ -8,6 +8,12 @@ import { daysFrom, type WeekJob } from "@/lib/platform/week";
 import { env } from "@/lib/server/env";
 
 const ROWS = 12;
+/** The order a new workspace is easiest to fill in. */
+const starts = [
+  { path: "models/new", name: "Add a model", why: "Their name is enough to begin. Photos and measurements can follow." },
+  { path: "clients/new", name: "Add a client", why: "The brand or magazine you work for." },
+  { path: "bookings/new", name: "Add a booking", why: "The job, its dates and the client. Then choose the models." },
+];
 type Waiting = { id: string; title: string; status: "enquiry" | "option"; starts_on: string | null; client: string | null };
 
 export default async function Page({ params }: { params: Promise<{ org: string }> }) {
@@ -51,7 +57,16 @@ export default async function Page({ params }: { params: Promise<{ org: string }
           <Week base={base} days={days} models={roster} jobs={jobs.results as WeekJob[]} />
           <p className="mt-2 max-w-none text-sm text-soft">Solid is confirmed, dashed is an option.{count > ROWS && <> Showing {ROWS} of {count} models. <Link href={`${base}/models`} className="font-semibold underline">See all models</Link></>}</p>
         </>
-      ) : <Empty><p className="mb-1 font-semibold text-ink">Your week will show here.</p><p>Add your models, then their bookings, and you’ll see who’s working each day.</p></Empty>}
+      ) : (
+        <Card title="Start here">
+          <p>Do these in order. Your week shows on this page once you have a model.</p>
+          <ol className="mt-3">
+            {starts.map(({ path, name, why }, i) => (
+              <li key={path} className="border-t border-line first:border-0"><Link href={`${base}/${path}`} className="flex gap-4 py-3 hover:underline"><span className="w-4 flex-none text-soft">{i + 1}</span><span><b>{name}</b><span className="block text-soft">{why}</span></span></Link></li>
+            ))}
+          </ol>
+        </Card>
+      )}
       <div className="mt-6 grid items-start gap-4 md:grid-cols-2">
         {lists.map(({ title, none, list }) => (
           <Card key={title} title={title}>

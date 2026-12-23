@@ -10,7 +10,7 @@ export function StructuredData({ data, address }: { data: SiteData; address: str
     "@type": "Person",
     name,
     jobTitle: "Model",
-    url: `${address}/`,
+    url: `${address}/demo`,
     image: address + photoUrl("hero", data.photos),
     homeLocation: { "@type": "City", name: city },
     ...(handle && { sameAs: [`https://www.instagram.com/${handle}/`] }),

@@ -7,7 +7,7 @@ import { ButtonLink } from "../ui/button";
 import { Icon, type IconName } from "../ui/icon";
 import { animate, calm, magnet } from "../ui/motion";
 
-const pages = [["Portfolio", "/#work"], ["Lookbook", "/#look"], ["Measurements", "/#stats"], ["Dates", "/#dates"], ["Questions", "/#faq"]];
+const pages = [["Portfolio", "/demo#work"], ["Lookbook", "/demo#look"], ["Measurements", "/demo#stats"], ["Dates", "/demo#dates"], ["Questions", "/demo#faq"]];
 const credits = [
   ["Ricky Shirke", "cqSoOuxkNhI"], ["Oleg Brovchenko", "1Mh5VhVo8cY"], ["Devin Santiago", "jaQTN9X98wA"], ["Freddy Rezvanian", "BY9i9My-cbk"], ["Brian Lawson", "UWfmtrn0mcU"], ["Prayag Tejwani", "cJYtevrRpPk"], ["Polina Kuzovkova", "rOuTz5d10k8"],
   ["Duane Mendes", "p-gGii_xGK8"], ["Ryanwar Hanif", "OakiR2-vbYg"], ["Sage Atlas", "2IPmc_SiPsM"], ["zana pq", "oWm5XKMpPY0"], ["Prateek Saxena", "v74Wvs9RWRw"], ["Martin Martz", "mp5IF8Dpa5E"], ["Mason C", "cBKz18f_ZCE"],
@@ -32,7 +32,7 @@ export function Footer() {
         <div className="grid gap-x-[5vw] gap-y-11 sm:grid-cols-2 lg:grid-cols-[minmax(0,6fr)_minmax(0,2fr)_minmax(0,4fr)]">
           <div className="sm:max-lg:col-span-2">
             <h2 className="mb-7 max-w-[8em] text-[clamp(44px,5.6vw,76px)]">{t("Got a job in mind?")}</h2>
-            <ButtonLink look="onDark" icon="calendar" href="/#contact" {...magnet}>{t("Start a booking")}</ButtonLink>
+            <ButtonLink look="onDark" icon="calendar" href="/demo#contact" {...magnet}>{t("Start a booking")}</ButtonLink>
           </div>
           <nav aria-label={t("Footer")}>
             <Title>{t("Pages")}</Title>

@@ -84,7 +84,7 @@ function Tabs({ onSignedOut }: { onSignedOut: () => void }) {
             </button>
           ))}
         </nav>
-        <a href="/" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">View site</a>
+        <a href="/demo" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">View site</a>
         <TextButton onClick={() => attempt(async () => { await call("POST", "logout"); onSignedOut(); })}>Sign out</TextButton>
       </header>
       <main className="mx-auto max-w-[1160px] px-[max(4vw,18px)] pt-9 pb-24">

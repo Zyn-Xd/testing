@@ -24,7 +24,7 @@ export function Shortlist() {
   if (!any) return null;
 
   const share = async () => {
-    const link = `${location.origin}/?picks=${picks.join(",")}#shortlist`;
+    const link = `${location.origin}/demo?picks=${picks.join(",")}#shortlist`;
     const done = await navigator.clipboard.writeText(link).then(() => true, () => false);
     setCopied(done ? "Link copied" : "Copying is blocked here");
     setTimeout(() => setCopied(""), 2200);

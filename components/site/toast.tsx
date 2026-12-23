@@ -30,7 +30,7 @@ export function Toast() {
       )}
     >
       <span role="status">{t(text, { n: picks.length })}</span>
-      <ButtonLink small href="/#contact" onClick={clearNotice}>{t("See my picks")}</ButtonLink>
+      <ButtonLink small href="/demo#contact" onClick={clearNotice}>{t("See my picks")}</ButtonLink>
     </div>
   );
 }

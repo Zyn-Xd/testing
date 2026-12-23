@@ -31,7 +31,7 @@ const status = async (name, expected, ...request) => {
 };
 // What a browser would treat as page markup. A script block ends at the first </script>, so text that breaks out of one shows up here.
 const markup = (html) => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
-const page = async (path = "/") => (await call("GET", path)).data;
+const page = async (path = "/demo") => (await call("GET", path)).data;
 
 const day = "2027-03-10";
 const booking = { job: "Editorial", date: day, name: "Test <b>Client</b>", email: "client@example.com", message: "Hello </script><script>alert(1)</script>" };
@@ -104,7 +104,7 @@ await call("PUT", "/api/content", content);
 const shoot = await status("a shoot has its own page", 200, "GET", "/shoots/autumn-lookbook");
 check("with its own title", shoot.data.includes(`${content.jobs[0].title.en}, ${content.name}</title>`));
 await status("unknown shoot is not found", 404, "GET", "/shoots/nope");
-const french = await fetch(site, { headers: { "accept-language": "fr-FR,fr;q=0.9" } }).then((r) => r.text());
+const french = await fetch(`${site}/demo`, { headers: { "accept-language": "fr-FR,fr;q=0.9" } }).then((r) => r.text());
 check("French arrives from the server", french.includes('<html lang="fr"') && french.includes("Voir mon portfolio") && !french.includes(">See my portfolio<"));
 
 // Search engines

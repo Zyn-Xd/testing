@@ -28,7 +28,7 @@ export function EnterForm() {
         <Input label="Password" name="password" type="password" autoComplete="current-password" required />
         <Problem>{problem}</Problem>
         <Button type="submit" look="red" disabled={busy} className="justify-center">Sign in</Button>
-        <p>New here? <a href="/join" className="font-semibold underline">Create an account</a></p>
+        <p>New here? <a href="/join" className="font-semibold underline">Create an account</a>. Or <a href="/" className="font-semibold underline">see how it works</a>.</p>
       </form>
     </Frame>
   );

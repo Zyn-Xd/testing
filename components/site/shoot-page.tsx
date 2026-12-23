@@ -17,7 +17,7 @@ export function ShootPage({ shoot, next }: { shoot: Shoot; next?: Shoot }) {
   return (
     <main className="gutter mx-auto w-full max-w-[1360px] pb-20">
       <nav aria-label={t("Main")} className="flex flex-wrap items-center justify-between gap-3 py-4 font-semibold">
-        <Link href="/#exp" className="inline-flex min-h-11 items-center gap-2.5 hover:underline"><Icon name="left" />{t("Back to the site")}</Link>
+        <Link href="/demo#exp" className="inline-flex min-h-11 items-center gap-2.5 hover:underline"><Icon name="left" />{t("Back to the site")}</Link>
         <span>{content.name}</span>
       </nav>
       <h1 className="max-w-[9em] animate-rise pt-8 text-[clamp(52px,8vw,112px)]">{say(shoot.title)}</h1>
@@ -40,7 +40,7 @@ export function ShootPage({ shoot, next }: { shoot: Shoot; next?: Shoot }) {
         ))}
       </div>
       <div className="mt-9 flex flex-wrap gap-3">
-        <ButtonLink look="red" icon="calendar" href={`/?job=${encodeURIComponent(shoot.type)}#contact`}>{t("Book a job like this")}</ButtonLink>
+        <ButtonLink look="red" icon="calendar" href={`/demo?job=${encodeURIComponent(shoot.type)}#contact`}>{t("Book a job like this")}</ButtonLink>
         {next && <ButtonLink look="quiet" iconAfter="right" href={`/shoots/${slugs[content.jobs.indexOf(next)]}`}>{t("Next shoot")}</ButtonLink>}
       </div>
     </main>
