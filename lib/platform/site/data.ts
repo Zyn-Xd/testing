@@ -1,6 +1,6 @@
 import { env } from "@/lib/server/env";
 import { Refuse } from "@/lib/server/http";
-import type { PageData, PageKind, SiteDoc, SiteImage, SitePage, SiteSettings } from "./types";
+import type { ModelShows, PageData, PageKind, SiteDoc, SiteImage, SitePage, SiteSettings } from "./types";
 
 export type SiteRow = { settings: SiteSettings; revision: number; live_version: string | null; live_revision: number | null };
 type PageRow = { id: string; kind: PageKind; slug: string; data: string; revision: number; updated_at: number };
@@ -42,9 +42,9 @@ export const listImages = async (orgId: string) =>
 /** The site's chosen models, in order, whatever their status, for the studio. */
 export const chosenModels = async (orgId: string) =>
   (
-    await env.DB.prepare("SELECT m.id, m.name, m.status FROM site_models s JOIN models m ON m.id = s.model_id AND m.org_id = s.org_id WHERE s.org_id = ? ORDER BY s.position, m.name LIMIT 200")
+    await env.DB.prepare("SELECT m.id, m.name, m.status, s.shows FROM site_models s JOIN models m ON m.id = s.model_id AND m.org_id = s.org_id WHERE s.org_id = ? ORDER BY s.position, m.name LIMIT 200")
       .bind(orgId)
-      .all<{ id: string; name: string; status: string }>()
+      .all<{ id: string; name: string; status: string; shows: ModelShows }>()
   ).results;
 
 /** Refuses photos from elsewhere, and quietly leaves out models that aren't chosen for this site. Links to pages are looked up inside the site itself, so they can't reach another one. */

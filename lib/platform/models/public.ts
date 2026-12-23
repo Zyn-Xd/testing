@@ -1,18 +1,28 @@
 import { env } from "../../server/env";
-import { COVER, LATEST } from "./find";
-import { isEmpty } from "./rules";
-import type { Measurements, PublicModel } from "./types";
+import { LATEST } from "./find";
+import { adultIfBornBy, isEmpty, todayIn } from "./rules";
+import type { Measurements, Photo, PublicModel } from "./types";
+
+type Row = Measurements & { id: string; name: string; bornOn: string | null; timezone: string; photos: string };
 
 /**
  * What may be shown outside the studio about these models: no contact details, age or notes.
- * Ids from another workspace and archived models are left out. The rest come back in the order asked for.
+ * Under-18s never have measurements or digitals here. That relies on the date of birth on their profile.
+ * Ids from another workspace and archived models are left out. The rest come back in the order asked for, each with the cover photo first.
  */
 export async function publicModels(orgId: string, ids: string[]): Promise<PublicModel[]> {
   const { results } = await env.DB.prepare(
-    `SELECT m.id, m.name, ${COVER} AS coverId, s.height, s.chest, s.waist, s.hips, s.inseam, s.shoe, coalesce(s.hair, '') AS hair, coalesce(s.eyes, '') AS eyes
-     FROM models m LEFT JOIN model_details d ON d.model_id = m.id AND d.org_id = m.org_id ${LATEST}
+    `SELECT m.id, m.name, d.born_on AS bornOn, o.timezone, s.height, s.chest, s.waist, s.hips, s.inseam, s.shoe, coalesce(s.hair, '') AS hair, coalesce(s.eyes, '') AS eyes,
+     (SELECT json_group_array(json_object('id', id, 'book', book)) FROM (SELECT p.id, p.book FROM model_photos p WHERE p.model_id = m.id AND p.org_id = m.org_id ORDER BY coalesce(p.id = d.cover_id, 0) DESC, p.book = 'digitals', p.position)) AS photos
+     FROM models m JOIN orgs o ON o.id = m.org_id LEFT JOIN model_details d ON d.model_id = m.id AND d.org_id = m.org_id ${LATEST}
      WHERE m.org_id = ? AND m.status <> 'archived' AND m.id IN (SELECT value FROM json_each(?))`,
-  ).bind(orgId, JSON.stringify(ids)).all<Measurements & Omit<PublicModel, "measurements">>();
-  const found = new Map(results.map(({ id, name, coverId, ...measurements }) => [id, { id, name, coverId, measurements: isEmpty(measurements) ? null : measurements }]));
+  ).bind(orgId, JSON.stringify(ids)).all<Row>();
+  const found = new Map(
+    results.map(({ id, name, bornOn, timezone, photos, ...measurements }) => {
+      const minor = bornOn !== null && bornOn > adultIfBornBy(todayIn(timezone));
+      const all = JSON.parse(photos) as Photo[];
+      return [id, { id, name, minor, photos: minor ? all.filter((p) => p.book === "portfolio") : all, measurements: minor || isEmpty(measurements) ? null : measurements }];
+    }),
+  );
   return [...new Set(ids)].flatMap((id) => found.get(id) ?? []);
 }

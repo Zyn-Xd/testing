@@ -97,7 +97,7 @@ export default async function Page() {
         </section>
 
         <Split title="What it can’t do yet">
-          <ul className="text-xl">{["It doesn’t send email. You copy each link and send it yourself.", "It doesn’t take card payments. You record payments by hand.", "Clients see models’ names on a shared choice, not their photos.", "There’s no way to reset a forgotten password."].map((text) => <li key={text} className="border-t border-line py-4 first:border-0 first:pt-0">{text}</li>)}</ul>
+          <ul className="text-xl">{["It doesn’t send email. You copy each link and send it yourself.", "It doesn’t take card payments. You record payments by hand.", "There’s no way to reset a forgotten password."].map((text) => <li key={text} className="border-t border-line py-4 first:border-0 first:pt-0">{text}</li>)}</ul>
         </Split>
 
         <section className="bg-red py-16 text-plum sm:py-24">

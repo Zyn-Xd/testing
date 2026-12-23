@@ -33,4 +33,4 @@ export type Profile = {
   bookings: { id: string; title: string; startsOn: string; endsOn: string }[];
 };
 /** Safe to show outside the studio. */
-export type PublicModel = { id: string; name: string; measurements: Measurements | null; coverId: string | null };
+export type PublicModel = { id: string; name: string; minor: boolean; photos: Photo[]; measurements: Measurements | null };

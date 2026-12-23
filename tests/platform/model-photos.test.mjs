@@ -1,0 +1,93 @@
+// Model photos and measurements outside the studio: a client's private link, and the public website.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { addMember, sql } from "./castings-data.mjs";
+import { visitor, workspace } from "./helper.mjs";
+import { addModel, ok, publishedSite, startedSite } from "./site-helper.mjs";
+
+const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+async function addPhoto(me, model, book = "portfolio") {
+  const form = new FormData();
+  form.set("book", book);
+  form.set("big", new Blob([jpeg]), "a.jpg");
+  form.set("small", new Blob([jpeg]), "b.jpg");
+  return ok(await me.call("POST", me.api(`models/${model}/photos`), form), 201).id;
+}
+const born = (me, model, name, years) => me.call("PUT", me.api(`models/${model}`), { name, bornOn: `${new Date().getUTCFullYear() - years}-01-01` });
+const measure = (me, model) => me.call("PUT", me.api(`models/${model}/measurements`), { takenOn: "2026-01-02", height: 178, chest: null, waist: null, hips: null, inseam: null, shoe: 40, hair: "Copper", eyes: "" });
+
+test("a client's link shows photos and measurements, and only of people in the package", async () => {
+  const me = await workspace();
+  const [adult, young, outside] = [await addModel(me, "Ada Adult"), await addModel(me, "Yui Young"), await addModel(me, "Olu Outside")];
+  const [front, digital, youngFront, youngDigital, hidden] = [await addPhoto(me, adult), await addPhoto(me, adult, "digitals"), await addPhoto(me, young), await addPhoto(me, young, "digitals"), await addPhoto(me, outside)];
+  for (const model of [adult, young]) ok(await measure(me, model));
+  ok(await born(me, adult, "Ada Adult", 30));
+  ok(await born(me, young, "Yui Young", 16));
+  const { id } = ok(await me.call("POST", me.api("castings/packages"), { title: "Faces", intro: "", client_id: null, casting_id: null, models: [{ model_id: adult, note: "" }, { model_id: young, note: "" }] }), 201);
+  const links = me.api(`castings/packages/${id}/links`);
+  const { path } = ok(await me.call("POST", links, { name: "A", days: 7 }), 201);
+  const client = visitor();
+  const page = ok(await client("GET", path));
+  for (const shown of [front, digital, youngFront, "178 cm", "Copper"]) assert.ok(page.includes(shown), shown);
+  assert.equal(page.split("178 cm").length - 1 > 0 && page.indexOf("178 cm") < page.indexOf("Yui Young"), true);
+  assert.equal(page.slice(page.indexOf("Yui Young")).split("</ol>")[0].includes("178 cm"), false, "no measurements under 18");
+  for (const secret of [youngDigital, hidden, "minor", "bornOn"]) assert.equal(page.includes(secret), false, secret);
+
+  const status = async (photo, at = path) => (await client("GET", `/api${at}/photos/${photo}`)).status;
+  const seen = await client("GET", `/api${path}/photos/${front}?size=small`);
+  assert.deepEqual([seen.status, seen.headers.get("content-type"), seen.headers.get("cache-control")], [200, "image/jpeg", "private, max-age=300"]);
+  assert.deepEqual([await status(digital), await status(youngFront), await status(youngDigital), await status(hidden), await status("nope"), await status(front, `/s/castings/${"0".repeat(64)}`)], [200, 200, 404, 404, 404, 404]);
+  const staff = ok(await me.call("GET", me.page(`castings/packages/${id}`)));
+  assert.match(staff, /digitals and measurements are left out/);
+
+  ok(await me.call("PUT", me.api(`models/${adult}/status`), { status: "archived" }));
+  assert.equal(await status(front), 404, "archived");
+  ok(await me.call("PUT", me.api(`models/${adult}/status`), { status: "active" }));
+  sql("UPDATE package_links SET cancelled_at = 1 WHERE package_id = ?", id);
+  assert.equal(await status(front), 404, "cancelled");
+  sql("UPDATE package_links SET cancelled_at = NULL, expires_at = 1 WHERE package_id = ?", id);
+  assert.equal(await status(front), 404, "ended");
+});
+
+test("the website shows only what staff chose", async () => {
+  const me = await publishedSite();
+  const guest = visitor();
+  const [front, second, digital] = [await addPhoto(me, me.model), await addPhoto(me, me.model), await addPhoto(me, me.model, "digitals")];
+  ok(await measure(me, me.model));
+  ok(await me.call("PUT", me.api(`models/${me.model}/photos/${digital}`), { cover: true }));
+  const look = async () => {
+    const page = ok(await guest("GET", me.url("/models")));
+    return [page.includes("Ada Test"), page.includes(front), page.includes("178 cm"), page.includes(digital) || page.includes(second), (await guest("GET", me.url(`/model-photo/${front}`))).status];
+  };
+  const show = (shows) => me.call("PUT", me.api(`site/models/${me.model}`), { shows });
+  assert.deepEqual(await look(), [true, false, false, false, 404], "only a name until someone chooses more");
+  ok(await show("photo"));
+  assert.deepEqual(await look(), [true, true, false, false, 200]);
+  ok(await show("sizes"));
+  assert.deepEqual(await look(), [true, true, true, false, 200]);
+  for (const photo of [second, digital]) assert.equal((await guest("GET", me.url(`/model-photo/${photo}`))).status, 404);
+  assert.equal((await show("everything")).status, 400);
+  assert.match(ok(await me.call("GET", me.page("site/models"))), /Name, photo and measurements/);
+
+  ok(await born(me, me.model, "Ada Test", 16));
+  assert.deepEqual(await look(), [true, false, false, false, 404], "a name only under 18");
+  ok(await born(me, me.model, "Ada Test", 30));
+  ok(await me.call("DELETE", me.api(`site/models/${me.model}`)));
+  assert.deepEqual(await look(), [false, false, false, false, 404]);
+});
+
+test("before publishing, only managers get the photo, and other workspaces can't change it", async () => {
+  const me = await startedSite();
+  const other = await workspace();
+  const model = await addModel(me, "Ada Test");
+  const front = await addPhoto(me, model);
+  const at = `site/models/${model}`;
+  ok(await me.call("PUT", me.api(at), { shows: "photo" }));
+  const path = me.url(`/model-photo/${front}`);
+  const mine = await me.call("GET", path);
+  assert.deepEqual([mine.status, mine.headers.get("cache-control")], [200, "private, no-store"]);
+  assert.deepEqual([(await visitor()("GET", path)).status, (await other.call("GET", path)).status], [404, 404]);
+  assert.deepEqual([(await other.call("PUT", me.api(at), { shows: "sizes" })).status, (await other.call("PUT", other.api(at), { shows: "sizes" })).status], [404, 404]);
+  addMember(me.handle, other.email, "booker");
+  assert.equal((await other.call("PUT", me.api(at), { shows: "sizes" })).status, 403);
+});

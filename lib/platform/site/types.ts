@@ -54,3 +54,6 @@ export type SiteMessage = {
   /** 1 once it has been turned into an enquiry, even if that booking was later deleted. */
   turned: number;
 };
+
+/** What visitors see of a model: their name, a photo too, or measurements as well. */
+export type ModelShows = "name" | "photo" | "sizes";

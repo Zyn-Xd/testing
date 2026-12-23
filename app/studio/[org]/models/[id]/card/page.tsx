@@ -1,8 +1,7 @@
 import { photoSrc } from "@/components/studio/models/badges";
 import { PrintButton } from "@/components/studio/models/print-button";
 import { ButtonLink, PageHead } from "@/components/studio/ui";
-import { sizeText } from "@/lib/format";
-import { sizes } from "@/lib/platform/models/rules";
+import { measurementFacts } from "@/lib/platform/models/facts";
 import { loadModel } from "../load";
 
 // The site's print styles look for #comp and .flip. On screen both sides are shown at once, so the turning is switched off.
@@ -13,16 +12,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const { org } = member;
   const src = (id: string) => photoSrc(org.handle, model.id, id, "big");
   const others = model.photos.filter((p) => p.book === "portfolio" && p.id !== model.coverId).slice(0, 4);
-  const latest = model.measurements[0];
-  const facts = latest
-    ? [
-        ...sizes.flatMap(({ key, name }) => {
-          const value = latest[key];
-          return value === null ? [] : [[name, key === "shoe" ? String(value) : `${sizeText(value, "cm", "en")} / ${sizeText(value, "in", "en", name)}`]];
-        }),
-        ...[["Hair", latest.hair], ["Eyes", latest.eyes]].filter(([, value]) => value),
-      ]
-    : [];
+  const facts = model.measurements[0] ? measurementFacts(model.measurements[0]) : [];
 
   return (
     <>

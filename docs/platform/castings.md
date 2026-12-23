@@ -15,7 +15,7 @@ Castings run from a client's brief to a booking. Packages show a client some mod
 
 `/s/castings/<token>`. Only the token's hash is kept, so a link is shown once. Each time the page is loaded adds one to a number; nothing about the visitor is kept with it. Reloads and apps that preview links count too. Answering goes through the shared `limit()`, which keeps a hashed address for a day to stop abuse.
 
-Client pages get models only from `publicModelDetails` in `lib/platform/castings/shared.ts`. Join public measurements and photos there.
+Client pages get models only from `publicModelDetails` in `lib/platform/castings/shared.ts`: name, photos and newest measurements. Under-18s have no digitals or measurements there. Photos come from `/api/s/castings/<token>/photos/<photo>`, which checks the link every time.
 
 ## Tables (0040)
 
@@ -28,6 +28,5 @@ Under `/api/studio/<org>/castings`: `/`, `/<id>`, `/<id>/status`, `/<id>/people`
 ## Not done
 
 - Nothing is emailed. Links are copied and sent by hand, and nobody is told about appointments.
-- Client pages show names, without measurements or photos.
 - A client's answers don't move people through a casting's stages; staff do that.
 - Appointments in one casting can't run side by side, for example in two rooms.

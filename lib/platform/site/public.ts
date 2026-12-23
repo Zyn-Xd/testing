@@ -1,8 +1,10 @@
 import { cache } from "react";
 import { env } from "@/lib/server/env";
+import { publicModels } from "../models/public";
+import type { Measurements } from "../models/types";
 import type { OrgKind } from "../types";
 import { findDraft, toDoc } from "./data";
-import type { SiteDoc, SiteImage } from "./types";
+import type { ModelShows, SiteDoc, SiteImage } from "./types";
 
 /** What a page of a public site is drawn from. */
 export type PublicSite = { orgId: string; kind: OrgKind; handle: string; doc: SiteDoc; publishedAt: number };
@@ -29,13 +31,33 @@ export const loadImages = cache(async (orgId: string, ids: string): Promise<Map<
   return new Map(results.map((image) => [image.id, image]));
 });
 
-export type PublicModel = { id: string; name: string };
-/**
- * Everything the public may know about the models on a site: for now, their names.
- * This is the one place to join the `models` module's public details and photos. Keep the join on site_models,
- * because it holds the staff's one-by-one choice, and add only fields that module marks as public.
- */
+export type PublicModel = { id: string; name: string; photo: string | null; measurements: Measurements | null };
+type Chosen = { id: string; name: string; shows: ModelShows };
+
+/** Adds what staff chose to show of each model. Only portfolio photos are used, and under-18s are always name only. */
+async function withDetails(orgId: string, chosen: Chosen[]): Promise<PublicModel[]> {
+  const details = new Map((await publicModels(orgId, chosen.filter((m) => m.shows !== "name").map((m) => m.id))).map((m) => [m.id, m]));
+  return chosen.map(({ id, name, shows }) => {
+    const model = details.get(id);
+    if (!model || model.minor) return { id, name, photo: null, measurements: null };
+    return { id, name, photo: model.photos.find((p) => p.book === "portfolio")?.id ?? null, measurements: shows === "sizes" ? model.measurements : null };
+  });
+}
+
+/** Everything the public may know about the models on a site. Keep the join on site_models, because it holds the staff's one-by-one choice. */
 export async function loadPublicModels(orgId: string): Promise<PublicModel[]> {
-  const { results } = await env.DB.prepare("SELECT m.id, m.name FROM site_models s JOIN models m ON m.id = s.model_id AND m.org_id = s.org_id WHERE s.org_id = ? AND m.status = 'active' ORDER BY s.position, m.name LIMIT 200").bind(orgId).all<PublicModel>();
-  return results;
+  const { results } = await env.DB.prepare("SELECT m.id, m.name, s.shows FROM site_models s JOIN models m ON m.id = s.model_id AND m.org_id = s.org_id WHERE s.org_id = ? AND m.status = 'active' ORDER BY s.position, m.name LIMIT 200").bind(orgId).all<Chosen>();
+  return withDetails(orgId, results);
+}
+
+/** Whose photo this is, if it is the one the site shows of them. `live` says whether the site is published. */
+export async function photoOnSite(handle: string, photoId: string): Promise<{ orgId: string; modelId: string; live: boolean } | null> {
+  const row = await env.DB.prepare(
+    `SELECT o.id AS org_id, m.id, m.name, s.shows, EXISTS (SELECT 1 FROM sites w WHERE w.org_id = o.id AND w.live_version IS NOT NULL) AS live
+    FROM orgs o JOIN model_photos p ON p.org_id = o.id JOIN models m ON m.id = p.model_id AND m.org_id = o.id JOIN site_models s ON s.model_id = m.id AND s.org_id = o.id
+    WHERE o.handle = ? AND p.id = ? AND m.status = 'active'`,
+  ).bind(handle, photoId).first<Chosen & { org_id: string; live: number }>();
+  if (!row) return null;
+  const [model] = await withDetails(row.org_id, [row]);
+  return model.photo === photoId ? { orgId: row.org_id, modelId: row.id, live: row.live === 1 } : null;
 }

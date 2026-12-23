@@ -3,18 +3,29 @@ import { DeletePackage } from "@/components/studio/castings/delete-package";
 import { PackageLinks } from "@/components/studio/castings/package-links";
 import { Badge, ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
+import { photoSrc } from "@/components/studio/models/badges";
 import { packageDetail } from "@/lib/platform/castings/packages";
 import { found } from "@/lib/platform/castings/pages";
 import { answerNames, answers as answerKinds, dayIn, linkState } from "@/lib/platform/castings/rules";
+import { publicModels } from "@/lib/platform/models/public";
 import { can } from "@/lib/platform/permissions";
+import type { PublicModel } from "@/lib/platform/models/types";
 import { pageMember } from "@/lib/platform/session";
 
+/** Says what the client's page shows, so nobody has to open the link to check. */
+function clientSees(model?: PublicModel) {
+  if (!model) return "Archived, so the client doesn’t see them.";
+  const { photos, measurements } = model;
+  const count = photos.length ? `${photos.length} ${photos.length === 1 ? "photo" : "photos"}` : "no photos yet";
+  return `The client sees ${count}${measurements ? " and measurements" : ""}.${model.minor ? " Under 18, so digitals and measurements are left out." : ""}`;
+}
 const tones = { yes: "good", maybe: "warn", no: "bad" } as const;
 
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { org: handle, id } = await params;
   const { org, role } = await pageMember(handle);
   const { pack, items, links, answers } = await found(packageDetail(org.id, id));
+  const seen = new Map((await publicModels(org.id, items.map((item) => item.model_id))).map((model) => [model.id, model]));
   const canWrite = can(role, "write");
   const base = `/studio/${org.handle}/castings`;
   const now = Date.now();
@@ -33,8 +44,10 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
           {pack.intro && <p className="mt-4 whitespace-pre-line wrap-anywhere">{pack.intro}</p>}
           <ol className="mt-4 divide-y divide-line">
             {items.map((item, i) => (
-              <li key={item.model_id} className="py-4">
+              <li key={item.model_id} className="flow-root py-4">
+                {seen.get(item.model_id)?.photos[0] && <img src={photoSrc(org.handle, item.model_id, seen.get(item.model_id)!.photos[0].id)} alt="" loading="lazy" className="float-right ml-4 aspect-4/5 w-20 rounded-[10px] bg-line object-cover object-[50%_20%]" />}
                 <b>{i + 1}. {item.name}</b>
+                <p className="text-soft">{clientSees(seen.get(item.model_id))} <Link href={`/studio/${org.handle}/models/${item.model_id}`} className="underline underline-offset-4">Open<span className="sr-only"> {item.name}</span></Link></p>
                 {item.note && <p className="whitespace-pre-line wrap-anywhere text-soft">{item.note}</p>}
                 <ul className="mt-2 grid gap-2">
                   {given.filter((a) => a.model_id === item.model_id).map((a) => (

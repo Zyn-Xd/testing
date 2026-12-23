@@ -1,3 +1,5 @@
+import type { Measurements, Photo } from "../models/types";
+
 export type CastingStatus = "draft" | "open" | "closed";
 export type Stage = "suggested" | "sent" | "shortlisted" | "callback" | "chosen" | "passed";
 export type Answer = "yes" | "maybe" | "no";
@@ -20,5 +22,5 @@ export type PackageAnswer = { link_id: string; model_id: string; answer: Answer 
 export type PackageDetail = { pack: PackageRow; items: PackageItem[]; links: PackageLink[]; answers: PackageAnswer[] };
 
 /** What a client may see about a model. */
-export type PublicModel = { id: string; name: string };
+export type PublicModel = { id: string; name: string; photos: Photo[]; measurements: Measurements | null };
 export type SharedPackage = { title: string; intro: string; org: string; ends: string; models: (PublicModel & { note: string; answer: Answer | null; comment: string })[] };

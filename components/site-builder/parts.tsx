@@ -7,6 +7,8 @@ import type { View } from "./view";
 
 export const imagePath = (handle: string, id: string, size: "big" | "small" = "big") => `/m/${handle}/image/${id}${size === "small" ? "-s" : ""}`;
 
+export const modelPhotoPath = (handle: string, id: string) => `/m/${handle}/model-photo/${id}`;
+
 /** A photo with its real size, so the page never jumps while it loads. Nothing when the photo is gone. */
 export function Photo({ view, id, sizes, first, className }: { view: View; id: string; sizes: string; first?: boolean; className?: string }) {
   const image = view.images.get(id);

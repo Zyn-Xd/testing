@@ -33,11 +33,11 @@ The primary key of `site_enquiries` is what makes a message become an enquiry on
 
 ## Joining model details
 
-`loadPublicModels` in `lib/platform/site/public.ts` is the one place to add public details and photos from the models module. `Models` in `components/site-builder/sections.tsx` draws them.
+`site_models.shows` is what visitors see of each model: `name`, `photo` or `sizes` (photo and measurements). `loadPublicModels` in `lib/platform/site/public.ts` applies it. Only one portfolio photo is public, at `/m/<handle>/model-photo/<id>`, and under-18s are always name only. `Models` in `components/site-builder/sections.tsx` draws them.
 
 ## Not done
 
-- Models show as names only, without photos, details or their own pages.
+- Models don’t have their own pages.
 - No custom domains, and no email when a message arrives.
 - `<html lang>` comes from the shared layout and follows the visitor's browser. The site sets the right language on its own content.
 - `robots.txt` doesn't list these sitemaps, so each workspace has to give its own to search engines.

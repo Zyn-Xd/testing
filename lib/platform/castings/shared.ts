@@ -1,17 +1,18 @@
 import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
 import { type Input, oneOf, text } from "../input";
+import { getPhotoFile, type PhotoSize } from "../models/photos";
+import { publicModels } from "../models/public";
 import { hashToken } from "../secrets";
 import { answers, dayIn } from "./rules";
 import type { Answer, PublicModel, SharedPackage } from "./types";
 
 /**
- * The one place client-facing pages get models from. When the models module has public measurements and photos,
- * join them here and add them to PublicModel. Never add emails, statuses or anything else private.
+ * The one place client-facing pages get models from. Never add emails, statuses or anything else private.
+ * Whether someone is under 18 stays here too: it is why their measurements are missing, and not the client's business.
  */
 export async function publicModelDetails(orgId: string, modelIds: string[]): Promise<Map<string, PublicModel>> {
-  const { results } = await env.DB.prepare("SELECT id, name FROM models WHERE org_id = ? AND id IN (SELECT value FROM json_each(?))").bind(orgId, JSON.stringify(modelIds)).all<PublicModel>();
-  return new Map(results.map((model) => [model.id, model]));
+  return new Map((await publicModels(orgId, modelIds)).map(({ minor: _, ...model }) => [model.id, model]));
 }
 
 const isToken = (token: string) => /^[0-9a-f]{64}$/.test(token);
@@ -38,6 +39,18 @@ export async function openPackage(token: string): Promise<SharedPackage | null> 
     return model ? [{ ...model, note, answer, comment }] : [];
   });
   return { title: pack.title, intro: pack.intro, org: pack.org, ends: dayIn(pack.timezone, link.expires_at), models };
+}
+
+/** A photo of someone in the package. Null when the link doesn't work, or the photo isn't one its page shows. */
+export async function sharedPhoto(token: string, photoId: string, size: PhotoSize) {
+  if (!isToken(token)) return null;
+  const found = await env.DB.prepare(
+    `SELECT l.org_id, p.model_id FROM package_links l JOIN package_models m ON m.package_id = l.package_id JOIN model_photos p ON p.model_id = m.model_id AND p.org_id = l.org_id
+    WHERE l.hash = ? AND l.cancelled_at IS NULL AND l.expires_at > ? AND p.id = ?`,
+  ).bind(await hashToken(token), Date.now(), photoId).first<{ org_id: string; model_id: string }>();
+  if (!found) return null;
+  const model = (await publicModelDetails(found.org_id, [found.model_id])).get(found.model_id);
+  return model?.photos.some((p) => p.id === photoId) ? getPhotoFile(found.org_id, found.model_id, photoId, size) : null;
 }
 
 /** Saves what a client thinks of one model. The link is checked in the same statement, so a cancelled one can't slip through. */

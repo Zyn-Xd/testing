@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { measurementFacts } from "@/lib/platform/models/facts";
+import type { PublicModel } from "@/lib/platform/site/public";
 import type { Section, SectionOf, SectionType, Tone } from "@/lib/platform/site/types";
 import { inLang, siteWords } from "@/lib/platform/site/words";
 import type { Both } from "@/lib/types";
 import { ContactForm } from "./contact-form";
-import { Heading, LinkButton, Photo } from "./parts";
+import { Heading, LinkButton, modelPhotoPath, Photo } from "./parts";
 import type { View } from "./view";
 
 type Props<T extends SectionType> = { view: View; section: SectionOf<T>; main: boolean };
@@ -80,6 +82,28 @@ function Photos({ view, section: s, main }: Props<"photos">) {
   );
 }
 
+function ModelFacts({ view, model: m }: { view: View; model: PublicModel }) {
+  if (!m.measurements) return null;
+  return (
+    <dl className="mt-2 grid gap-1 font-sans text-[15px] leading-snug font-normal tracking-normal text-soft">
+      {measurementFacts(m.measurements, view.lang).map(([name, value]) => <div key={name} className="flex flex-wrap gap-x-2"><dt>{name}</dt><dd className="text-ink">{value}</dd></div>)}
+    </dl>
+  );
+}
+
+function ModelCard({ view, model: m }: { view: View; model: PublicModel }) {
+  const src = m.photo && modelPhotoPath(view.site.handle, m.photo);
+  return (
+    <li className="min-w-0">
+      {src
+        ? <img src={src} srcSet={`${src}-s 480w, ${src} 1400w`} sizes="(min-width: 1024px) 24vw, 46vw" alt={siteWords[view.lang].photo.replace("{name}", () => m.name)} loading="lazy" decoding="async" className="aspect-4/5 w-full rounded-(--corner) bg-card object-cover object-[50%_20%]" />
+        : <div aria-hidden className="aspect-4/5 rounded-(--corner) bg-card" />}
+      <h3 className="mt-3 text-[clamp(20px,2vw,28px)] leading-tight break-words">{m.name}</h3>
+      <ModelFacts view={view} model={m} />
+    </li>
+  );
+}
+
 function Models({ view, section: s, main }: Props<"models">) {
   const models = s.show === "all" ? view.models : view.models.filter((m) => s.models.includes(m.id));
   if (!models.length) return null;
@@ -89,9 +113,13 @@ function Models({ view, section: s, main }: Props<"models">) {
         <Heading main={main} {...inLang(view.lang, s.heading)} />
         <Words view={view} text={s.intro} className={lead} />
       </div>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-x-10 gap-y-5">
-        {models.map((m) => <li key={m.id} className="site-heading font-display text-[clamp(34px,4vw,56px)] break-words">{m.name}</li>)}
-      </ul>
+      {models.some((m) => m.photo) ? (
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">{models.map((m) => <ModelCard key={m.id} view={view} model={m} />)}</ul>
+      ) : (
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-x-10 gap-y-5">
+          {models.map((m) => <li key={m.id} className="site-heading font-display text-[clamp(34px,4vw,56px)] break-words">{m.name}<ModelFacts view={view} model={m} /></li>)}
+        </ul>
+      )}
     </section>
   );
 }
