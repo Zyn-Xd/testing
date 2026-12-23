@@ -24,3 +24,10 @@ test("a private link that has ended answers with not found, whatever it was for"
     assert.match(answer.data, /Ask (whoever|the person who) sent it|This link|for a new one/, kind);
   }
 });
+
+test("the studio can be used from the keyboard without going through the menu each time", async () => {
+  const me = await workspace();
+  const html = (await me.call("GET", me.page("models"))).data;
+  const [skip, menu, main] = [html.indexOf('href="#main"'), html.indexOf('aria-label="Studio"'), html.indexOf('<main id="main"')];
+  assert.ok(skip > 0 && skip < menu && menu < main);
+});

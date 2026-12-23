@@ -13,8 +13,9 @@ export default async function Layout({ children, params }: { children: ReactNode
   const links = modules.filter((m) => m.ready && can(role, m.needs)).map(({ path, name, group, icon }) => ({ path, name, group, icon }));
   return (
     <div className="min-h-svh lg:grid lg:grid-cols-[228px_minmax(0,1fr)] print:block">
+      <a href="#main" className="absolute left-4 z-50 -translate-y-24 rounded-[10px] bg-ink px-4 py-3 font-semibold text-page focus:translate-y-4 print:hidden">Skip to the page</a>
       <StudioMenu name={org.name} handle={org.handle} person={user.name} links={links} />
-      <main className="mx-auto w-full max-w-[1280px] px-5 pt-7 pb-24 sm:px-8">{children}</main>
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1280px] px-5 outline-none pt-7 pb-24 sm:px-8">{children}</main>
     </div>
   );
 }
