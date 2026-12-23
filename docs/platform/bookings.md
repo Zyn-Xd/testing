@@ -36,6 +36,7 @@ A job made by another module may have no `booking_details` row; everything copes
 | --- | --- |
 | `GET`, `POST` / | List with filters, add |
 | `GET` /calendar, `GET` /`<id>`/calendar | Calendar files |
+| `GET` /export | The filtered list as a spreadsheet |
 | `GET`, `PUT`, `DELETE` /`<id>` | Read, edit, delete |
 | `POST` /`<id>`/status | Move to another status (`from`, `to`, `until`, `reason`) |
 | `POST` /`<id>`/models, `PUT`, `DELETE` /`<id>`/models/`<model>` | Add a model, set the fee, take off |

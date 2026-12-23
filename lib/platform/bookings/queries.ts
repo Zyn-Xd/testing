@@ -40,6 +40,10 @@ export async function listBookings(member: Member, filters: Filters) {
   return { bookings: rows.results.map(toLine), total, pages: Math.max(1, Math.ceil(total / PER_PAGE)) };
 }
 
+/** Everything that matches the filters, for a spreadsheet, in the list's order. */
+export const exportLines = async (member: Member, filters: Filters) =>
+  (await env.DB.prepare(`${line(can(member.role, "money"))} ${matching} ORDER BY j.starts_on IS NOT NULL, j.starts_on DESC, j.created_at DESC, j.id LIMIT 10000`).bind(...values(member, filters)).all<RawLine>()).results.map(toLine);
+
 /** The board: the soonest open bookings, and the latest finished ones. */
 export async function boardBookings(member: Member) {
   const [open, closed] = await env.DB.batch<RawLine>([
