@@ -36,6 +36,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
     <>
       <PageHead title={model.name} note={[model.pronouns, model.city].filter(Boolean).join(", ") || undefined}>
         <ButtonLink href={`/studio/${path}/card`} look="quiet">Comp card</ButtonLink>
+        {canWrite && <ButtonLink href={`/studio/${member.org.handle}/messages/write?model=${model.id}`} look="quiet">Write a message</ButtonLink>}
         {canWrite && <ButtonLink href={`/studio/${path}/edit`}>Edit details</ButtonLink>}
       </PageHead>
       <div className="mb-4"><ModelBadges status={model.status} minor={model.minor} /></div>

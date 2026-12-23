@@ -1,0 +1,2 @@
+-- Words the team writes again and again, with gaps filled from a booking, model or client. Nothing here is sent by us.
+CREATE TABLE message_templates (id TEXT PRIMARY KEY, org_id TEXT NOT NULL REFERENCES orgs(id) ON DELETE CASCADE, name TEXT NOT NULL COLLATE NOCASE, about TEXT NOT NULL CHECK (about IN ('job', 'model', 'client')), subject TEXT NOT NULL, body TEXT NOT NULL, updated_at INTEGER NOT NULL, UNIQUE (org_id, name));

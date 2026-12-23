@@ -44,7 +44,7 @@ export default async function Page({ params, searchParams }: Props) {
       <PageHead title={client.name} note={clientTypes[client.type]}>
         {client.status === "archived" && <Badge>Archived</Badge>}
         {money && <ButtonLink look="quiet" href={`${base}/${id}/statement`}>Statement</ButtonLink>}
-        {canWrite && <><ButtonLink href={`${base}/${id}/edit`}>Change</ButtonLink><ButtonLink look="quiet" href={`${base}/${id}/merge`}>Merge</ButtonLink><StatusButton org={org.handle} id={id} status={client.status} /></>}
+        {canWrite && <><ButtonLink look="quiet" href={`/studio/${org.handle}/messages/write?client=${id}`}>Write a message</ButtonLink><ButtonLink href={`${base}/${id}/edit`}>Change</ButtonLink><ButtonLink look="quiet" href={`${base}/${id}/merge`}>Merge</ButtonLink><StatusButton org={org.handle} id={id} status={client.status} /></>}
       </PageHead>
       <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
         <div className="grid gap-5">

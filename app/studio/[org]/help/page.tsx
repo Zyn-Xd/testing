@@ -26,6 +26,7 @@ const answers: Answer[] = [
   { q: "A client asks what they still owe.", needs: "money", a: (to) => <>Open them from {to("clients", "Clients")} and choose Statement. You can print it or download it.</> },
   { q: "Which clients have stopped booking?", needs: "money", a: (to) => <>{to("reports/clients", "Client habits")} compares each client with their own usual gap and shows who has gone quiet.</> },
   { q: "Does this send emails?", a: () => "No. Invoices, contracts, packages and call sheets have private links that you copy and send yourself." },
+  { q: "I write the same message again and again.", needs: "write", a: (to) => <>Save it once in {to("messages", "Message templates")}. Then choose Write a message on a booking, model or client: names, dates and places are filled in, and it opens in your own mail app.</> },
   { q: "What if someone forgets their password?", a: () => <>One of their recovery codes lets them choose a new one. Everyone should make a set on <Link href="/account" className={link}>their account page</Link> and keep it somewhere safe. Without one, a forgotten password can’t be changed.</> },
   { q: "Who can see what?", a: (to) => <>Viewers can look. Bookers can also change models, clients and bookings. Managers and owners can also see fees and invoices, run the website and look after the {to("team", "team")}. Only owners can hand over or delete the workspace.</> },
   { q: "Can I take everything with me?", needs: "manage", a: (to) => <>Yes. An owner can download the whole workspace in {to("team/settings", "Settings")}.</> },
