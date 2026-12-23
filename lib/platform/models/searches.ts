@@ -7,7 +7,7 @@ import { readFilters } from "./read";
 import { sizes } from "./rules";
 
 const MOST = 30;
-const kept = ["search", "status", "tag", "skill", "branch", "from", "to", ...sizes.flatMap(({ key }) => [`${key}Min`, `${key}Max`])];
+const kept = ["search", "status", "tag", "skill", "branch", "from", "to", ...sizes.flatMap(({ key }) => [`${key}Min`, `${key}Max`]), "sort"];
 
 export type SavedSearch = { id: string; name: string; query: string };
 /** The part of an address that says what is searched for, always in the same order, so two like searches look the same. */

@@ -12,6 +12,9 @@ export const LATEST = "LEFT JOIN model_measurements s ON s.model_id = m.id AND s
 /** The chosen cover, or else the first photo there is. */
 export const COVER = "coalesce(d.cover_id, (SELECT p.id FROM model_photos p WHERE p.model_id = m.id AND p.org_id = m.org_id ORDER BY p.book = 'digitals', p.position LIMIT 1))";
 
+/** People without a height go last, whichever way round it is. */
+const orders: Record<Filters["sort"], string> = { name: "", newest: "m.created_at DESC, ", tallest: "s.height DESC NULLS LAST, ", shortest: "s.height NULLS LAST, " };
+
 type Found = Omit<ListedModel, "minor" | "tags"> & { minor: number; tags: string };
 
 export async function findModels({ org, role }: Member, filters: Filters): Promise<{ models: ListedModel[]; total: number; pages: number }> {
@@ -52,7 +55,7 @@ export async function findModels({ org, role }: Member, filters: Filters): Promi
       `SELECT m.id, m.name, m.status, coalesce(d.city, '') AS city, coalesce(d.born_on > ?, 0) AS minor, ${COVER} AS coverId, s.height,
        (SELECT json_group_array(label) FROM (SELECT label FROM model_labels l WHERE l.model_id = m.id AND l.org_id = m.org_id AND l.kind = 'tag' ORDER BY label)) AS tags,
        (SELECT group_concat(t.note, ', ') FROM model_dates t WHERE t.model_id = m.id AND t.org_id = m.org_id AND t.kind = 'travel' AND t.starts_on <= ? AND t.ends_on >= ?) AS travel
-       ${tables} ORDER BY m.name COLLATE NOCASE, m.id LIMIT ? OFFSET ?`,
+       ${tables} ORDER BY ${orders[filters.sort]}m.name COLLATE NOCASE, m.id LIMIT ? OFFSET ?`,
     ).bind(adultIfBornBy(todayIn(org.timezone)), filters.to, filters.from, ...values, PAGE_SIZE, (filters.page - 1) * PAGE_SIZE),
     env.DB.prepare(`SELECT count(*) AS total ${tables}`).bind(...values),
   ]);

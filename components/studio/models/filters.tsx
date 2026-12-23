@@ -1,4 +1,4 @@
-import type { Filters } from "@/lib/platform/models/read";
+import { type Filters, sorts } from "@/lib/platform/models/read";
 import { sizes } from "@/lib/platform/models/rules";
 import { Pick } from "../bookings/pick";
 import { Button, Input, Select } from "../ui";
@@ -14,6 +14,7 @@ export function RosterFilters({ action, filters, tags, skills, branches }: { act
         <Input label="Search by name or city" name="search" type="search" maxLength={100} defaultValue={filters?.search} className="flex-[2_1_220px]" />
         <div className="flex-[1_1_160px]"><Select label="Tag" name="tag" options={["", ...tags]} defaultValue={filters?.tag} /></div>
         {branches.length > 1 && <div className="flex-[1_1_160px]"><Pick label="Branch" name="branch" empty="Any" options={branches} defaultValue={filters?.branch} /></div>}
+        <div className="flex-[1_1_160px]"><Pick label="Order" name="sort" options={Object.entries(sorts).map(([value, name]) => ({ value, name }))} defaultValue={filters?.sort} /></div>
         <Button type="submit">Search</Button>
       </div>
       <details open={more} className="mt-3">

@@ -35,7 +35,7 @@ export default async function Page({ params, searchParams }: Props) {
   const several = canWrite && asked.get("several") === "1";
   const page = filters?.page ?? 1;
   const linkTo = (change: Record<string, string>) => `${base}?${new URLSearchParams({ ...Object.fromEntries(asked), ...change })}`;
-  const filtered = [...asked.keys()].some((key) => key !== "page" && key !== "several" && !(key === "status" && asked.get(key) === "current"));
+  const filtered = [...asked.keys()].some((key) => key !== "page" && key !== "several" && key !== "sort" && !(key === "status" && asked.get(key) === "current"));
 
   return (
     <>

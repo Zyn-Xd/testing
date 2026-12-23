@@ -52,7 +52,9 @@ export function readDates(input: Input): { kind: DateKind; startsOn: string; end
 }
 
 export const statusFilters = ["current", "active", "paused", "archived"] as const;
+export const sorts = { name: "Name", newest: "Newest first", tallest: "Tallest first", shortest: "Shortest first" } as const;
 export type Filters = {
+  sort: keyof typeof sorts;
   search: string;
   status: (typeof statusFilters)[number];
   tag: string;
@@ -84,6 +86,7 @@ export function readFilters(params: URLSearchParams): Filters {
     tag: text(params.get("tag"), "The tag", 40, false),
     skill: text(params.get("skill"), "The skill", 40, false),
     branch: text(params.get("branch"), "The branch", 60, false),
+    sort: oneOf(params.get("sort") || "name", Object.keys(sorts) as (keyof typeof sorts)[], "The order"),
     from,
     to,
     ranges,

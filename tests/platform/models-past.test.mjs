@@ -27,3 +27,15 @@ test("a model's earlier work and dates have their own page", async () => {
   assert.ok(viewer.includes("Old shoot") && viewer.includes("Unavailable") && !viewer.includes("An operation"), "a reason stays with people who change records");
   assert.equal((await other.call("GET", other.page(`models/${ada}/past`))).status, 404);
 });
+
+test("the roster can be put in another order", async () => {
+  const me = await agency();
+  const ids = {};
+  for (const [name, height] of [["Cleo", 170], ["Ada", 181], ["Bea", null]]) {
+    ids[name] = await me.model(name);
+    if (height) await me.send(200, "PUT", `models/${ids[name]}/measurements`, { takenOn: today, height });
+  }
+  const order = async (sort) => (await me.send(200, "GET", `models?sort=${sort}`)).models.map(({ name }) => name).join();
+  assert.deepEqual([await order(""), await order("newest"), await order("tallest"), await order("shortest")], ["Ada,Bea,Cleo", "Bea,Ada,Cleo", "Ada,Cleo,Bea", "Cleo,Ada,Bea"]);
+  await me.send(400, "GET", "models?sort=name%20DESC");
+});
