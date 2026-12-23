@@ -44,11 +44,13 @@ export async function listBookings(member: Member, filters: Filters) {
 export const exportLines = async (member: Member, filters: Filters) =>
   (await env.DB.prepare(`${line(can(member.role, "money"))} ${matching} ORDER BY j.starts_on IS NOT NULL, j.starts_on DESC, j.created_at DESC, j.id LIMIT 10000`).bind(...values(member, filters)).all<RawLine>()).results.map(toLine);
 
-/** The board: the soonest open bookings, and the latest finished ones. */
-export async function boardBookings(member: Member) {
+/** The board: the soonest open bookings, and the latest finished ones. A model or branch narrows both. */
+export async function boardBookings(member: Member, { model, branch }: Pick<Filters, "model" | "branch">) {
+  const values = [member.org.id, todayIn(member.org.timezone), model, branch];
+  const only = `${from} AND ${withModel(3)} AND (?4 = '' OR j.branch_id = ?4 OR (?4 = 'none' AND j.branch_id IS NULL))`;
   const [open, closed] = await env.DB.batch<RawLine>([
-    env.DB.prepare(`${line(false)} ${from} AND j.status IN ('enquiry', 'option', 'confirmed') ORDER BY j.starts_on IS NULL, j.starts_on, j.id LIMIT ${MOST_ON_BOARD}`).bind(member.org.id, todayIn(member.org.timezone)),
-    env.DB.prepare(`${line(false)} ${from} AND j.status IN ('done', 'cancelled') ORDER BY j.updated_at DESC, j.id LIMIT 30`).bind(member.org.id, todayIn(member.org.timezone)),
+    env.DB.prepare(`${line(false)} ${only} AND j.status IN ('enquiry', 'option', 'confirmed') ORDER BY j.starts_on IS NULL, j.starts_on, j.id LIMIT ${MOST_ON_BOARD}`).bind(...values),
+    env.DB.prepare(`${line(false)} ${only} AND j.status IN ('done', 'cancelled') ORDER BY j.updated_at DESC, j.id LIMIT 30`).bind(...values),
   ]);
   return { bookings: [...open.results, ...closed.results].map(toLine), full: open.results.length === MOST_ON_BOARD };
 }
