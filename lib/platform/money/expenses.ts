@@ -13,8 +13,22 @@ const columns = `e.id, e.spent_on, e.category, e.supplier, e.description, e.amou
   FROM money_expenses e LEFT JOIN clients c ON c.id = e.client_id
   LEFT JOIN money_documents d ON d.id = (SELECT l.document_id FROM money_lines l JOIN money_documents x ON x.id = l.document_id WHERE l.expense_id = e.id AND x.state <> 'void')`;
 
-export async function listExpenses(orgId: string, page: number) {
-  const { results } = await env.DB.prepare(`SELECT ${columns} WHERE e.org_id = ? ORDER BY e.spent_on DESC, e.id LIMIT ? OFFSET ?`).bind(orgId, PAGE + 1, (page - 1) * PAGE).all<ExpenseRow>();
+/** Both are empty for everything. They come from the address, so anything odd counts as empty. */
+export type ExpenseFilter = { year: string; category: string };
+export const readExpenseFilter = (year: unknown, category: unknown): ExpenseFilter => ({ year: typeof year === "string" && /^20\d\d$/.test(year) ? year : "", category: expenseCategories.find((name) => name === category) ?? "" });
+const FOUND = "e.org_id = ?1 AND (?2 = '' OR substr(e.spent_on, 1, 4) = ?2) AND (?3 = '' OR e.category = ?3)";
+
+/** What each category cost, the biggest first, and which years there are. */
+export async function expenseSums(orgId: string, { year }: ExpenseFilter) {
+  const [sums, years] = await env.DB.batch<Record<string, unknown>>([
+    env.DB.prepare("SELECT category, count(*) AS count, sum(amount) AS amount FROM money_expenses WHERE org_id = ?1 AND (?2 = '' OR substr(spent_on, 1, 4) = ?2) GROUP BY category ORDER BY amount DESC, category").bind(orgId, year),
+    env.DB.prepare("SELECT DISTINCT substr(spent_on, 1, 4) AS year FROM money_expenses WHERE org_id = ? ORDER BY year DESC LIMIT 50").bind(orgId),
+  ]);
+  return { sums: sums.results as { category: string; count: number; amount: number }[], years: years.results.map((row) => String(row.year)) };
+}
+
+export async function listExpenses(orgId: string, page: number, { year, category }: ExpenseFilter) {
+  const { results } = await env.DB.prepare(`SELECT ${columns} WHERE ${FOUND} ORDER BY e.spent_on DESC, e.id LIMIT ?4 OFFSET ?5`).bind(orgId, year, category, PAGE + 1, (page - 1) * PAGE).all<ExpenseRow>();
   return { rows: results.slice(0, PAGE), more: results.length > PAGE };
 }
 /** Expenses to charge on that aren't on an invoice yet. */

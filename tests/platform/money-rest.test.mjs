@@ -159,3 +159,16 @@ test("who owes what, by how late it is", async () => {
   assert.deepEqual(rows.slice(0, 3), [["Late payer", "–", "–", "£22.00", "–", "£33.00", "£55.00"], ["Test client", "£600.00", "£11.00", "–", "–", "–", "£611.00"], ["Everyone", "£600.00", "£11.00", "£22.00", "–", "£33.00", "£666.00"]]);
   await status(404, other.call("GET", me.page("money/owed")));
 });
+
+test("expenses by year and category", async () => {
+  const me = await moneyWorkspace();
+  for (const [spent_on, category, description, amount] of [["2024-05-01", "Travel", "Old train", 1000], ["2025-05-01", "Travel", "New train", 2000], ["2025-06-01", "Travel", "Taxi", 500], ["2025-07-01", "Office", "Paper", 300]]) await status(201, me.send("POST", "expenses", { spent_on, category, description, amount }));
+  const shown = async (query) => {
+    const html = await status(200, me.call("GET", me.page(`money/expenses${query}`)));
+    return [["Old train", "New train", "Taxi", "Paper"].filter((text) => html.includes(text)).join(), html.match(/£[\d.]+(?=<\/span><\/li><\/ul>)/)?.[0]];
+  };
+  assert.deepEqual(await shown(""), ["Old train,New train,Taxi,Paper", "£38.00"]);
+  assert.deepEqual(await shown("?year=2025"), ["New train,Taxi,Paper", "£28.00"]);
+  assert.deepEqual(await shown("?year=2025&category=Travel"), ["New train,Taxi", "£28.00"], "the sums are for the whole year");
+  assert.deepEqual(await shown("?year=x&category=Yachts"), ["Old train,New train,Taxi,Paper", "£38.00"]);
+});

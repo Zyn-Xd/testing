@@ -1,27 +1,51 @@
 import Link from "next/link";
 import { ExpenseActions, ExpenseForm } from "@/components/studio/money/expense-form";
-import { linkStyle, Pages, pageFrom } from "@/components/studio/money/parts";
-import { Card, Empty, PageHead, Table } from "@/components/studio/ui";
+import { Choice, linkStyle, Pages, pageFrom } from "@/components/studio/money/parts";
+import { Button, Card, Empty, PageHead, Table } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
 import { listCore } from "@/lib/platform/core";
-import { listExpenses } from "@/lib/platform/money/expenses";
+import { expenseSums, listExpenses, readExpenseFilter } from "@/lib/platform/money/expenses";
 import { todayFor } from "@/lib/platform/money/settings";
+import { expenseCategories } from "@/lib/platform/money/types";
 import { numberText } from "@/lib/platform/money/sums";
 import { moneyText } from "@/lib/platform/money";
 import { pageMember } from "@/lib/platform/session";
 
 export const metadata = { title: "Expenses" };
 
-export default async function Page({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: Promise<{ page?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: Promise<{ page?: string; year?: string; category?: string }> }) {
   const { org } = await pageMember((await params).org, "money");
-  const page = pageFrom((await searchParams).page);
-  const [{ rows, more }, clients, jobs] = await Promise.all([listExpenses(org.id, page), listCore("clients", org.id), listCore("jobs", org.id)]);
+  const query = await searchParams;
+  const page = pageFrom(query.page);
+  const filter = readExpenseFilter(query.year, query.category);
+  const [{ rows, more }, { sums, years }, clients, jobs] = await Promise.all([listExpenses(org.id, page, filter), expenseSums(org.id, filter), listCore("clients", org.id), listCore("jobs", org.id)]);
   const base = `/studio/${org.handle}/money`;
   const choices = { handle: org.handle, today: todayFor(org), clients: clients.map((c) => ({ value: c.id, label: c.name })), jobs: jobs.map((j) => ({ value: j.id, label: j.title })) };
+  const filtered = Boolean(filter.year || filter.category);
+  const address = (part: Record<string, string>) => `${base}/expenses?${new URLSearchParams(Object.entries({ ...filter, ...part }).filter(([, value]) => value))}`;
   return (
     <>
       <PageHead title="Expenses" />
       <Card title="Add an expense" className="mb-5"><ExpenseForm {...choices} /></Card>
+      {years.length > 0 && (
+        <Card title="What it went on" className="mb-5">
+          <form className="mb-4 flex flex-wrap items-end gap-3">
+            <Choice label="Year" name="year" empty="All years" options={years.map((year) => ({ value: year, label: year }))} defaultValue={filter.year} />
+            <Choice label="Category" name="category" empty="All categories" options={expenseCategories.map((name) => ({ value: name, label: name }))} defaultValue={filter.category} />
+            <Button type="submit" look="quiet">Show</Button>
+            {filtered && <Link href={`${base}/expenses`} className={linkStyle}>Show all</Link>}
+          </form>
+          <ul>
+            {sums.map(({ category, count, amount }) => (
+              <li key={category} className="flex flex-wrap justify-between gap-x-4 border-t border-line first:border-0">
+                <Link href={address({ category })} aria-current={category === filter.category ? "true" : undefined} className={`${linkStyle} no-underline hover:underline aria-[current]:underline`}>{category}</Link>
+                <span className="content-center tabular-nums"><span className="text-soft">{count === 1 ? "1 expense" : `${count} expenses`}, </span><b>{moneyText(amount, org.currency)}</b></span>
+              </li>
+            ))}
+            <li className="flex justify-between gap-4 border-t-2 border-line py-2.5 font-semibold"><span>{filter.year || "All years"}</span><span className="tabular-nums">{moneyText(sums.reduce((sum, row) => sum + row.amount, 0), org.currency)}</span></li>
+          </ul>
+        </Card>
+      )}
       {rows.length ? (
         <Table label="Expenses" head={["Date", "For", "Category", "Amount", "Charge to client", "Actions"]}>
           {rows.map((e) => (
@@ -35,8 +59,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             </tr>
           ))}
         </Table>
-      ) : <Empty><p>No expenses yet. Add the first one above.</p></Empty>}
-      <Pages page={page} more={more} href={(n) => `${base}/expenses?page=${n}`} />
+      ) : <Empty><p>{filtered ? "No expenses match. Try another year or category." : "No expenses yet. Add the first one above."}</p></Empty>}
+      <Pages page={page} more={more} href={(n) => address({ page: String(n) })} />
     </>
   );
 }
