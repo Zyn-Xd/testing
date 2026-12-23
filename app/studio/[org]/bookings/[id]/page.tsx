@@ -13,6 +13,7 @@ import { Comments } from "@/components/studio/comments";
 import { Files } from "@/components/studio/files";
 import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { addDays, datesText, optionRuns, rankName, todayIn } from "@/lib/platform/bookings/days";
+import { type Busy, busyOn } from "@/lib/platform/bookings/free";
 import { orMissing } from "@/lib/platform/bookings/missing";
 import { loadBooking } from "@/lib/platform/bookings/queries";
 import type { Booking } from "@/lib/platform/bookings/types";
@@ -29,16 +30,20 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const { org, role } = member;
   const [booking, everyone] = await Promise.all([orMissing(loadBooking(member, id)), listCore("models", org.id)]);
   const canWrite = can(role, "write");
-  const [faces, talk, files] = await Promise.all([facesOf(org, booking.models.map((m) => m.model_id)), talkAbout(member, "job", booking.id), canWrite ? listFiles(member, "job", booking.id) : []]);
+  const nobody: Busy = { away: [], booked: [] };
+  const [busy, faces, talk, files] = await Promise.all([booking.starts_on && booking.status !== "cancelled" ? busyOn(member, booking.id, booking.starts_on, booking.ends_on ?? booking.starts_on) : nobody, facesOf(org, booking.models.map((m) => m.model_id)), talkAbout(member, "job", booking.id), canWrite ? listFiles(member, "job", booking.id) : []]);
   const today = todayIn(org.timezone);
   const base = `/studio/${org.handle}/bookings`;
   const path = `${org.handle}/bookings/${booking.id}`;
+  const away = busy.away.filter((dates) => booking.models.some((m) => m.model_id === dates.model_id));
+  const awayText = (dates: (typeof away)[number]) => `${dates.name} can’t work ${datesText(dates.starts_on, dates.ends_on)}${dates.note ? ` (${dates.note})` : ""}.`;
+  const nameNow = (m: { id: string; name: string }) => (busy.booked.includes(m.id) ? `${m.name} (already booked)` : busy.away.some((dates) => dates.model_id === m.id) ? `${m.name} (away)` : m.name);
   const behind = booking.models.flatMap((model) =>
     optionRuns(booking.options.filter((o) => o.model_id === model.model_id))
       .filter((run) => run.state === "live" && run.rank > 1)
       .map((run) => `${model.name} is only ${rankName(run.rank).toLowerCase()} on ${datesText(run.from, run.to)}. Someone else is ahead.`),
   );
-  const others = everyone.filter((m) => m.status === "active" && !booking.models.some((on) => on.model_id === m.id)).map((m) => ({ value: m.id, name: m.name }));
+  const others = everyone.filter((m) => m.status === "active" && !booking.models.some((on) => on.model_id === m.id)).map((m) => ({ value: m.id, name: nameNow(m) }));
   const afterwards = addDays(booking.ends_on ?? booking.starts_on ?? today, 7);
   return (
     <>
@@ -56,7 +61,13 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
             <ul>{booking.clashes.map((c) => <li key={c.job_id + c.model_id}>{c.name}: <Link href={`${base}/${c.job_id}`} className="font-semibold underline">{c.title}</Link>, {datesText(c.starts_on, c.ends_on)}</li>)}</ul>
           </div>
         )}
-        {canWrite && <StatusMoves key={booking.status} path={path} status={booking.status} today={today} warnings={behind} />}
+        {away.length > 0 && booking.status !== "done" && (
+          <div className="rounded-[10px] border border-line bg-card p-4">
+            <p className="font-semibold">Someone is away on these dates</p>
+            <ul>{away.map((dates) => <li key={dates.model_id + dates.starts_on} className="wrap-anywhere">{awayText(dates)}</li>)}</ul>
+          </div>
+        )}
+        {canWrite && <StatusMoves key={booking.status} path={path} status={booking.status} today={today} warnings={[...away.map(awayText), ...behind]} />}
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <Details booking={booking} />

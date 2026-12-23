@@ -11,6 +11,7 @@ Adds, plans and tracks jobs from first enquiry to done. Uses the shared `jobs` a
 - **Options.** While a booking is on option it holds one row for each model and day. First, second and so on is counted from the live rows ahead, so nobody has to
   move anyone up. Leaving the option status, changing dates or taking a model off removes the rows that no longer fit. Bookings behind get a line in their history.
   An option holds to the end of its last day in the workspace's timezone. Renewing one that has ended puts it at the back.
+- **Away.** `free.ts` finds who is away or already confirmed on a booking's days. Being away is a warning, not a refusal, because plans change. The reason is only read for people with `write`.
 - **Usage.** `usage_until` is the last day the client may use the pictures. To do lists it from 30 days before to 30 days after. A copied booking doesn't keep it.
 - **Fees.** Only read from the database for people with the `money` permission. The history says a fee changed, not the amount.
 - **Call sheet.** `loadSheet` reads only what may be shown, for the print page and the private link alike. A contact's phone and email are on it only if someone ticked the box.
@@ -46,7 +47,6 @@ A job made by another module may have no `booking_details` row; everything copes
 
 - A clash is refused, with no way to override it. Two half-day jobs on one day for one model can't both be confirmed.
 - The order of options can't be changed by hand.
-- Unavailable dates kept by the models module aren't checked.
 - When an option runs out, the bookings behind move up but get no line in their history, because nothing runs at that moment.
 - If two people edit the details at once, the last one to save wins.
 - Nothing is sent: links and calendar files are copied or downloaded by hand.
