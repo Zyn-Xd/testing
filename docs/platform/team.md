@@ -22,7 +22,7 @@ and `team_guard`, which is always empty: see `lib/platform/team/save.ts`.
 
 ## Routes
 
-Under `/api/studio/<handle>/team/`: `members`, `members/<id>`, `owner`, `invites`, `invites/<id>`, `settings`, `settings/address`, `news`, `news/<id>`, `notices`, `notices/choices`, `branches`, `branches/<id>`, `branches/move`, `history`.
+Under `/api/studio/<handle>/team/`: `members`, `members/<id>`, `owner`, `invites`, `invites/<id>`, `settings`, `settings/address`, `news`, `news/<id>`, `notices`, `notices/choices`, `branches`, `branches/<id>`, `branches/move`, `history`, `history/export` (a spreadsheet of up to 10,000 lines, with the page’s filters).
 Under `/api/studio/account/`: the account itself, `email`, `password`, `devices`, `devices/<id>`, `data`.
 Under `/api/s/team/<token>`: accept while signed in, and `join` for a new account.
 

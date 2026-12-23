@@ -26,7 +26,7 @@ export default async function Page({ params, searchParams }: Props) {
     <>
       <PageHead title="Client habits" note="Who books, who has stopped, and who may need a call." />
       <ReportViews handle={org.handle} now="Clients" />
-      {kept && <p className="mb-6 max-w-[70ch] text-xl leading-snug">{`${kept.before} ${kept.before === 1 ? "client" : "clients"} booked in the year before last. ${kept.kept} of them, ${Math.round((kept.kept / kept.before) * 100)}%, booked again in the last year.`}</p>}
+      {kept && <p className="mb-6 max-w-[70ch] text-xl leading-snug">{`${kept.before} ${kept.before === 1 ? "client" : "clients"} booked between one and two years ago. ${kept.kept} of them, ${Math.round((kept.kept / kept.before) * 100)}%, booked again in the last year.`}</p>}
       {clients.length === 0 ? <Empty><p>Clients show here once they have a confirmed booking.</p></Empty> : (
         <>
           <nav aria-label="Which clients" className="mb-3 flex flex-wrap gap-2">

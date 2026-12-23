@@ -1,4 +1,5 @@
 import { env } from "../../server/env";
+import { writeCsv } from "../clients/csv";
 import type { Org } from "../types";
 import { isDay } from "../../format";
 import { dayEnd, dayStart } from "./time";
@@ -20,13 +21,23 @@ export function readFilter(params: Params): HistoryFilter {
 
 const WHERE = `a.org_id = ?1 AND (?2 = '' OR a.user_id = ?2) AND (?3 = '' OR a.action = ?3) AND (?4 = '' OR instr(lower(a.subject), lower(?4)) > 0) AND a.created_at >= ?5 AND a.created_at < ?6`;
 
+const valuesOf = (org: Org, filter: HistoryFilter) => [org.id, filter.person, filter.action, filter.words, filter.from ? dayStart(filter.from, org.timezone) : 0, filter.to ? dayEnd(filter.to, org.timezone) : Number.MAX_SAFE_INTEGER];
+
 export async function readHistory(org: Org, filter: HistoryFilter) {
-  const values = [org.id, filter.person, filter.action, filter.words, filter.from ? dayStart(filter.from, org.timezone) : 0, filter.to ? dayEnd(filter.to, org.timezone) : Number.MAX_SAFE_INTEGER];
+  const values = valuesOf(org, filter);
   const [lines, count] = await env.DB.batch<Record<string, unknown>>([
     env.DB.prepare(`SELECT a.id, u.name, a.action, a.subject, a.created_at FROM activity a LEFT JOIN users u ON u.id = a.user_id WHERE ${WHERE} ORDER BY a.created_at DESC, a.id LIMIT ?7 OFFSET ?8`).bind(...values, LINES_A_PAGE, (filter.page - 1) * LINES_A_PAGE),
     env.DB.prepare(`SELECT count(*) AS n FROM activity a WHERE ${WHERE}`).bind(...values),
   ]);
   return { lines: lines.results as HistoryLine[], total: Number(count.results[0].n) };
+}
+
+const MOST_ROWS = 10_000;
+/** The same lines as a spreadsheet, newest first. Times are on the workspace's clock. */
+export async function historyCsv(org: Org, filter: HistoryFilter) {
+  const { results } = await env.DB.prepare(`SELECT u.name, a.action, a.subject, a.created_at FROM activity a LEFT JOIN users u ON u.id = a.user_id WHERE ${WHERE} ORDER BY a.created_at DESC, a.id LIMIT ${MOST_ROWS}`).bind(...valuesOf(org, filter)).all<HistoryLine>();
+  const clock = new Intl.DateTimeFormat("sv-SE", { timeZone: org.timezone, dateStyle: "short", timeStyle: "medium" });
+  return writeCsv([["When", "Who", "What", "About"], ...results.map((line) => [clock.format(line.created_at), line.name ?? "", line.action, line.subject])]);
 }
 
 /** What the filter menus can offer: only people and actions that are in this workspace's history. */

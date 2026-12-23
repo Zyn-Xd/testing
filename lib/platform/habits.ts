@@ -28,7 +28,7 @@ export function habitOf(days: string[], today: string): ClientHabit | null {
   return { habit, first, last, count: past.length, lastYear: past.filter((day) => ago(day) < YEAR).length, yearBefore: past.filter((day) => ago(day) >= YEAR && ago(day) < 2 * YEAR).length, gap };
 }
 
-/** Of the clients who booked in the year before last, how many booked again in the last year. Null when there were none. */
+/** Of the clients who booked between one and two years ago, how many booked again in the last year. Null when there were none. */
 export function keptShare(habits: ClientHabit[]) {
   const before = habits.filter((habit) => habit.yearBefore > 0);
   return before.length ? { before: before.length, kept: before.filter((habit) => habit.lastYear > 0).length } : null;
