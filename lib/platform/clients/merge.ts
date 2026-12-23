@@ -33,6 +33,7 @@ export async function mergeClients(member: Member, keep: Client, from: Client) {
       run("UPDATE client_contacts SET main = 0 WHERE client_id = ?2 AND org_id = ?3 AND EXISTS (SELECT 1 FROM client_contacts WHERE client_id = ?1 AND org_id = ?3 AND main = 1)"),
       ...moved,
       run("INSERT OR IGNORE INTO client_tags (client_id, org_id, tag) SELECT ?1, org_id, tag FROM client_tags WHERE client_id = ?2 AND org_id = ?3"),
+      env.DB.prepare("DELETE FROM client_apart WHERE org_id = ?2 AND (one_id = ?1 OR two_id = ?1)").bind(from.id, orgId),
       env.DB.prepare("DELETE FROM client_tags WHERE client_id = ? AND org_id = ?").bind(from.id, orgId),
       // Blanks are filled from the merged client. Where both have something, the kept client's stays.
       run("UPDATE clients SET email = CASE WHEN email = '' THEN (SELECT email FROM clients WHERE id = ?2 AND org_id = ?3) ELSE email END WHERE id = ?1 AND org_id = ?3"),

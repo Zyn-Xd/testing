@@ -17,7 +17,7 @@ Records of the people and companies who book models: details, contacts, billing,
 
 ## Routes, under `/api/studio/<handle>/clients`
 
-`POST /` · `PUT /<id>` · `PUT /<id>/status` · `PUT /<id>/billing` (money) · `POST /<id>/merge` · `POST /import` · `GET /export` (read)
+`POST /` · `PUT /<id>` · `PUT /<id>/status` · `PUT /<id>/billing` (money) · `POST /<id>/merge` · `POST /<id>/apart` · `DELETE /apart` · `POST /import` · `GET /export` (read)
 `POST /<id>/contacts|log|tasks` · `PUT` and `DELETE /<id>/contacts|log|tasks/<item>`
 
 Everything else needs `write`. Pages read from the database directly.
@@ -30,6 +30,7 @@ Everything else needs `write`. Pages read from the database directly.
 | `client_billing` | Address, tax number, payment terms. Only for people with the `money` permission |
 | `client_tags`, `client_contacts`, `client_log`, `client_tasks` | One row for each. At most one contact per client is the main one |
 | `client_merges` | `from_id` was merged into `into_id` |
+| `client_apart` | Two clients that look alike but were marked as different. `findGroups` never joins them directly |
 
 ## Merging, for anyone whose table has a `client_id`
 
@@ -68,6 +69,5 @@ In a list for picking a client, leave out archived ones. That leaves out merged 
 ## Not done
 
 - No way to delete a client for good, for example when someone asks for their data to be erased.
-- No way to say "these are not duplicates", so a pair keeps showing.
 - No reminders. Follow-ups are only shown on screen.
 - If two people change the same client at once, the last one to save wins.

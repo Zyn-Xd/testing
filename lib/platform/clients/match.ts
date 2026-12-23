@@ -25,23 +25,30 @@ export const matchKeys = ({ name, email, website }: Omit<Matchable, "id">) =>
 
 export type Group<T> = { reasons: string[]; clients: T[] };
 
-/** Clients that share an email, website or name, directly or through one another. Keeps the order they came in. */
-export function findGroups<T extends Matchable>(clients: T[]): Group<T>[] {
+/** One name for a pair of clients, whichever way round they come. */
+export const pairKey = (a: string, b: string) => (a < b ? `${a} ${b}` : `${b} ${a}`);
+
+/**
+ * Clients that share an email, website or name, directly or through one another. Keeps the order they came in.
+ * Pairs in `apart` are known to be different, so they are never joined directly.
+ */
+export function findGroups<T extends Matchable>(clients: T[], apart: ReadonlySet<string> = new Set()): Group<T>[] {
   const parent = clients.map((_, i) => i);
   const root = (i: number): number => {
     while (parent[i] !== i) i = parent[i] = parent[parent[i]];
     return i;
   };
-  const first = new Map<string, number>();
+  const seen = new Map<string, number[]>();
+  const marked = new Set([...apart].flatMap((pair) => pair.split(" ")));
   const links: [number, string][] = [];
   clients.forEach((client, i) => {
     for (const [reason, key] of matchKeys(client)) {
-      const at = first.get(`${reason}|${key}`);
-      if (at === undefined) first.set(`${reason}|${key}`, i);
-      else {
-        parent[root(i)] = root(at);
-        links.push([i, reason]);
-      }
+      const before = seen.get(`${reason}|${key}`) ?? [];
+      // One client nobody has marked stands for all the others like it, because it's joined to every one of them. That keeps a long list quick.
+      if (marked.has(client.id) || before.every((at) => marked.has(clients[at].id))) seen.set(`${reason}|${key}`, [...before, i]);
+      const same = before.filter((at) => !apart.has(pairKey(client.id, clients[at].id)));
+      for (const at of same) parent[root(i)] = root(at);
+      if (same.length) links.push([i, reason]);
     }
   });
   const groups = new Map<number, Group<T>>();
