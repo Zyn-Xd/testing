@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AboutCard } from "@/components/studio/models/about";
 import { ModelBadges } from "@/components/studio/models/badges";
+import { ChecksCard } from "@/components/studio/models/checks";
 import { Comments } from "@/components/studio/comments";
 import { Files } from "@/components/studio/files";
 import { LinkMaker } from "@/components/studio/link-maker";
@@ -15,6 +16,7 @@ import { talkAbout } from "@/lib/platform/comments";
 import { listFiles } from "@/lib/platform/files/files";
 import { can } from "@/lib/platform/permissions";
 import { modelAbout } from "@/lib/platform/models/about";
+import { modelChecks } from "@/lib/platform/models/checks";
 import { modelLinks } from "@/lib/platform/models/own-page";
 import { todayIn } from "@/lib/platform/models/rules";
 import { loadModel } from "./load";
@@ -27,7 +29,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const path = `${handle}/models/${model.id}`;
   const today = todayIn(timezone);
   const talk = await talkAbout(member, "model", model.id);
-  const [links, files, words] = canWrite ? await Promise.all([modelLinks(member, model.id), listFiles(member, "model", model.id), modelAbout(member.org.id, model.id)]) : [[], [], null];
+  const [links, files, words, checks] = canWrite ? await Promise.all([modelLinks(member, model.id), listFiles(member, "model", model.id), modelAbout(member.org.id, model.id), modelChecks(member.org.id, model.id)]) : [[], [], null, []];
   const labels = (list: string[]) => (list.length ? <span className="flex flex-wrap gap-1.5">{list.map((label) => <Badge key={label}>{label}</Badge>)}</span> : null);
 
   return (
@@ -56,6 +58,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
         </Card>
         <MeasurementsCard path={path} list={model.measurements} today={today} canWrite={canWrite} />
         <DatesCard path={path} dates={model.dates} bookings={model.bookings} today={today} canWrite={canWrite} />
+        {canWrite && <ChecksCard path={path} checks={checks} minor={model.minor} today={today} />}
         {canWrite && <Files handle={handle} about="model" record={model.id} files={files} today={today} canMoney={can(member.role, "money")} />}
         {canWrite && model.status !== "archived" && (
           <Card title="Their own page">

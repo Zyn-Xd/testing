@@ -3,6 +3,7 @@ import { addDays, datesText, shortDay, todayIn } from "./bookings/days";
 import { feesOk } from "./contracts/access";
 import { numberText } from "./money/sums";
 import { can, type Permission } from "./permissions";
+import { type CheckKind, checkNames } from "./models/check-names";
 import type { Member } from "./types";
 
 export type Waiting = { id: string; name: string; note: string; path: string; late: boolean };
@@ -59,6 +60,17 @@ const rules: Rule[] = [
     sql: `SELECT ${columns({ id: "f.id", name: "f.name", note: "coalesce(m.name, c.name, j.title)", day: "f.expires_on", client_id: "CASE WHEN f.model_id IS NOT NULL THEN 'models/' || f.model_id WHEN f.client_id IS NOT NULL THEN 'clients/' || f.client_id ELSE 'bookings/' || f.job_id END" })}
       FROM files f LEFT JOIN models m ON m.id = f.model_id LEFT JOIN clients c ON c.id = f.client_id LEFT JOIN jobs j ON j.id = f.job_id WHERE f.org_id = ?1 AND f.money <= ?4 AND f.expires_on <= ?3 AND coalesce(m.status, '') <> 'archived' ORDER BY f.expires_on, f.id`,
     read: (row, today) => ({ id: row.id, name: row.name, note: about(row, `${row.day! < today ? "ran out" : "ends"} ${shortDay(row.day!)}`), path: row.client_id!, late: row.day! < today }),
+  },
+  {
+    key: "checks", needs: "write", title: "Model checks running out", why: `They stop counting within ${ENDING_DAYS} days, or already have.`, until: ENDING_DAYS,
+    sql: `SELECT ${columns({ id: "k.model_id || k.kind", name: "m.name", note: "k.kind", day: "k.until", client_id: "k.model_id" })} FROM model_checks k JOIN models m ON m.id = k.model_id AND m.org_id = k.org_id WHERE k.org_id = ?1 AND k.until <= ?3 AND m.status <> 'archived' ORDER BY k.until, m.name`,
+    read: (row, today) => ({ id: row.id, name: row.name, note: `${checkNames[row.note as CheckKind]}, ${row.day! < today ? "ended" : "ends"} ${shortDay(row.day!)}`, path: `models/${row.client_id}`, late: row.day! < today }),
+  },
+  {
+    key: "consent", needs: "write", title: "Under-18s without a guardian’s consent", why: "Nobody has noted it on their page.",
+    sql: `SELECT ${columns({ id: "m.id", name: "m.name" })} FROM models m JOIN model_details d ON d.model_id = m.id AND d.org_id = m.org_id WHERE m.org_id = ?1 AND m.status = 'active' AND d.born_on > date(?2, '-18 years')
+      AND NOT EXISTS (SELECT 1 FROM model_checks k WHERE k.model_id = m.id AND k.org_id = m.org_id AND k.kind = 'guardian') ORDER BY m.name, m.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: "", path: `models/${row.id}`, late: false }),
   },
   {
     key: "tasks", needs: "read", title: "Client tasks due", why: "Due today or earlier.",
