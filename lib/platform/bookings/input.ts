@@ -9,7 +9,7 @@ import type { BookingFields, Contact, Filters, ItemKind, ScheduleItem } from "./
 
 export const MOST = { days: 60, models: 30, schedule: 100, contacts: 30, items: 100, shares: 10 };
 
-function time(value: unknown, what: string) {
+export function readTimeText(value: unknown, what: string) {
   const found = text(value, what, 5, false);
   if (found && !/^([01]\d|2[0-3]):[0-5]\d$/.test(found)) throw new Refuse(400, `${what} should look like 09:30.`);
   return found;
@@ -29,7 +29,7 @@ export function readBooking(input: Input): BookingFields {
     starts_on,
     ends_on: last ?? starts_on,
     location: text(input.location, "The location", 300, false),
-    call_time: time(input.call_time, "The call time"),
+    call_time: readTimeText(input.call_time, "The call time"),
     usage_media: text(input.usage_media, "The media", 200, false),
     usage_territory: text(input.usage_territory, "The territory", 200, false),
     usage_length: text(input.usage_length, "The length of use", 100, false),
@@ -49,7 +49,7 @@ export async function readClient(orgId: string, id: string | null, current: stri
 export const readSchedule = (value: unknown): ScheduleItem[] =>
   items(value, "schedule lines", MOST.schedule).map(object).map((item) => ({
     day: day(item.day, "A schedule day") as string,
-    time: time(item.time, "A schedule time"),
+    time: readTimeText(item.time, "A schedule time"),
     what: text(item.what, "What happens", 300),
     place: text(item.place, "A place", 200, false),
   }));

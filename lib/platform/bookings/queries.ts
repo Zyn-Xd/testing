@@ -3,6 +3,7 @@ import { Refuse } from "@/lib/server/http";
 import { getCore } from "../core";
 import { can } from "../permissions";
 import { hashToken } from "../secrets";
+import { sheetTravel } from "./travel";
 import type { Member } from "../types";
 import type { CalendarEntry } from "./calendar";
 import { todayIn } from "./days";
@@ -111,15 +112,16 @@ export async function loadSheet(orgId: string, id: unknown): Promise<Sheet> {
     SELECT j.id, j.title, j.status, j.starts_on, j.ends_on, j.updated_at, o.name AS org, c.name AS client, coalesce(d.location, '') AS location, coalesce(d.call_time, '') AS call_time,
       coalesce(d.usage_media, '') AS usage_media, coalesce(d.usage_territory, '') AS usage_territory, coalesce(d.usage_length, '') AS usage_length, coalesce(d.sheet_notes, '') AS sheet_notes
     FROM jobs j JOIN orgs o ON o.id = j.org_id LEFT JOIN clients c ON c.id = j.client_id AND c.org_id = j.org_id LEFT JOIN booking_details d ON d.job_id = j.id WHERE j.id = ? AND j.org_id = ?`)
-    .bind(id, orgId).first<Omit<Sheet, "models" | "schedule" | "contacts" | "items">>() : null;
+    .bind(id, orgId).first<Omit<Sheet, "models" | "schedule" | "travel" | "contacts" | "items">>() : null;
   if (!row) throw new Refuse(404, "That booking doesn’t exist.");
-  const [models, schedule, contacts, items] = await Promise.all([
+  const [models, schedule, travel, contacts, items] = await Promise.all([
     rows<{ name: string }>("SELECT m.name FROM job_models jm JOIN models m ON m.id = jm.model_id WHERE jm.job_id = ? AND jm.org_id = ? ORDER BY m.name", row.id, orgId),
     scheduleOf(orgId, row.id),
+    sheetTravel(orgId, row.id),
     rows<Sheet["contacts"][number]>("SELECT name, role, CASE show_details WHEN 1 THEN phone ELSE '' END AS phone, CASE show_details WHEN 1 THEN email ELSE '' END AS email FROM booking_contacts WHERE job_id = ? AND org_id = ? ORDER BY position", row.id, orgId),
     rows<Sheet["items"][number]>("SELECT kind, label FROM booking_items WHERE job_id = ? AND org_id = ? ORDER BY created_at, rowid", row.id, orgId),
   ]);
-  return { ...row, models: models.map((m) => m.name), schedule, contacts, items };
+  return { ...row, models: models.map((m) => m.name), schedule, travel, contacts, items };
 }
 
 /** Opens a private link. Null when it is wrong, cancelled or past its end date. */

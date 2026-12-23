@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { dayName } from "@/lib/format";
+import { travelNames, travelPlaces, travelTimes } from "@/lib/platform/bookings/travel-words";
 import type { Sheet } from "@/lib/platform/bookings/types";
 
 // The site's print styles hide everything except the comp card. These print this page instead, on its own upright A4 sheet.
@@ -39,6 +40,11 @@ export function CallSheet({ sheet }: { sheet: Sheet }) {
               <ul>{sheet.schedule.filter((item) => item.day === day).map((item, i) => <li key={i} className="flex gap-4 py-1"><b className="w-14 flex-none">{item.time}</b><span className="wrap-anywhere">{item.what}{item.place && <span className="block text-soft">{item.place}</span>}</span></li>)}</ul>
             </div>
           ))}
+        </Part>
+      )}
+      {sheet.travel.length > 0 && (
+        <Part title="Travel">
+          <ul className="grid gap-3">{sheet.travel.map((line, i) => <li key={i} className="wrap-anywhere"><b>{travelTimes(line)}</b><span className="block">{`${travelNames[line.kind]}: ${line.what}`}{line.who && `, for ${line.who}`}</span>{travelPlaces(line) && <span className="block text-soft">{travelPlaces(line)}</span>}</li>)}</ul>
         </Part>
       )}
       {sheet.contacts.length > 0 && (

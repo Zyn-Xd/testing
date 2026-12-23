@@ -1,6 +1,8 @@
 import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
 import { shortDay, todayIn } from "../bookings/days";
+import { ownTravel } from "../bookings/travel";
+import type { Travel } from "../bookings/travel-words";
 import { timeText } from "../castings/rules";
 import { getCore } from "../core";
 import { isToken, type MadeLink, readUntil } from "../links";
@@ -55,7 +57,7 @@ export async function needLink(token: unknown) {
   return { ...found, today: todayIn(found.timezone) };
 }
 
-export type OwnJob = { id: string; title: string; status: "option" | "confirmed"; starts_on: string; ends_on: string | null; client: string | null; location: string; call_time: string; sheet_notes: string; schedule: { day: string; time: string; what: string; place: string }[]; reply: Reply | null };
+export type OwnJob = { id: string; title: string; status: "option" | "confirmed"; starts_on: string; ends_on: string | null; client: string | null; location: string; call_time: string; sheet_notes: string; schedule: { day: string; time: string; what: string; place: string }[]; travel: Travel[]; reply: Reply | null };
 /** A casting they were invited to. The client and the full brief stay with the agency. */
 export type OwnCasting = { id: string; title: string; role: string; needs: string; location: string; shoot_from: string | null; shoot_to: string | null; slot: string | null; reply: Reply | null };
 /** `note` is only there on dates the model wrote themselves. */
@@ -88,11 +90,12 @@ export async function loadOwnPage(token: string) {
        WHERE i.org_id = ?1 AND p.model_id = ?2 AND p.stage <> 'passed' AND c.status = 'open' ORDER BY i.invited_at DESC LIMIT 50`,
     ).bind(...given),
   ]);
+  const trips = await ownTravel(link.org_id, link.model_id, today);
   const plans = schedule.results as (OwnJob["schedule"][number] & { job_id: string })[];
   return {
     name: link.name, org: link.org, until: link.expires_on, today,
     // An option isn't work yet, so it shows its dates without the plans for the day.
-    jobs: (jobs.results as (Omit<OwnJob, "schedule" | "reply"> & Answered)[]).map(withReply).map((job): OwnJob => (job.status === "option" ? { ...job, location: "", call_time: "", sheet_notes: "", schedule: [] } : { ...job, schedule: plans.filter((p) => p.job_id === job.id).map(({ day, time, what, place }) => ({ day, time, what, place })) })),
+    jobs: (jobs.results as (Omit<OwnJob, "schedule" | "travel" | "reply"> & Answered)[]).map(withReply).map((job): OwnJob => (job.status === "option" ? { ...job, location: "", call_time: "", sheet_notes: "", schedule: [], travel: [] } : { ...job, schedule: plans.filter((p) => p.job_id === job.id).map(({ day, time, what, place }) => ({ day, time, what, place })), travel: trips.filter((trip) => trip.job_id === job.id) })),
     castings: (castings.results as (Omit<OwnCasting, "reply"> & Answered)[]).map(({ slot, ...row }): OwnCasting => {
       const [day, starts, place] = slot?.split("|") ?? [];
       return { ...withReply(row), slot: day ? `${shortDay(day)} at ${timeText(Number(starts))}${place && `, ${place}`}` : null };

@@ -1,4 +1,5 @@
 import type { JobRow, JobStatus } from "../types";
+import type { SheetTravel } from "./travel-words";
 
 /** What someone fills in about a booking. `notes` stay inside the workspace; `sheet_notes` are printed on the call sheet. */
 export type BookingFields = {
@@ -39,6 +40,7 @@ export type Sheet = Pick<JobRow, "id" | "title" | "status" | "starts_on" | "ends
   client: string | null;
   models: string[];
   schedule: ScheduleItem[];
+  travel: SheetTravel[];
   contacts: Omit<Contact, "show_details">[];
   items: Pick<ChecklistItem, "kind" | "label">[];
 };

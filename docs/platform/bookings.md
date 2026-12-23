@@ -14,6 +14,7 @@ Adds, plans and tracks jobs from first enquiry to done. Uses the shared `jobs` a
 - **Away.** `free.ts` finds who is away or already confirmed on a booking's days. Being away is a warning, not a refusal, because plans change. The reason is only read for people with `write`.
 - **Who's free.** `roster.ts` turns bookings and dates into one square for each model and day, up to 31 days. Options and trips still count as free, because both can be moved.
 - **Usage.** `usage_until` is the last day the client may use the pictures. To do lists it from 30 days before to 30 days after. A copied booking doesn't keep it.
+- **Travel.** `travel.ts` keeps journeys and stays, for one model or everyone. Models see their own on their page, with the reference. The call sheet shows them without it. Copied bookings start without any.
 - **Fees.** Only read from the database for people with the `money` permission. The history says a fee changed, not the amount.
 - **Call sheet.** `loadSheet` reads only what may be shown, for the print page and the private link alike. A contact's phone and email are on it only if someone ticked the box.
 - **Copying.** `copy.ts` makes a new enquiry from a booking, with its schedule moved to the new dates. Options, history and links stay behind, and so do fees when the person copying can't see them.
@@ -21,7 +22,7 @@ Adds, plans and tracks jobs from first enquiry to done. Uses the shared `jobs` a
 
 ## Tables
 
-`booking_details`, `booking_schedule`, `booking_contacts`, `booking_items` (wardrobe and packing), `booking_options`, `booking_history`, `booking_shares`. All in `migrations/0030_bookings.sql`.
+`booking_details`, `booking_schedule`, `booking_contacts`, `booking_items` (wardrobe and packing), `booking_options`, `booking_history`, `booking_shares`. All in `migrations/0030_bookings.sql`, and `booking_travel` in 0107.
 A job made by another module may have no `booking_details` row; everything copes with that.
 
 ## Pages
@@ -38,7 +39,7 @@ A job made by another module may have no `booking_details` row; everything copes
 | `POST` /`<id>`/status | Move to another status (`from`, `to`, `until`, `reason`) |
 | `POST` /`<id>`/models, `PUT`, `DELETE` /`<id>`/models/`<model>` | Add a model, set the fee, take off |
 | `PUT`, `DELETE`, `POST` /`<id>`/options | Set the end date, release days, place them again |
-| `PUT` /`<id>`/schedule, `PUT` /`<id>`/contacts | Save the whole list |
+| `PUT` /`<id>`/travel, `PUT` /`<id>`/schedule, `PUT` /`<id>`/contacts | Save the whole list |
 | `POST` /`<id>`/checklist, `PUT`, `DELETE` /`<id>`/checklist/`<item>` | Checklist items |
 | `POST` /`<id>`/share, `DELETE` /`<id>`/share/`<link>` | Make and cancel private links |
 

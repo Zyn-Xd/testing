@@ -5,6 +5,7 @@ import { ContactsForm } from "@/components/studio/bookings/contacts-form";
 import { CopyBooking } from "@/components/studio/bookings/copy-booking";
 import { DeleteBooking } from "@/components/studio/bookings/delete-booking";
 import { ModelsPart } from "@/components/studio/bookings/models-part";
+import { TravelForm } from "@/components/studio/bookings/travel";
 import { ScheduleForm } from "@/components/studio/bookings/schedule-form";
 import { ShareLinks } from "@/components/studio/bookings/share-links";
 import { StatusBadge } from "@/components/studio/bookings/status-badge";
@@ -14,6 +15,8 @@ import { Files } from "@/components/studio/files";
 import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { addDays, datesText, optionRuns, rankName, todayIn } from "@/lib/platform/bookings/days";
 import { type Busy, busyOn } from "@/lib/platform/bookings/free";
+import { travelOf } from "@/lib/platform/bookings/travel";
+import { travelNames, travelPlaces, travelTimes } from "@/lib/platform/bookings/travel-words";
 import { orMissing } from "@/lib/platform/bookings/missing";
 import { loadBooking } from "@/lib/platform/bookings/queries";
 import type { Booking } from "@/lib/platform/bookings/types";
@@ -31,7 +34,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const [booking, everyone] = await Promise.all([orMissing(loadBooking(member, id)), listCore("models", org.id)]);
   const canWrite = can(role, "write");
   const nobody: Busy = { away: [], booked: [] };
-  const [busy, faces, talk, files] = await Promise.all([booking.starts_on && booking.status !== "cancelled" ? busyOn(member, booking.id, booking.starts_on, booking.ends_on ?? booking.starts_on) : nobody, facesOf(org, booking.models.map((m) => m.model_id)), talkAbout(member, "job", booking.id), canWrite ? listFiles(member, "job", booking.id) : []]);
+  const [travel, busy, faces, talk, files] = await Promise.all([travelOf(org.id, booking.id), booking.starts_on && booking.status !== "cancelled" ? busyOn(member, booking.id, booking.starts_on, booking.ends_on ?? booking.starts_on) : nobody, facesOf(org, booking.models.map((m) => m.model_id)), talkAbout(member, "job", booking.id), canWrite ? listFiles(member, "job", booking.id) : []]);
   const today = todayIn(org.timezone);
   const base = `/studio/${org.handle}/bookings`;
   const path = `${org.handle}/bookings/${booking.id}`;
@@ -73,6 +76,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
         <Details booking={booking} />
         <Card title="Models"><ModelsPart path={path} status={booking.status} today={today} currency={org.currency} canWrite={canWrite} canMoney={can(role, "money")} models={booking.models} faces={faces} options={booking.options} optionUntil={booking.option_until} others={others} /></Card>
         <Card title="Schedule">{canWrite ? <ScheduleForm path={path} start={booking.schedule} firstDay={booking.starts_on ?? today} /> : <Lines empty="Nothing planned yet.">{booking.schedule.map((s, i) => <li key={i}><b>{datesText(s.day, null)} {s.time}</b> {s.what}{s.place && `, ${s.place}`}</li>)}</Lines>}</Card>
+        <Card title="Travel and hotels">{canWrite ? <TravelForm key={booking.models.map((m) => m.model_id).join()} path={path} start={travel} firstDay={booking.starts_on ?? today} models={booking.models.map((m) => ({ value: m.model_id, name: m.name }))} /> : <Lines empty="None yet.">{travel.map((t, i) => <li key={i} className="wrap-anywhere"><b>{travelTimes(t)}</b> {[`${travelNames[t.kind]}: ${t.what}`, travelPlaces(t), booking.models.find((m) => m.model_id === t.model_id)?.name].filter(Boolean).join(", ")}</li>)}</Lines>}</Card>
         <Card title="Contacts on the day">{canWrite ? <ContactsForm path={path} start={booking.contacts} /> : <Lines empty="Nobody yet.">{booking.contacts.map((c, i) => <li key={i} className="wrap-anywhere"><b>{c.name}</b>{[c.role, c.phone, c.email].filter(Boolean).map((part) => `, ${part}`)}</li>)}</Lines>}</Card>
         <Card title="Checklists">
           <div className="grid gap-8">

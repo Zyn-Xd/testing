@@ -1,4 +1,5 @@
 import { modelIds, saveChange } from "@/lib/platform/bookings/save";
+import { dropTravel } from "@/lib/platform/bookings/travel";
 import { getCore } from "@/lib/platform/core";
 import { whole } from "@/lib/platform/input";
 import { requireMember } from "@/lib/platform/session";
@@ -30,7 +31,7 @@ export const DELETE = route(async (request, { params }: Context) => {
   const { job, model, booked } = await find(member, id, modelId);
   await saveChange({
     member, job, action: "Removed a model", detail: model.name,
-    statements: [env.DB.prepare("DELETE FROM job_models WHERE job_id = ? AND model_id = ? AND org_id = ?").bind(job.id, model.id, member.org.id)],
+    statements: [dropTravel(member.org.id, job.id, model.id), env.DB.prepare("DELETE FROM job_models WHERE job_id = ? AND model_id = ? AND org_id = ?").bind(job.id, model.id, member.org.id)],
     becomes: { starts_on: job.starts_on, ends_on: job.ends_on, models: booked.filter((other) => other !== model.id) },
   });
   return reply({ ok: true });

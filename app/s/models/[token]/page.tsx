@@ -4,6 +4,7 @@ import { OwnAnswer } from "@/components/studio/models/own-answer";
 import { OwnDates } from "@/components/studio/models/own-dates";
 import { Badge, Card } from "@/components/studio/ui";
 import { datesText, shortDay } from "@/lib/platform/bookings/days";
+import { travelNames, travelPlaces, travelTimes } from "@/lib/platform/bookings/travel-words";
 import { loadOwnPage, type OwnCasting, type OwnJob } from "@/lib/platform/models/own-page";
 
 export const dynamic = "force-dynamic";
@@ -49,6 +50,7 @@ function Job({ token, job }: { token: string; job: OwnJob }) {
       {job.status === "option" && <p className="text-soft">Keep these days free. The client hasn’t confirmed yet.</p>}
       <Facts facts={[["Client", job.client], ["Call time", job.call_time], ["Where", job.location], ["Notes", job.sheet_notes]]} />
       {job.schedule.length > 0 && <ol className="mt-3 grid gap-1">{job.schedule.map((s, i) => <li key={i} className="wrap-anywhere"><b className="font-semibold">{shortDay(s.day)} {s.time}</b> {s.what}{s.place && `, ${s.place}`}</li>)}</ol>}
+      {job.travel.length > 0 && <><h4 className="mt-4 font-semibold">Your travel</h4><ul className="mt-1 grid gap-2">{job.travel.map((trip, i) => <li key={i} className="wrap-anywhere"><b className="font-semibold">{travelTimes(trip)}</b> {[`${travelNames[trip.kind]}: ${trip.what}`, travelPlaces(trip)].filter(Boolean).join(", ")}{trip.reference && <span className="block text-soft">{`Reference ${trip.reference}`}</span>}</li>)}</ul></>}
       <OwnAnswer token={token} about="job" id={job.id} what={job.title} question="Can you do this?" given={job.reply} />
     </li>
   );
