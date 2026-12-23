@@ -2,7 +2,7 @@
 
 import { most } from "@/lib/platform/site/rules";
 import type { Section, SectionOf, SectionType, Tone } from "@/lib/platform/site/types";
-import { Button } from "../ui";
+import { Button, Input } from "../ui";
 import { BothField, ButtonFields, type PageChoice, Pick, Tick } from "./fields";
 import { ImagePicker } from "./image-picker";
 import { RowList } from "./row-list";
@@ -72,6 +72,22 @@ const Questions = ({ value: s, set }: Props<"questions">) => (
     {s.questions.length < most.questions && <Button look="quiet" small className="justify-self-start" onClick={() => set({ questions: [...s.questions, { q: empty(), a: empty() }] })}>Add a question</Button>}
   </>
 );
+const Quotes = ({ value: s, set }: Props<"quotes">) => (
+  <>
+    <p className="text-soft">Only use words someone really said, with their permission to publish them.</p>
+    <RowList rows={s.quotes} name={(q, i) => q.who || `Quote ${i + 1}`} empty="No quotes yet. Add what a client said about working with you." onChange={(quotes) => set({ quotes })} onRemove={(_, i) => set({ quotes: s.quotes.filter((__, n) => n !== i) })}>
+      {(row, _, change) => (
+        <div className="grid gap-3">
+          <BothField label="What they said" area value={row.words} max={600} onChange={(words) => change({ ...row, words })} />
+          <Input label="Who said it" value={row.who} maxLength={80} onChange={(e) => change({ ...row, who: e.target.value })} />
+          <BothField label="Their job or company (optional)" value={row.role} max={100} onChange={(role) => change({ ...row, role })} />
+        </div>
+      )}
+    </RowList>
+    {s.quotes.length < most.quotes && <Button look="quiet" small className="justify-self-start" onClick={() => set({ quotes: [...s.quotes, { words: empty(), who: "", role: empty() }] })}>Add a quote</Button>}
+    <Pick label="Background" value={s.tone} options={tones} onChange={(tone) => set({ tone })} />
+  </>
+);
 const Contact = ({ value: s, set }: Props<"contact">) => (
   <>
     <BothField label="Introduction (optional)" area value={s.intro} max={600} onChange={(intro) => set({ intro })} />
@@ -99,6 +115,7 @@ export function SectionFields({ section, onChange, ...choices }: { section: Sect
       case "models": return <Models value={section} set={set} {...choices} />;
       case "facts": return <Facts value={section} set={set} {...choices} />;
       case "questions": return <Questions value={section} set={set} {...choices} />;
+      case "quotes": return <Quotes value={section} set={set} {...choices} />;
       case "contact": return <Contact value={section} set={set} {...choices} />;
       case "action": return <Action value={section} set={set} {...choices} />;
     }

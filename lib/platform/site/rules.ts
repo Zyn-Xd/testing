@@ -1,10 +1,10 @@
 import type { Both, Lang } from "@/lib/types";
 import type { LinkTo, Section, SectionType, SiteButton, SiteDoc, SitePage } from "./types";
 
-export const most = { pages: 20, sections: 24, photos: 24, models: 200, facts: 12, questions: 20, images: 200, versions: 30 };
+export const most = { pages: 20, sections: 24, photos: 24, models: 200, facts: 12, questions: 20, quotes: 8, images: 200, versions: 30 };
 
 export const sectionNames: Record<SectionType, string> = {
-  opening: "Opening", text: "Text", photos: "Photos", models: "Models", facts: "Facts", questions: "Questions", contact: "Contact form", action: "Call to action",
+  opening: "Opening", text: "Text", photos: "Photos", models: "Models", facts: "Facts", questions: "Questions", quotes: "What people say", contact: "Contact form", action: "Call to action",
 };
 
 /** Page addresses the site needs for itself. */
@@ -101,6 +101,7 @@ export function problems({ pages }: SiteDoc, shownModels: number) {
       case "models": return [(s.show === "all" ? !shownModels : !s.models.length) && "has no models chosen"];
       case "facts": return [(!s.facts.length || !s.facts.every((f) => full(f.label) && full(f.value))) && "needs a name and a value for every fact"];
       case "questions": return [(!s.questions.length || !s.questions.every((q) => full(q.q) && full(q.a))) && "needs a question and an answer in every row"];
+      case "quotes": return [(!s.quotes.length || !s.quotes.every((q) => full(q.words) && q.who)) && "needs words and a name for every quote"];
       case "contact": return [];
       case "action": return [!full(s.heading) && "needs a heading", button(s.button, true)];
     }

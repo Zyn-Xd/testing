@@ -12,6 +12,8 @@ export type Section = { id: string; heading: Both } & (
   | { type: "models"; intro: Both; show: "all" | "some"; models: string[] }
   | { type: "facts"; tone: Tone; facts: { label: Both; value: Both }[] }
   | { type: "questions"; questions: { q: Both; a: Both }[] }
+  /** What clients or models said. Staff type these in, so they must be real and allowed. */
+  | { type: "quotes"; tone: Tone; quotes: { words: Both; who: string; role: Both }[] }
   | { type: "contact"; intro: Both; askCompany: boolean; askDay: boolean; thanks: Both }
   | { type: "action"; text: Both; tone: Tone; button: SiteButton }
 );

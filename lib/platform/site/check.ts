@@ -5,7 +5,7 @@ import { isLink, isSlug, most } from "./rules";
 import { colourSets, isColour, lettering } from "./theme";
 import type { PageData, Section, SectionType, SiteButton, SiteSettings, Theme, Tone } from "./types";
 
-const types = ["opening", "text", "photos", "models", "facts", "questions", "contact", "action"] as const satisfies readonly SectionType[];
+const types = ["opening", "text", "photos", "models", "facts", "questions", "quotes", "contact", "action"] as const satisfies readonly SectionType[];
 const tones = ["plain", "tinted", "strong"] as const satisfies readonly Tone[];
 
 /** Text in both languages. A draft may be unfinished, so nothing has to be filled in yet unless `required`. */
@@ -48,6 +48,8 @@ function section(value: unknown): Section {
       return { ...base, type, tone: tone(), facts: items(s.facts, "facts", most.facts).map(object).map((f) => ({ label: both(f.label, "A fact’s name", 60), value: both(f.value, "A fact", 80) })) };
     case "questions":
       return { ...base, type, questions: items(s.questions, "questions", most.questions).map(object).map((q) => ({ q: both(q.q, "A question", 200), a: both(q.a, "An answer", 1500) })) };
+    case "quotes":
+      return { ...base, type, tone: tone(), quotes: items(s.quotes, "quotes", most.quotes).map(object).map((q) => ({ words: both(q.words, "A quote", 600), who: text(q.who, "The name under a quote", 80, false), role: both(q.role, "The line under a name", 100) })) };
     case "contact":
       return { ...base, type, intro: both(s.intro, "The introduction", 600), askCompany: s.askCompany === true, askDay: s.askDay === true, thanks: both(s.thanks, "The thank-you message", 300) };
     case "action":

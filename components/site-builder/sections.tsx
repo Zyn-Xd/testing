@@ -194,6 +194,25 @@ function Questions({ view, section: s, main }: Props<"questions">) {
   );
 }
 
+function Quotes({ view, section: s, main }: Props<"quotes">) {
+  const one = s.quotes.length === 1;
+  return (
+    <section className={cn(space, tones[s.tone])}>
+      <Heading main={main} className="mb-10" {...inLang(view.lang, s.heading)} />
+      <ul className={cn("grid gap-x-14 gap-y-12", !one && "lg:grid-cols-2")}>
+        {s.quotes.map((q, i) => (
+          <li key={i} className={cn("settle", !one && s.quotes.length % 2 === 1 && i === 0 && "lg:col-span-2")}>
+            <figure className="grid gap-5">
+              <blockquote className={cn("whitespace-pre-line", one || (s.quotes.length % 2 === 1 && i === 0) ? "max-w-[32ch] text-[clamp(26px,3vw,44px)] leading-[1.2]" : "max-w-[46ch] text-[clamp(19px,1.7vw,24px)] leading-[1.45]")}><p className="max-w-none" {...inLang(view.lang, q.words)} /></blockquote>
+              <figcaption><b className="font-semibold">{q.who}</b>{q.role.en && <span className="block" {...inLang(view.lang, q.role)} />}</figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Contact({ view, section: s, main }: Props<"contact">) {
   const { settings } = view.site.doc;
   const words = siteWords[view.lang];
@@ -234,6 +253,7 @@ export function SiteSection({ view, section, main }: { view: View; section: Sect
     case "models": return <Models view={view} section={section} main={main} />;
     case "facts": return <Facts view={view} section={section} main={main} />;
     case "questions": return <Questions view={view} section={section} main={main} />;
+    case "quotes": return <Quotes view={view} section={section} main={main} />;
     case "contact": return <Contact view={view} section={section} main={main} />;
     case "action": return <Action view={view} section={section} main={main} />;
   }

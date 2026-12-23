@@ -16,6 +16,7 @@ export function newSection(type: SectionType, heading = both()): Section {
     case "models": return { ...base, type, intro: both(), show: "all", models: [] };
     case "facts": return { ...base, type, tone: "tinted", facts: [] };
     case "questions": return { ...base, type, questions: [] };
+    case "quotes": return { ...base, type, tone: "plain", quotes: [] };
     case "contact": return { ...base, type, intro: both(), askCompany: true, askDay: true, thanks: both() };
     case "action": return { ...base, type, text: both(), tone: "strong", button: noButton() };
   }
