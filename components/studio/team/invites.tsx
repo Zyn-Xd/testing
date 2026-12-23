@@ -66,6 +66,12 @@ function NewLink({ email, link }: { email: string; link: string }) {
 export type ShownInvite = { id: string; email: string; role: Role; by: string; ends: string };
 export function OpenInvites({ handle, myRole, invites }: { handle: string; myRole: Role; invites: ShownInvite[] }) {
   const { send, busy, problem } = useSend();
+  const [made, setMade] = useState<{ email: string; link: string } | null>(null);
+  const renew = async ({ id, email }: ShownInvite) => {
+    if (!confirm(`Make a new link for ${email}? The old one stops working.`)) return;
+    const answer = await send<{ path: string }>("POST", `${handle}/team/invites/${id}`);
+    if (answer) setMade({ email, link: location.origin + answer.path });
+  };
   const cancel = async ({ id, email }: ShownInvite) => {
     if (confirm(`Cancel the invite for ${email}? Its link stops working.`)) await send("DELETE", `${handle}/team/invites/${id}`);
   };
@@ -76,10 +82,16 @@ export function OpenInvites({ handle, myRole, invites }: { handle: string; myRol
         {invites.map((invite) => (
           <li key={invite.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 first:border-0 first:pt-0">
             <div><b className="[overflow-wrap:anywhere]">{invite.email}</b><p className="text-soft">{roleNames[invite.role]}, from {invite.by}. Ends {invite.ends}.</p></div>
-            {mayGive(myRole, invite.role) && <Button look="quiet" small disabled={busy} onClick={() => cancel(invite)} aria-label={`Cancel the invite for ${invite.email}`}>Cancel</Button>}
+            {mayGive(myRole, invite.role) && (
+              <div className="flex gap-2">
+                <Button look="quiet" small disabled={busy} onClick={() => renew(invite)} aria-label={`Make a new link for ${invite.email}`}>New link</Button>
+                <Button look="quiet" small disabled={busy} onClick={() => cancel(invite)} aria-label={`Cancel the invite for ${invite.email}`}>Cancel</Button>
+              </div>
+            )}
           </li>
         ))}
       </ul>
+      <div role="status">{made && <NewLink key={made.link} {...made} />}</div>
       <Problem>{problem}</Problem>
     </>
   );

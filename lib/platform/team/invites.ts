@@ -46,6 +46,20 @@ export async function makeInvite(member: Member, input: Input) {
   return { id, path: `/s/team/${token}` };
 }
 
+/** A new link for an open invite, for when the first one was lost. The old link stops working, and the new one lasts as long as the first did. */
+export async function renewInvite(member: Member, id: string) {
+  const invite = await env.DB.prepare(`SELECT i.email, i.role FROM team_invites i WHERE i.id = ? AND i.org_id = ? AND ${OPEN_INVITE}`).bind(id, member.org.id).first<{ email: string; role: Role }>();
+  if (!invite) throw new Refuse(404, "That invite isn’t open any more.");
+  if (!mayGive(member.role, invite.role)) throw new Refuse(403, "Only an owner can change that invite.");
+  const token = newToken();
+  await save([
+    env.DB.prepare(`UPDATE team_invites AS i SET hash = ?1, expires_at = ?2 + expires_at - created_at, created_at = ?2 WHERE i.id = ?3 AND i.org_id = ?4 AND ${OPEN_INVITE}`).bind(await hashToken(token), Date.now(), id, member.org.id),
+    mustHaveChanged(),
+    logged(member, "made a new link for the invite", invite.email, id),
+  ]);
+  return { email: invite.email, path: `/s/team/${token}` };
+}
+
 export async function cancelInvite(member: Member, id: string) {
   const invite = await env.DB.prepare(`SELECT i.email, i.role FROM team_invites i WHERE i.id = ? AND i.org_id = ? AND ${OPEN_INVITE}`).bind(id, member.org.id).first<{ email: string; role: Role }>();
   if (!invite) throw new Refuse(404, "That invite isn’t open any more.");

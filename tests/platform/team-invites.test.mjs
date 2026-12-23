@@ -59,3 +59,19 @@ test("invites can be cancelled and are limited", async () => {
   assert.equal(many.filter((a) => a.status === 201).length, 20);
   assert.equal((await me.call("GET", me.api("team/invites"))).data.invites.length, 20);
 });
+
+test("a lost invite gets a new link, and the old one ends", async () => {
+  const [me, other] = await Promise.all([workspace(), workspace()]);
+  const email = newEmail();
+  const { data } = await me.call("POST", me.api("team/invites"), { email, role: "booker", days: 3 });
+  const at = `team/invites/${data.id}`;
+  assert.equal((await other.call("POST", other.api(at))).status, 404);
+  const answer = await me.call("POST", me.api(at));
+  assert.equal(answer.status, 201);
+  assert.equal((await visitor()("GET", data.path)).status, 404, "the old link");
+  assert.equal((await visitor()("GET", answer.data.path)).status, 200);
+  const [open] = (await me.call("GET", me.api("team/invites"))).data.invites;
+  assert.equal(Math.round((open.expires_at - Date.now()) / 86_400_000), 3);
+  assert.equal((await visitor()("POST", `/api${answer.data.path}/join`, { name: "New Booker", email, password })).status, 201);
+  assert.equal((await me.call("POST", me.api(at))).status, 404, "it has been used");
+});
