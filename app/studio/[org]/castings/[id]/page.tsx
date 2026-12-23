@@ -9,6 +9,7 @@ import { castingDetail } from "@/lib/platform/castings/castings";
 import { daysText, found } from "@/lib/platform/castings/pages";
 import { canBook, dayIn, statusNames } from "@/lib/platform/castings/rules";
 import { listCore } from "@/lib/platform/core";
+import { facesOf } from "@/lib/platform/models/faces";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 
@@ -18,6 +19,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const [{ casting, roles, people, notes, slots, packages }, allModels] = await Promise.all([found(castingDetail(org.id, id)), listCore("models", org.id)]);
   const canWrite = can(role, "write");
   const models = canWrite ? allModels.filter((m) => m.status === "active").map(({ id, name }) => ({ id, name })) : [];
+  const faces = await facesOf(org, [...models, ...people.map((p) => ({ id: p.model_id }))].map((m) => m.id));
   const path = `${org.handle}/castings/${casting.id}`;
   const base = `/studio/${org.handle}/castings`;
   const roleNames = new Map(roles.map((r) => [r.id, r.name]));
@@ -34,11 +36,11 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
             <dl className="grid gap-3 sm:grid-cols-2">{facts.map(([name, value]) => <div key={name}><dt className="text-[15px] text-soft">{name}</dt><dd>{value || "Not set"}</dd></div>)}</dl>
             {casting.brief && <p className="mt-4 whitespace-pre-line wrap-anywhere">{casting.brief}</p>}
           </Card>
-          {roles.map((r) => <RolePeople key={r.id} path={path} status={casting.status} role={r} people={people.filter((p) => p.role_id === r.id)} models={models} canWrite={canWrite} />)}
+          {roles.map((r) => <RolePeople key={r.id} path={path} status={casting.status} role={r} people={people.filter((p) => p.role_id === r.id)} models={models} faces={faces} canWrite={canWrite} />)}
           {!roles.length && <Empty><p>No roles yet.{canWrite && " Use Edit to add who the client is looking for."}</p></Empty>}
         </div>
         <div className="grid gap-5">
-          <Slots path={path} status={casting.status} slots={slots} people={people} roles={roles} canWrite={canWrite} />
+          <Slots path={path} status={casting.status} slots={slots} people={people} faces={faces} roles={roles} canWrite={canWrite} />
           <Card title="Packages">
             {packages.length ? <ul>{packages.map((p) => <li key={p.id}><Link href={`${base}/packages/${p.id}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{p.title}</Link></li>)}</ul> : <p className="text-soft">None yet. A package shows a client these models and collects their answers.</p>}
             {canWrite && <ButtonLink small look="quiet" className="mt-4" href={`${base}/packages/new?casting=${casting.id}`}>Make a package</ButtonLink>}

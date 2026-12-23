@@ -201,7 +201,6 @@ export const french: Record<string, string> = {
   "Start a booking": "Faire une demande",
   "Pages": "Pages",
   "Back to top": "Haut de page",
-  "Sample photos from Unsplash by": "Photos d’exemple : Unsplash, par",
   "Uicons by": "Uicons de",
   "London": "Londres",
   "in London now": "à Londres en ce moment",

@@ -63,7 +63,7 @@ test("password tries are counted for each account", async () => {
   const me = await workspace();
   const answers = [];
   // A new address each time, so only the account's own count can stop it.
-  for (let i = 0; i < 21; i++) answers.push((await me.call("PUT", `${account}/email`, { email: newEmail(), password: "wrong" }, { "cf-connecting-ip": `10.9.8.${i}` })).status);
+  for (let i = 0; i < 21; i++) answers.push((await me.call("PUT", `${account}/email`, { email: newEmail(), password: "wrong" }, { "cf-connecting-ip": `10.9.8.${i}`, "x-real-ip": `10.9.8.${i}` })).status);
   assert.deepEqual([answers[0], answers[19], answers[20]], [403, 403, 429]);
 });
 

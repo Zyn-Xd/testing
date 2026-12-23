@@ -6,7 +6,7 @@ import { Refuse } from "@/lib/server/http";
 type Context = { params: Promise<{ handle: string; file: string }> };
 const missing = () => new Response("Not found", { status: 404 });
 
-/** The one photo a site shows of a model. Before the site is published, only its managers get it. */
+/** The photos a site shows of a model. Before the site is published, only its managers get it. */
 export async function GET(request: Request, { params }: Context) {
   const { handle, file } = await params;
   const [, id, small] = file.match(/^([0-9a-f-]{36})(-s)?$/) ?? [];

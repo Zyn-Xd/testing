@@ -7,7 +7,7 @@ import { useSend } from "../use-send";
 import { RowList } from "./row-list";
 
 type Model = { id: string; name: string; status: string };
-type Shown = Model & { shows: ModelShows; minor: boolean; hasPhoto: boolean };
+type Shown = Model & { shows: ModelShows; page: number; minor: boolean; photos: number };
 const choices: [ModelShows, string][] = [["name", "Name only"], ["photo", "Name and photo"], ["sizes", "Name, photo and measurements"]];
 
 export function SiteModels({ handle, chosen, others }: { handle: string; chosen: Shown[]; others: Model[] }) {
@@ -19,6 +19,7 @@ export function SiteModels({ handle, chosen, others }: { handle: string; chosen:
     setMoved({ from: chosen, rows });
     if (!(await send("PUT", `${handle}/site/order`, { models: rows.map((r) => r.id) }))) setMoved(null);
   };
+  const save = (m: Shown, shows: ModelShows, page: boolean) => void send("PUT", `${handle}/site/models/${m.id}`, { shows, page: page && shows !== "name" });
   const found = others.filter((m) => m.name.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <div className="grid gap-5">
@@ -36,11 +37,21 @@ export function SiteModels({ handle, chosen, others }: { handle: string; chosen:
               <div className="mt-1 grid gap-2">
                 <label className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                   Visitors see<span className="sr-only"> of {m.name}</span>
-                  <select value={m.shows} disabled={busy} onChange={(e) => void send("PUT", `${handle}/site/models/${m.id}`, { shows: e.target.value })} className="min-h-11 rounded-[14px] border-2 border-line bg-page px-3 focus:border-ink focus:outline-none">
+                  <select value={m.shows} disabled={busy} onChange={(e) => save(m, e.target.value as ModelShows, m.page === 1)} className="min-h-11 rounded-[14px] border-2 border-line bg-page px-3 focus:border-ink focus:outline-none">
                     {choices.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
                   </select>
                 </label>
-                {m.shows !== "name" && !m.hasPhoto && <p className="text-soft">No portfolio photo yet. <a href={`/studio/${handle}/models/${m.id}`} className="font-semibold underline underline-offset-4">Add one</a></p>}
+                {m.shows !== "name" && (
+                  <label className="flex min-h-11 items-start gap-3 py-2">
+                    <input type="checkbox" checked={m.page === 1} disabled={busy} onChange={(e) => save(m, m.shows, e.target.checked)} className="mt-0.5 size-5 flex-none accent-current" />
+                    <span>
+                      Give {m.name} their own page
+                      <span className="block text-soft">{m.page === 1 ? "Visitors can see all their portfolio photos, including any you add later." : m.photos > 1 ? `Makes all ${m.photos} portfolio photos public, and any you add later.` : "Makes every portfolio photo public, including any you add later."}</span>
+                    </span>
+                  </label>
+                )}
+                {m.page === 1 && m.photos > 0 && <p><a href={`/m/${handle}/model/${m.id}?draft=1`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Preview the page<span className="sr-only"> of {m.name}, in a new tab</span></a></p>}
+                {m.shows !== "name" && !m.photos && <p className="text-soft">No portfolio photo yet{m.page === 1 && ", so their page isn’t up"}. <a href={`/studio/${handle}/models/${m.id}`} className="font-semibold underline underline-offset-4">Add one</a></p>}
               </div>
             );
           }}

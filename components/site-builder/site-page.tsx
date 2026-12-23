@@ -2,25 +2,30 @@ import type { ReactNode } from "react";
 import { mainHeading, pagePath } from "@/lib/platform/site/rules";
 import { themeCss } from "@/lib/platform/site/theme";
 import { inLang, siteWords } from "@/lib/platform/site/words";
+import { ModelPage } from "./model-page";
 import { SiteSection } from "./sections";
+import "./site.css";
 import type { View } from "./view";
 
 const headings = "#site .site-heading{font-weight:var(--head-weight);line-height:var(--head-line);letter-spacing:var(--head-space)}";
+// Moving between pages fades instead of flashing, where the browser can. It is here because it must only touch these sites, and in the head because the browser asks before it draws the page.
+const turning = "@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}";
 // The demo site prints only its comp card. These sites print as they are.
 const printing = "@media print{body>#site:not(#x){display:block!important}#site main>:not(#x){display:block!important}#site,#site *{visibility:visible}}";
 
 export function SitePageView({ view, banner }: { view: View; banner?: ReactNode }) {
-  const { site, page, lang, preview } = view;
+  const { site, page, lang, preview, model } = view;
   const { settings, pages } = site.doc;
   const words = siteWords[lang];
   const menu = pages.filter((p) => p.inMenu);
   const main = mainHeading(page.sections);
   const links = (className: string) => menu.map((p) => (
-    <li key={p.id}><a href={pagePath(site.handle, p.slug, lang) + preview} aria-current={p.id === page.id ? "page" : undefined} className={`flex min-h-11 items-center font-semibold underline-offset-[6px] hover:underline aria-[current]:underline ${className}`} {...inLang(lang, p.name)} /></li>
+    <li key={p.id}><a href={pagePath(site.handle, p.slug, lang) + preview} aria-current={p.id === page.id ? (model ? "true" : "page") : undefined} className={`flex min-h-11 items-center font-semibold underline-offset-[6px] hover:underline aria-[current]:underline ${className}`} {...inLang(lang, p.name)} /></li>
   ));
   const other = lang === "en" ? "fr" : "en";
   return (
     <div id="site" lang={lang} className="min-h-svh bg-page text-ink">
+      <style href="site-turning" precedence="default">{turning}</style>
       <style dangerouslySetInnerHTML={{ __html: themeCss(settings.theme) + headings + printing }} />
       <a href="#content" className="absolute left-4 z-20 -translate-y-24 bg-page px-4 py-3 font-semibold focus:translate-y-4">{words.skip}</a>
       {banner}
@@ -36,7 +41,7 @@ export function SitePageView({ view, banner }: { view: View; banner?: ReactNode 
           </>
         )}
       </header>
-      <main id="content">{page.sections.map((section, i) => <SiteSection key={section.id} view={view} section={section} main={i === main} />)}</main>
+      <main id="content">{model ? <ModelPage view={view} model={model} /> : page.sections.map((section, i) => <SiteSection key={section.id} view={view} section={section} main={i === main} />)}</main>
       <footer className="wide-gutter flex flex-wrap items-start justify-between gap-x-14 gap-y-6 border-t border-line py-12">
         <p className="site-heading font-display text-[32px] break-words">{settings.name}</p>
         <ul className="grid gap-1">
@@ -45,7 +50,7 @@ export function SitePageView({ view, banner }: { view: View; banner?: ReactNode 
           {settings.phone && <li><a href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`} className="underline underline-offset-4">{settings.phone}</a></li>}
           {settings.instagram && <li><a href={`https://www.instagram.com/${settings.instagram}/`} className="underline underline-offset-4">Instagram</a></li>}
         </ul>
-        {settings.french && <a href={pagePath(site.handle, page.slug, other) + preview} lang={other} hrefLang={other} className="flex min-h-11 items-center font-semibold underline underline-offset-4">{words.other}</a>}
+        {settings.french && <a href={pagePath(site.handle, view.slug, other) + preview} lang={other} hrefLang={other} className="flex min-h-11 items-center font-semibold underline underline-offset-4">{words.other}</a>}
       </footer>
     </div>
   );

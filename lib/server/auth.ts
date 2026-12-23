@@ -48,7 +48,7 @@ export async function signOut(request: Request) {
 
 /** Counts tries per visitor. The address is stored only as a hash and dropped after a day. */
 export async function limit(request: Request, kind: string, max: { mine: number; everyone: number; window: number }) {
-  const who = await hash(`${env.ADMIN_PASSWORD ?? ""}|${request.headers.get("cf-connecting-ip") ?? "local"}`);
+  const who = await hash(`${env.ADMIN_PASSWORD ?? ""}|${request.headers.get(env.ADDRESS_HEADER ?? "cf-connecting-ip") ?? "local"}`);
   const now = Date.now();
   const tries = await env.DB.prepare("SELECT count(*) AS total, coalesce(sum(who = ?1), 0) AS mine FROM hits WHERE kind = ?2 AND at > ?3")
     .bind(who, kind, now - max.window)

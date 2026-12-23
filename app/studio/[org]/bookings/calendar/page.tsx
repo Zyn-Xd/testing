@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Pick } from "@/components/studio/bookings/pick";
+import { Faces } from "@/components/studio/face";
 import { Views } from "@/components/studio/bookings/views";
 import { Button, ButtonLink, PageHead, tab } from "@/components/studio/ui";
 import { cn } from "@/lib/cn";
@@ -9,6 +10,7 @@ import { bookingsBetween, MOST_IN_CALENDAR } from "@/lib/platform/bookings/queri
 import { statusNames } from "@/lib/platform/bookings/status";
 import type { BookingLine } from "@/lib/platform/bookings/types";
 import { listCore } from "@/lib/platform/core";
+import { peopleOn, type Shown } from "@/lib/platform/models/faces";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 
@@ -28,6 +30,8 @@ export default async function Page({ params, searchParams }: Props) {
   const models = await listCore("models", member.org.id);
   const model = models.find((m) => m.id === asked.model)?.id ?? "";
   const bookings = await bookingsBetween(member, days[0], days[days.length - 1], model);
+  // The month view has no room for faces.
+  const people = week ? await peopleOn(member.org, bookings.map((b) => b.id)) : {};
 
   const base = `/studio/${member.org.handle}/bookings`;
   const canWrite = can(member.role, "write");
@@ -70,7 +74,7 @@ export default async function Page({ params, searchParams }: Props) {
                 <span className="md:hidden">{dayName(date)}</span>
                 <span className="max-md:hidden">{dayName(date).slice(0, 3)} {Number(date.slice(8))}</span>
               </Link>
-              <ul className="grid gap-1">{shown.map((booking) => <li key={booking.id}><Entry booking={booking} base={base} full={week} /></li>)}</ul>
+              <ul className="grid gap-1">{shown.map((booking) => <li key={booking.id}><Entry booking={booking} base={base} full={week} people={people[booking.id]} /></li>)}</ul>
               {on.length > shown.length && <Link href={link(date, "week")} className="inline-flex min-h-8 items-center px-1 text-[15px] font-semibold underline">{on.length - shown.length} more</Link>}
             </li>
           );
@@ -80,11 +84,11 @@ export default async function Page({ params, searchParams }: Props) {
   );
 }
 
-const Entry = ({ booking, base, full }: { booking: BookingLine; base: string; full: boolean }) => (
+const Entry = ({ booking, base, full, people = [] }: { booking: BookingLine; base: string; full: boolean; people?: Shown[] }) => (
   <Link href={`${base}/${booking.id}`} className={cn("block rounded-lg border-l-4 bg-page px-2 py-1 text-[15px] leading-snug wrap-anywhere hover:underline", colours[booking.status])}>
     <b>{booking.title}</b>
     <span className="block text-soft">{booking.expired ? "Option ended" : statusNames[booking.status]}{full && booking.call_time && `, ${booking.call_time}`}</span>
-    {full && booking.models && <span className="block">{booking.models}</span>}
+    {full && booking.models && <span className="my-1 grid gap-1"><Faces people={people} most={3} />{booking.models}</span>}
     {full && booking.location && <span className="block text-soft">{booking.location}</span>}
   </Link>
 );

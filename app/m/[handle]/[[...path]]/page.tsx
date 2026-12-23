@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { imagePath } from "@/components/site-builder/parts";
+import { imagePath, modelPhotoPath } from "@/components/site-builder/parts";
 import { SitePageView } from "@/components/site-builder/site-page";
 import { SiteStructuredData } from "@/components/site-builder/structured-data";
 import type { View } from "@/components/site-builder/view";
 import { pageMember } from "@/lib/platform/session";
-import { loadImages, loadLiveSite, loadPreview, loadPublicModels } from "@/lib/platform/site/public";
+import { loadImages, loadLiveSite, loadPhotoSizes, loadPreview, loadPublicModels } from "@/lib/platform/site/public";
 import { pageImages, pagePath, readPath } from "@/lib/platform/site/rules";
-import { searchText } from "@/lib/platform/site/words";
+import type { SitePage } from "@/lib/platform/site/types";
+import { searchText, siteWords } from "@/lib/platform/site/words";
 import { siteAddress } from "@/lib/server/address";
 
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ handle: string; path?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+/** The page a model's own page belongs under in the menu. */
+const listing = (pages: SitePage[]) => pages.find((p) => p.kind === "roster") ?? pages.find((p) => p.sections.some((s) => s.type === "models")) ?? pages[0];
 
 /** Finds the page and what it shows. `?draft=1` and `?version=3` are previews for the workspace's own managers. */
 async function find({ params, searchParams }: Props) {
@@ -22,32 +26,35 @@ async function find({ params, searchParams }: Props) {
   const place = readPath(path);
   const org = preview ? (await pageMember(handle, "manage")).org : null;
   const site = org ? await loadPreview(org.id, org.kind, org.handle, version) : await loadLiveSite(handle);
-  const page = site?.doc.pages.find((p) => p.slug === place?.slug);
+  const page = place?.model ? site && listing(site.doc.pages) : site?.doc.pages.find((p) => p.slug === place?.slug);
   if (!site || !place || !page || (place.lang === "fr" && !site.doc.settings.french)) notFound();
-  const images = await loadImages(site.orgId, JSON.stringify([...new Set(pageImages(page))]));
+  const listed = place.model || page.sections.some((s) => s.type === "models");
+  const [images, models] = await Promise.all([loadImages(site.orgId, JSON.stringify(place.model ? [] : [...new Set(pageImages(page))])), listed ? loadPublicModels(site.orgId) : []]);
+  const model = place.model ? models.find((m) => m.id === place.model && m.photos.length) : undefined;
+  if (place.model && !model) notFound();
   const sent = query.sent === "1" ? "yes" : query.sent === "0" ? "no" : null;
-  return { site, page, lang: place.lang, preview, version, images, sent } satisfies Omit<View, "models"> & { version: number | null };
+  return { site, page, lang: place.lang, preview, version, images, models, model, slug: place.slug, sent } satisfies Omit<View, "sizes"> & { version: number | null };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { site, page, lang, preview, images } = await find(props);
-  const { title, description } = searchText(site.doc, page, lang);
+  const { site, page, lang, preview, images, model, slug } = await find(props);
+  const { title, description } = model ? { title: `${model.name}, ${site.doc.settings.name}`, description: undefined } : searchText(site.doc, page, lang);
   const address = await siteAddress();
-  const url = (language: "en" | "fr") => address + pagePath(site.handle, page.slug, language);
+  const url = (language: "en" | "fr") => address + pagePath(site.handle, slug, language);
   const photo = pageImages(page).map((id) => images.get(id)).find(Boolean);
+  const face = model && [{ url: address + modelPhotoPath(site.handle, model.photos[0]), alt: siteWords[lang].photo.replace("{name}", () => model.name) }];
   return {
     title,
     description,
     alternates: { canonical: url(lang), ...(site.doc.settings.french && { languages: { en: url("en"), fr: url("fr"), "x-default": url("en") } }) },
-    openGraph: { type: "website", title, description, url: url(lang), siteName: site.doc.settings.name, locale: lang === "fr" ? "fr_FR" : "en_GB", ...(photo && { images: [{ url: address + imagePath(site.handle, photo.id), width: photo.width, height: photo.height, alt: photo.alt_en }] }) },
+    openGraph: { type: "website", title, description, url: url(lang), siteName: site.doc.settings.name, locale: lang === "fr" ? "fr_FR" : "en_GB", ...(face && { images: face }), ...(photo && { images: [{ url: address + imagePath(site.handle, photo.id), width: photo.width, height: photo.height, alt: photo.alt_en }] }) },
     ...(preview && { robots: { index: false, follow: false } }),
   };
 }
 
 export default async function Page(props: Props) {
   const { version, ...found } = await find(props);
-  const models = found.page.sections.some((s) => s.type === "models") ? await loadPublicModels(found.site.orgId) : [];
-  const view: View = { ...found, models };
+  const view: View = { ...found, sizes: found.model ? await loadPhotoSizes(found.site.orgId, found.model.photos) : new Map() };
   const banner = view.preview && (
     <p className="max-w-none bg-ink px-5 py-3 text-center font-semibold text-page">
       {version === null ? "Draft preview." : `Preview of version ${version}.`} Visitors can’t see this. <a href={`/studio/${view.site.handle}/site${version === null ? "" : "/versions"}`} className="underline underline-offset-4">Back to the studio</a>

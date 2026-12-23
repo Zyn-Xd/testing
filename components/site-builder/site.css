@@ -1,0 +1,58 @@
+/* The movement on agencies' own websites. Nothing here is needed to see or use a page: without it, everything is simply in its place. */
+
+/* A photo that fills its frame, and a second one that takes over under the mouse or the keyboard. */
+#site .model-card .frame { position: relative; }
+#site .model-card .frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; transition: transform 0.9s var(--ease-out-soft), opacity 0.45s; }
+#site .model-card .second { display: none; position: absolute; inset: 0; opacity: 0; }
+/* The link covers the whole card, but is read out as just the name. */
+#site .cover::after { content: ""; position: absolute; inset: 0; }
+#site .cover:focus-visible { outline: none; }
+#site .cover:focus-visible::after { outline: 3px solid currentColor; outline-offset: 4px; }
+
+@media (hover: hover) {
+  #site .model-card .second { display: block; }
+  #site .model-card:is(:hover, :focus-within) .frame img { transform: scale(1.045); }
+  #site .model-card:is(:hover, :focus-within) .second { opacity: 1; }
+  #site .model-card:hover .cover { text-decoration: underline; text-decoration-thickness: 2px; }
+}
+
+/* The row of tall photos in the opening. The one under the mouse opens out. */
+#site .reel { display: flex; align-items: flex-end; gap: clamp(6px, 1vw, 14px); height: 52svh; min-height: 280px; overflow: hidden; }
+#site .reel > * { display: block; position: relative; flex: 1 1 0; height: 100%; overflow: hidden; background: var(--card); transition: flex-grow 0.7s var(--ease-out-soft); }
+#site .reel > :nth-child(2) { flex-grow: 1.35; height: 80%; }
+#site .reel > :nth-child(3) { height: 92%; }
+#site .reel > :nth-child(4) { flex-grow: 1.5; height: 72%; }
+#site .reel > :nth-child(6) { flex-grow: 1.2; height: 84%; }
+#site .reel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 15%; }
+@media (max-width: 639px) { #site .reel > :nth-child(n + 4) { display: none; } }
+@media (min-width: 1024px) { #site .reel { height: auto; min-height: 380px; } }
+@media (hover: hover) { #site .reel > :hover { flex-grow: 2.4; } }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* The opening comes in once, as the page loads. */
+  #site .arrive { animation: site-rise 0.9s var(--ease-out-soft) backwards; }
+  #site :is(.opening-photo, .model-cover) img { animation: site-settle 1.6s var(--ease-out-soft) backwards; }
+  #site .reel > * { animation: site-open 1s var(--ease-out-soft) backwards; }
+  #site .reel > :nth-child(2) { animation-delay: 0.08s; }
+  #site .reel > :nth-child(3) { animation-delay: 0.16s; }
+  #site .reel > :nth-child(4) { animation-delay: 0.24s; }
+  #site .reel > :nth-child(5) { animation-delay: 0.32s; }
+  #site .reel > :nth-child(6) { animation-delay: 0.4s; }
+
+  /* The rest moves into place as it is scrolled to. It never fades, so words can always be read. */
+  @supports (animation-timeline: view()) and (animation-range: entry 0px entry 100px) {
+    #site :is(.settle, .site-photo, li.model-card) { --from: 56px; animation: site-rise linear both; animation-timeline: view(); animation-range: entry 0px entry 320px; }
+    #site li.model-card:nth-child(even) { --from: 110px; }
+    #site .site-photo .frame img { animation: site-settle linear both; animation-timeline: view(); animation-range: entry 0px entry 480px; }
+  }
+
+  /* The photo that was pressed grows into the one on the model's page. Only one thing can have the name at a time. */
+  #site li.model-card:hover .frame,
+  #site:not(:has(li.model-card:hover)) li.model-card:focus-within .frame,
+  #site:not(:has(li.model-card:is(:hover, :focus-within))) .model-cover { view-transition-name: model; }
+  ::view-transition-group(model) { animation-duration: 0.5s; animation-timing-function: var(--ease-out-soft); }
+}
+
+@keyframes site-rise { from { translate: 0 var(--from, 48px); } }
+@keyframes site-settle { from { scale: 1.12; } }
+@keyframes site-open { from { clip-path: inset(100% 0 0); translate: 0 40px; } }

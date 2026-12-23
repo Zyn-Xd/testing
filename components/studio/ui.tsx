@@ -19,11 +19,11 @@ export const TextButton = ({ className, ...rest }: ComponentProps<"button">) => 
   <button type="button" className={cn("min-h-11 px-2 font-semibold underline decoration-line underline-offset-4 hover:decoration-current disabled:opacity-35", className)} {...rest} />
 );
 export const Chip = ({ on, ...rest }: ComponentProps<"button"> & { on: boolean }) => (
-  <button type="button" aria-pressed={on} className="min-h-11 rounded-[10px] px-3.5 font-semibold text-soft hover:bg-card hover:text-ink aria-pressed:bg-ink aria-pressed:text-page" {...rest} />
+  <button type="button" aria-pressed={on} className="min-h-11 rounded-[10px] px-3.5 font-semibold text-soft transition-colors hover:bg-card hover:text-ink aria-pressed:bg-ink aria-pressed:text-page" {...rest} />
 );
 
 /** The look of a link that switches views or filters. Mark the open one with aria-current. */
-export const tab = "inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3.5 font-semibold text-soft hover:bg-card hover:text-ink aria-[current]:bg-ink aria-[current]:text-page";
+export const tab = "inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3.5 font-semibold text-soft transition-colors hover:bg-card hover:text-ink aria-[current]:bg-ink aria-[current]:text-page";
 
 const looks = {
   dark: "bg-ink text-page hover:opacity-85",
@@ -35,7 +35,7 @@ const looks = {
 };
 type Look = { look?: keyof typeof looks; icon?: IconName; iconAfter?: IconName; small?: boolean };
 const button = ({ look = "dark", small }: Look, className?: string) =>
-  cn("inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] py-2 leading-tight font-semibold no-underline transition disabled:pointer-events-none disabled:opacity-40", small ? "px-3 text-sm" : "px-4", looks[look], className);
+  cn("inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] py-2 leading-tight font-semibold no-underline transition motion-safe:active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40", small ? "px-3 text-sm" : "px-4", looks[look], className);
 
 export const Button = ({ look, icon, iconAfter, small, className, children, type = "button", ...rest }: ComponentProps<"button"> & Look) => (
   <button type={type} className={button({ look, small }, className)} {...rest}>{icon && <Icon name={icon} />}{children}{iconAfter && <Icon name={iconAfter} />}</button>
@@ -63,7 +63,7 @@ const tones = {
   bad: "bg-[light-dark(#fbe3de,#421a13)] text-error [--dot:light-dark(#d2341b,#ff7a62)]",
 };
 export const Badge = ({ tone = "plain", children }: { tone?: keyof typeof tones; children: ReactNode }) => (
-  <span className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm font-semibold before:size-1.5 before:flex-none before:rounded-full before:bg-(--dot)", tones[tone])}>{children}</span>
+  <span className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm font-semibold transition-colors duration-300 before:size-1.5 before:flex-none before:rounded-full before:bg-(--dot) before:transition-colors before:duration-300", tones[tone])}>{children}</span>
 );
 
 /** A table that scrolls sideways on a phone instead of breaking the page. */

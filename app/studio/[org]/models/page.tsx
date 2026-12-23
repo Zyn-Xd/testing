@@ -50,8 +50,8 @@ export default async function Page({ params, searchParams }: Props) {
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {models.map((model) => (
             <li key={model.id}>
-              <Link href={`${base}/${model.id}`} className="block h-full rounded-[28px] bg-card p-3 hover:inset-ring-2 hover:inset-ring-ink">
-                {model.coverId ? <img src={photoSrc(handle, model.id, model.coverId)} alt="" loading="lazy" className="aspect-4/5 w-full rounded-[20px] bg-line object-cover object-[50%_20%]" /> : <span className="grid aspect-4/5 place-items-center rounded-[20px] bg-line text-soft">No photo yet</span>}
+              <Link href={`${base}/${model.id}`} className="face-link block h-full rounded-[28px] bg-card p-3 transition-shadow hover:inset-ring-2 hover:inset-ring-ink">
+                <span className="block overflow-hidden rounded-[20px]">{model.coverId ? <img src={photoSrc(handle, model.id, model.coverId)} alt="" loading="lazy" className="aspect-4/5 w-full rounded-[20px] bg-line object-cover object-[50%_20%]" /> : <span className="grid aspect-4/5 place-items-center rounded-[20px] bg-line text-soft">No photo yet</span>}</span>
                 <span className="grid gap-2 p-3">
                   <b className="text-xl wrap-anywhere">{model.name}</b>
                   <ModelBadges status={model.status} minor={model.minor} />

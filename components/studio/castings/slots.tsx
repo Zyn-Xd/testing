@@ -4,15 +4,18 @@ import type { FormEvent } from "react";
 import { dayName } from "@/lib/format";
 import { timeText } from "@/lib/platform/castings/rules";
 import type { CastingStatus, Person, Role, Slot } from "@/lib/platform/castings/types";
+import type { Faces } from "@/lib/platform/models/faces";
+import { Face } from "../face";
 import { Button, Card, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
 
-type Props = { path: string; status: CastingStatus; slots: Slot[]; people: Person[]; roles: Role[]; canWrite: boolean };
+type Props = { path: string; status: CastingStatus; slots: Slot[]; people: Person[]; faces: Faces; roles: Role[]; canWrite: boolean };
 
-export function Slots({ path, status, slots, people, roles, canWrite }: Props) {
+export function Slots({ path, status, slots, people, faces, roles, canWrite }: Props) {
   const { send, busy, problem } = useSend();
   const changing = canWrite && status !== "closed";
   const roleName = new Map(roles.map((role) => [role.id, role.name]));
+  const modelOf = new Map(people.map((person) => [person.id, person.model_id]));
   const days = [...new Set(slots.map((slot) => slot.day))];
   const add = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -32,7 +35,7 @@ export function Slots({ path, status, slots, people, roles, canWrite }: Props) {
               return (
                 <li key={slot.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
                   <span className="mr-auto"><b>{time}</b>{slot.place && <span className="block text-soft">{slot.place}</span>}</span>
-                  {slot.person_id ? <span>{slot.person_name}</span> : !(changing && status === "open") && <span className="text-soft">Free</span>}
+                  {slot.person_id ? <span className="arrive flex items-center gap-2.5"><Face name={slot.person_name ?? ""} src={faces[modelOf.get(slot.person_id) ?? ""]} />{slot.person_name}</span> : !(changing && status === "open") && <span className="text-soft">Free</span>}
                   {changing && slot.person_id && <TextButton disabled={busy} aria-label={`Free ${time}`} onClick={() => void send("PUT", `${path}/slots/${slot.id}`, { person_id: null })}>Free it</TextButton>}
                   {changing && !slot.person_id && status === "open" && (
                     <select aria-label={`Who comes at ${time}`} value="" disabled={busy} onChange={(e) => void send("PUT", `${path}/slots/${slot.id}`, { person_id: e.target.value })} className="min-h-11 max-w-full rounded-full border-2 border-line bg-page px-3.5">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Pick } from "@/components/studio/bookings/pick";
+import { Faces } from "@/components/studio/face";
 import { StatusBadge } from "@/components/studio/bookings/status-badge";
 import { Views } from "@/components/studio/bookings/views";
 import { Button, ButtonLink, Empty, Input, PageHead, Table } from "@/components/studio/ui";
@@ -8,6 +9,7 @@ import { readFilters } from "@/lib/platform/bookings/input";
 import { listBookings } from "@/lib/platform/bookings/queries";
 import { statuses, statusNames } from "@/lib/platform/bookings/status";
 import { listCore } from "@/lib/platform/core";
+import { peopleOn } from "@/lib/platform/models/faces";
 import { moneyText } from "@/lib/platform/money";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
@@ -19,6 +21,7 @@ export default async function Page({ params, searchParams }: Props) {
   const { org, role } = member;
   const filters = readFilters(await searchParams);
   const [{ bookings, total, pages }, clients, models] = await Promise.all([listBookings(member, filters), listCore("clients", org.id), listCore("models", org.id)]);
+  const people = await peopleOn(org, bookings.map((b) => b.id));
   const base = `/studio/${org.handle}/bookings`;
   const money = can(role, "money");
   const { page, ...chosen } = filters;
@@ -50,7 +53,7 @@ export default async function Page({ params, searchParams }: Props) {
               <td className="min-w-[140px]">{datesText(booking.starts_on, booking.ends_on)}</td>
               <td className="whitespace-nowrap"><StatusBadge status={booking.status} expired={booking.expired} /></td>
               <td>{booking.client}</td>
-              <td>{booking.models}</td>
+              <td className="min-w-[200px]"><span className="flex items-center gap-3"><Faces people={people[booking.id] ?? []} most={3} /><span>{booking.models}</span></span></td>
               {money && <td className="text-right tabular-nums">{moneyText(booking.fees ?? 0, org.currency)}</td>}
             </tr>
           ))}

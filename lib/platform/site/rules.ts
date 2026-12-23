@@ -12,9 +12,12 @@ const reserved = new Set(["en", "fr", "image", "model-photo", "sitemap", "api"])
 export const isSlug = (value: string) => value.length <= 60 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) && !reserved.has(value);
 
 export const pagePath = (handle: string, slug: string, lang: Lang = "en") => `/m/${handle}${lang === "fr" ? "/fr" : ""}${slug && `/${slug}`}`;
-/** Splits what follows /m/<handle>/ into a language and a page. Null when it can't be a page. */
-export function readPath(path: string[] = []): { lang: Lang; slug: string } | null {
+/** What goes after /m/<handle>/ for a model's own page. */
+export const modelSlug = (id: string) => `model/${id}`;
+/** Splits what follows /m/<handle>/ into a language and a page, or a model's own page. Null when it can't be either. */
+export function readPath(path: string[] = []): { lang: Lang; slug: string; model?: string } | null {
   const [lang, rest]: [Lang, string[]] = path[0] === "fr" ? ["fr", path.slice(1)] : ["en", path];
+  if (rest.length === 2 && rest[0] === "model" && /^[0-9a-f-]{36}$/.test(rest[1])) return { lang, slug: modelSlug(rest[1]), model: rest[1] };
   return rest.length > 1 ? null : { lang, slug: rest[0] ?? "" };
 }
 
@@ -50,6 +53,32 @@ export const withoutLost = (section: Section, exists: (image: string) => boolean
     : (section.type === "opening" || section.type === "text") && section.image && !exists(section.image)
       ? { ...section, image: "", ...(section.type === "opening" && { layout: "words" as const }) }
       : section;
+
+/** How many model cards go in each row on a wide screen. Rows of three and four take turns, and none is left half empty. */
+export function cardRows(count: number): number[] {
+  if (count <= 4) return count ? [count] : [];
+  if (count === 5) return [2, 3];
+  const rows: number[] = [];
+  for (let left = count; left > 0; ) {
+    const first = rows.length % 2 ? 4 : 3;
+    const row = [0, 3, 4].includes(left - first) || left - first > 5 ? first : 7 - first;
+    rows.push(row);
+    left -= row;
+  }
+  return rows;
+}
+
+/** Puts photos in rows of one or two: a wide photo always gets a row to itself. */
+export function photoRows<T extends { width: number; height: number }>(photos: T[]): T[][] {
+  const rows: T[][] = [];
+  const wide = (p: T) => p.width > p.height;
+  for (const photo of photos) {
+    const last = rows.at(-1);
+    if (last?.length === 1 && !wide(last[0]) && !wide(photo)) last.push(photo);
+    else rows.push([photo]);
+  }
+  return rows;
+}
 
 /** The section whose heading is the page's main heading. */
 export const mainHeading = (sections: Section[]) => sections.findIndex((s) => s.heading.en);

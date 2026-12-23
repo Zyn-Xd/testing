@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { Faces } from "@/components/studio/face";
+import { Answers, Working } from "@/components/studio/home";
 import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { Week } from "@/components/studio/week";
 import { dayName } from "@/lib/format";
+import { homeNews } from "@/lib/platform/home";
+import { facesOf, peopleOn } from "@/lib/platform/models/faces";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 import { daysFrom, type WeekJob } from "@/lib/platform/week";
@@ -17,7 +21,8 @@ const starts = [
 type Waiting = { id: string; title: string; status: "enquiry" | "option"; starts_on: string | null; client: string | null };
 
 export default async function Page({ params }: { params: Promise<{ org: string }> }) {
-  const { org, role } = await pageMember((await params).org);
+  const member = await pageMember((await params).org);
+  const { org, role } = member;
   const base = `/studio/${org.handle}`;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: org.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const days = daysFrom(today, 7);
@@ -40,6 +45,7 @@ export default async function Page({ params }: { params: Promise<{ org: string }
   ]);
   const roster = models.results as { id: string; name: string }[];
   const open = waiting.results as Waiting[];
+  const [faces, news, people] = await Promise.all([facesOf(org, roster.map((m) => m.id)), homeNews(member, today), peopleOn(org, open.map((job) => job.id))]);
   const count = Number(total.results[0]?.count ?? 0);
   const write = can(role, "write");
   const lists = [
@@ -48,13 +54,18 @@ export default async function Page({ params }: { params: Promise<{ org: string }
   ];
   return (
     <>
-      <PageHead title="This week" note={dayName(today)}>
+      <PageHead title="Today" note={dayName(today)}>
         {write && <ButtonLink look="quiet" href={`${base}/models/new`}>Add a model</ButtonLink>}
         {write && <ButtonLink look="red" href={`${base}/bookings/new`}>Add a booking</ButtonLink>}
       </PageHead>
       {roster.length ? (
         <>
-          <Week base={base} days={days} models={roster} jobs={jobs.results as WeekJob[]} />
+          <div className="mb-6 grid items-start gap-4 lg:grid-cols-[1.5fr_1fr]">
+            <Working base={base} today={today} jobs={news.jobs} canWrite={write} />
+            <Answers base={base} today={today} timezone={org.timezone} answers={news.answers} />
+          </div>
+          <h2 className="mb-3 text-2xl">The next seven days</h2>
+          <Week base={base} days={days} models={roster.map((m) => ({ ...m, src: faces[m.id] ?? null }))} jobs={jobs.results as WeekJob[]} />
           <p className="mt-2 max-w-none text-sm text-soft">Solid is confirmed, dashed is an option.{count > ROWS && <> Showing {ROWS} of {count} models. <Link href={`${base}/models`} className="font-semibold underline">See all models</Link></>}</p>
         </>
       ) : (
@@ -72,7 +83,7 @@ export default async function Page({ params }: { params: Promise<{ org: string }
           <Card key={title} title={title}>
             {list.length ? (
               <ul>{list.map((job) => (
-                <li key={job.id} className="border-t border-line first:border-0"><Link href={`${base}/bookings/${job.id}`} className="flex items-baseline justify-between gap-4 py-2.5 hover:underline"><span className="font-semibold wrap-anywhere">{job.title}{job.client && <span className="block text-sm font-normal text-soft">{job.client}</span>}</span><span className="flex-none text-sm text-soft">{job.starts_on ? dayName(job.starts_on, "en", "short") : "No date"}</span></Link></li>
+                <li key={job.id} className="border-t border-line first:border-0"><Link href={`${base}/bookings/${job.id}`} className="flex items-center gap-3 py-2.5 hover:underline"><Faces people={people[job.id] ?? []} most={3} /><span className="mr-auto font-semibold wrap-anywhere">{job.title}{job.client && <span className="block text-sm font-normal text-soft">{job.client}</span>}</span><span className="flex-none text-sm text-soft">{job.starts_on ? dayName(job.starts_on, "en", "short") : "No date"}</span></Link></li>
               ))}</ul>
             ) : <p className="text-soft">{none}</p>}
           </Card>

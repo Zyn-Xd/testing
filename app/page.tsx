@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { faces } from "@/components/front/faces";
+import { Films } from "@/components/front/films";
+import "@/components/front/front.css";
 import { JobStory } from "@/components/front/job-story";
+import "@/components/studio/studio.css";
 import { ButtonLink, Table } from "@/components/studio/ui";
 import { Week } from "@/components/studio/week";
 import { todayInLondon } from "@/lib/format";
@@ -14,7 +18,7 @@ const NAME = "Agency Studio";
 const description = "Models, bookings, contracts and invoices for modelling agencies and solo models, in one place.";
 export const metadata: Metadata = { title: `${NAME}: run your modelling agency in one place`, description, openGraph: { title: NAME, description } };
 
-const models = ["Amara", "Ben", "Chloe", "Dev"].map((name) => ({ id: name, name: `Sample ${name}` }));
+const models = ["Amara", "Ben", "Chloe", "Dev"].map((id) => ({ id, name: `Sample ${id}`, src: faces[`Sample ${id}`].src }));
 const wide = "mx-auto w-full max-w-[1240px] px-5 sm:px-8";
 const jobs: [string, string, WeekJob["status"], number, number, string][] = [
   ["Spring lookbook", "Example Knitwear", "confirmed", 0, 2, "Amara"], ["Spring lookbook", "Example Knitwear", "confirmed", 0, 2, "Ben"],
@@ -34,7 +38,7 @@ export default async function Page() {
   const week = jobs.map(([title, client, status, from, to, model]): WeekJob => ({ id: title, title, client, status, starts_on: days[from], ends_on: days[to], model_id: model }));
   const start = user ? <ButtonLink look="red" href="/studio">Open your studio</ButtonLink> : <ButtonLink look="red" href="/join">Create an account</ButtonLink>;
   return (
-    <div className="studio min-h-svh">
+    <div className="studio front min-h-svh">
       <header className={`${wide} flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4`}>
         <a href="/" className="font-display text-2xl leading-none font-extrabold">{NAME}</a>
         <nav aria-label="Main" className="flex flex-wrap items-center gap-x-5 font-semibold">
@@ -45,12 +49,19 @@ export default async function Page() {
         </nav>
       </header>
       <main>
-        <section className={`${wide} pt-10 pb-16 sm:pt-16`}>
-          <h1 className="max-w-[13ch] text-[clamp(46px,8vw,104px)]">Run your modelling agency in one place</h1>
-          <p className="mt-6 max-w-[46ch] text-xl">See who’s working, send clients a choice of models, then book, sign and invoice the job.</p>
-          <div className="mt-7 flex flex-wrap gap-3">{start}<ButtonLink look="quiet" href="#how">Follow one job</ButtonLink></div>
-          <figure className="mt-12">
-            <div inert><Week base="" days={days} models={models} jobs={week} /></div>
+        <section className={`${wide} grid items-end gap-x-12 gap-y-6 pt-6 pb-8 sm:pt-10 lg:grid-cols-[1.6fr_1fr]`}>
+          <h1 className="hero-line text-[clamp(46px,7.4vw,104px)]">Run your modelling agency in one place</h1>
+          <div className="hero-line [animation-delay:120ms]">
+            <p className="max-w-[40ch] text-xl">See who’s working, send clients a choice of models, then book, sign and invoice the job.</p>
+            <div className="mt-6 flex flex-wrap gap-3">{start}<ButtonLink look="quiet" href="#how">Follow one job</ButtonLink></div>
+          </div>
+        </section>
+        <Films />
+
+        <section className={`${wide} grid gap-y-10 py-16 sm:py-24`}>
+          <h2 className="settle max-w-[16ch]">Know who’s working today</h2>
+          <figure className="settle">
+            <div inert><Week days={days} models={models} jobs={week} /></div>
             <figcaption className="mt-3 text-soft">The studio’s home page, with sample people and jobs. Solid is confirmed, dashed is on hold.</figcaption>
           </figure>
         </section>
@@ -63,16 +74,20 @@ export default async function Page() {
           </div>
         </section>
 
-        <Split title="Clients don’t need an account">
-          <p className="mb-6 text-xl">You copy a private link and send it however you like. Each link has an end date, and you can cancel it.</p>
-          <dl>{links.map(([name, text]) => <div key={name} className="grid gap-x-6 border-t border-line py-4 sm:grid-cols-[180px_1fr]"><dt className="font-semibold">{name}</dt><dd className="text-soft">{text}</dd></div>)}</dl>
-        </Split>
+        <section className={`${wide} grid items-center gap-x-20 gap-y-12 py-16 sm:py-24 md:grid-cols-[320px_minmax(0,1fr)]`}>
+          <div className="phone mx-auto w-full max-w-[320px] overflow-hidden rounded-[32px]! border-8 border-ink bg-page max-md:order-last"><img src="/img/client-page.webp" width={375} height={1900} loading="lazy" alt="A client’s private page: a sample model’s photos and measurements, with yes, maybe and no buttons" className="phone-page block h-auto w-full" /></div>
+          <div>
+            <h2 className="settle mb-8">Clients don’t need an account</h2>
+            <p className="mb-6 text-xl">You copy a private link and send it however you like. Each link has an end date, and you can cancel it.</p>
+            <dl>{links.map(([name, text]) => <div key={name} className="grid gap-x-6 border-t border-line py-4 sm:grid-cols-[180px_1fr]"><dt className="font-semibold">{name}</dt><dd className="text-soft">{text}</dd></div>)}</dl>
+          </div>
+        </section>
 
         <section className="bg-plum py-16 text-white sm:py-24">
-          <div className={`${wide} grid gap-x-16 gap-y-12 md:grid-cols-2`}>
-            <h2 className="md:col-span-2">For one model, or a whole agency</h2>
-            <div><h3>Just you</h3><p className="mt-3 text-lg">Keep your own jobs, clients, contracts and invoices together, and publish your own website.</p></div>
-            <div><h3>An agency</h3><p className="mt-3 text-lg">Do that for everyone you represent. Invite your team, and track what each model has earned and been paid.</p></div>
+          <div className={`${wide} grid items-end gap-x-16 gap-y-12 md:grid-cols-[1fr_1.7fr]`}>
+            <h2 className="settle md:col-span-2">For one model, or a whole agency</h2>
+            <div className="settle"><img src="/img/movement.webp" loading="lazy" alt="" className="mb-6 h-[420px] w-full rounded-[14px] object-cover object-[50%_20%]" /><h3>Just you</h3><p className="mt-3 text-lg">Keep your own jobs, clients, contracts and invoices together, and publish your own website.</p></div>
+            <div className="settle"><ul aria-hidden className="crowd mb-6 grid h-[420px] grid-cols-4 grid-rows-2 gap-2">{Object.values(faces).map(({ src, at }) => <li key={src} className="overflow-hidden rounded-[10px] first:row-span-2"><img src={src.replace("-s.webp", ".webp")} loading="lazy" alt="" style={{ objectPosition: at }} className="size-full object-cover" /></li>)}</ul><h3>An agency</h3><p className="mt-3 text-lg">Do that for everyone you represent. Invite your team, and track what each model has earned and been paid.</p></div>
           </div>
         </section>
 
@@ -92,7 +107,7 @@ export default async function Page() {
               <div className="mt-7"><ButtonLink look="dark" href="/demo">See an example portfolio</ButtonLink></div>
               <p className="mt-4 text-soft">The example was designed by hand. Studio websites use simpler layouts.</p>
             </div>
-            <a href="/demo" className="block overflow-hidden rounded-[14px]"><img src="/img/look-3.webp" srcSet="/img/look-3-s.webp 480w, /img/look-3.webp 1000w" sizes="(max-width:768px) 92vw, 54vw" loading="lazy" alt="A model in a red and white jacket under evening lights, from the example portfolio" className="aspect-4/3 w-full object-cover object-[50%_25%]" /></a>
+            <a href="/demo" className="block overflow-hidden rounded-[14px]"><img src="/img/look-3.webp" srcSet="/img/look-3-s.webp 480w, /img/look-3.webp 1000w" sizes="(max-width:768px) 92vw, 54vw" loading="lazy" alt="A model in a red and white jacket under evening lights, from the example portfolio" className="drift aspect-4/3 w-full object-cover object-[50%_25%]" /></a>
           </div>
         </section>
 
@@ -108,7 +123,7 @@ export default async function Page() {
           </div>
         </section>
       </main>
-      <footer className={`${wide} flex flex-wrap justify-between gap-4 py-8 text-soft`}><p>{NAME}</p><p>Photo from Unsplash. <a href="/demo" className="underline">Credits are on the example site.</a></p></footer>
+      <footer className={`${wide} flex flex-wrap justify-between gap-4 py-8 text-soft`}><p>{NAME}</p><a href="/demo" className="underline underline-offset-4">Example site</a></footer>
     </div>
   );
 }

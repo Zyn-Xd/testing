@@ -4,12 +4,14 @@ import { type ReactNode, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { moneyText } from "@/lib/platform/money";
 import { Badge, Button, Input } from "../studio/ui";
+import { faces } from "./faces";
 
-const people = ["Sample Amara", "Sample Ben", "Sample Chloe", "Sample Dev"];
+const people = Object.keys(faces).slice(0, 4);
 const BUSY = "Sample Ben";
 const FEE = 45_000;
 const answers = ["Yes", "Maybe", "No"] as const;
 type Answer = (typeof answers)[number];
+const Face = ({ person, className }: { person: string; className?: string }) => <img src={faces[person].src} alt="" loading="lazy" style={{ objectPosition: faces[person].at }} className={cn("story-face flex-none rounded-[10px] bg-line object-cover", className)} />;
 const steps = ["A client asks", "You choose models", "The client answers", "You confirm", "They sign", "You get paid"];
 const choice = "min-h-11 rounded-[10px] border border-line px-4 font-semibold hover:border-soft aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-page";
 
@@ -40,15 +42,15 @@ export function JobStory() {
     },
     {
       who: "In your studio", text: "Pick who might suit the job. You then get a private link to send to the client.",
-      body: <ul className="grid gap-2 sm:grid-cols-2">{people.map((person) => <li key={person}><label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-[10px] border border-line px-4 font-semibold has-checked:border-ink"><input type="checkbox" checked={picked.includes(person)} onChange={() => toggle(person)} className="size-5 accent-red" />{person}</label></li>)}</ul>,
+      body: <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">{people.map((person) => <li key={person}><label className="story-pick block cursor-pointer overflow-hidden rounded-[12px] font-semibold ring-1 ring-line has-checked:ring-3 has-checked:ring-red has-focus-visible:outline-3 has-focus-visible:outline-offset-4"><span className="block overflow-hidden"><Face person={person} className={cn("aspect-4/5 w-full rounded-none", !picked.includes(person) && "opacity-55 grayscale")} /></span><span className="flex min-h-12 items-center gap-2.5 px-3"><input type="checkbox" checked={picked.includes(person)} onChange={() => toggle(person)} className="size-5 flex-none accent-red" />{person}</span></label></li>)}</ul>,
     },
     {
       who: "What the client sees", text: "They open your link and answer for each model. They don’t need an account.",
-      body: <ul>{picked.map((person) => <li key={person} className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3 first:border-0"><b>{person}</b><span role="group" aria-label={person} className="flex gap-2">{answers.map((answer) => <button key={answer} type="button" aria-pressed={said[person] === answer} onClick={() => setSaid((now) => ({ ...now, [person]: answer }))} className={choice}>{answer}</button>)}</span></li>)}</ul>,
+      body: <ul>{picked.map((person) => <li key={person} className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3 first:border-0"><span className="flex items-center gap-4"><Face person={person} className={cn("h-20 w-16", said[person] === "No" && "opacity-45 grayscale")} /><b>{person}</b></span><span role="group" aria-label={person} className="flex gap-2">{answers.map((answer) => <button key={answer} type="button" aria-pressed={said[person] === answer} onClick={() => setSaid((now) => ({ ...now, [person]: answer }))} className={choice}>{answer}</button>)}</span></li>)}</ul>,
     },
     {
       who: "In your studio", text: "You see their answers and confirm the job. The studio checks nobody is booked twice.",
-      body: <ul>{yes.map((person) => <li key={person} className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-4 first:border-0"><b>{person}</b>{person === BUSY ? <Badge tone="bad">Already booked on 14 January</Badge> : <Badge tone="good">Confirmed</Badge>}</li>)}</ul>,
+      body: <ul>{yes.map((person) => <li key={person} className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3 first:border-0"><span className="flex items-center gap-4"><Face person={person} className={cn("h-20 w-16", person === BUSY && "opacity-45 grayscale")} /><b>{person}</b></span>{person === BUSY ? <Badge tone="bad">Already booked on 14 January</Badge> : <Badge tone="good">Confirmed</Badge>}</li>)}</ul>,
     },
     {
       who: "What the client sees", text: "They read the contract at their own link, then type their name to sign.",
@@ -79,7 +81,7 @@ export function JobStory() {
         <p className="flex justify-between gap-4 text-soft"><span>{screen.who}</span><span className="lg:hidden">Step {step + 1} of {steps.length}</span></p>
         <h3 ref={title} tabIndex={-1} className="mt-1 text-4xl outline-none">{steps[step]}</h3>
         <p className="mt-3 mb-7 text-lg">{screen.text}</p>
-        {screen.body}
+        <div key={step} className="story-screen">{screen.body}</div>
         <div className="mt-auto flex flex-wrap items-center gap-3 pt-8">
           {step > 0 && <Button look="quiet" onClick={() => go(step - 1)}>Back</Button>}
           {last ? <Button look="quiet" onClick={restart}>Start again</Button> : <Button look="red" disabled={Boolean(stuck)} onClick={() => go(step + 1)}>Next: {steps[step + 1].toLowerCase()}</Button>}

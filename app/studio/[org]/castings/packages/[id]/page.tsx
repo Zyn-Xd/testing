@@ -3,6 +3,7 @@ import { DeletePackage } from "@/components/studio/castings/delete-package";
 import { PackageLinks } from "@/components/studio/castings/package-links";
 import { Badge, ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
+import { Face } from "@/components/studio/face";
 import { photoSrc } from "@/components/studio/models/badges";
 import { packageDetail } from "@/lib/platform/castings/packages";
 import { found } from "@/lib/platform/castings/pages";
@@ -43,9 +44,11 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
           <p className="text-soft">{given.length ? answerKinds.map((kind) => `${answerNames[kind]}: ${given.filter((a) => a.answer === kind).length}`).join(", ") : "No answers yet."}</p>
           {pack.intro && <p className="mt-4 whitespace-pre-line wrap-anywhere">{pack.intro}</p>}
           <ol className="mt-4 divide-y divide-line">
-            {items.map((item, i) => (
+            {items.map((item, i) => {
+              const photo = seen.get(item.model_id)?.photos[0];
+              return (
               <li key={item.model_id} className="flow-root py-4">
-                {seen.get(item.model_id)?.photos[0] && <img src={photoSrc(org.handle, item.model_id, seen.get(item.model_id)!.photos[0].id)} alt="" loading="lazy" className="float-right ml-4 aspect-4/5 w-20 rounded-[10px] bg-line object-cover object-[50%_20%]" />}
+                <Face name={item.name} src={photo && photoSrc(org.handle, item.model_id, photo.id)} className="float-right ml-4 w-20 rounded-[10px] text-xl" />
                 <b>{i + 1}. {item.name}</b>
                 <p className="text-soft">{clientSees(seen.get(item.model_id))} <Link href={`/studio/${org.handle}/models/${item.model_id}`} className="underline underline-offset-4">Open<span className="sr-only"> {item.name}</span></Link></p>
                 {item.note && <p className="whitespace-pre-line wrap-anywhere text-soft">{item.note}</p>}
@@ -55,7 +58,8 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
                   ))}
                 </ul>
               </li>
-            ))}
+              );
+            })}
           </ol>
         </Card>
         <PackageLinks handle={org.handle} id={pack.id} canWrite={canWrite} links={links.map((link) => ({ id: link.id, name: link.name, opens: link.opens, state: linkState(link, now), ends: dayName(dayIn(org.timezone, link.expires_at), "en", "short") }))} />

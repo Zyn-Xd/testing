@@ -27,7 +27,16 @@ It clears the test data on your computer first, never the data online.
 | `lib/server/` | Sign-in, saved data and checks on everything that comes in |
 | `migrations/` | The database's tables |
 
-## Put it online
+## Put it online on Vercel
+
+1. On vercel.com, choose Add New, then Project, and import this repository.
+2. Add an environment variable: `ADMIN_PASSWORD`, at least 12 characters.
+3. In the project's Storage tab, add a Turso database and connect it. This sets `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
+4. Deploy. If the first deploy ran before the database was connected, it stops with a message; deploy again.
+
+Each deploy makes any missing tables first. The database starts empty: nothing from your computer is copied.
+
+## Or put it online on Cloudflare
 
 1. `npx cf auth login`
 2. `npx cf d1 create --name model-site`, then put the ID it gives you in `cloudflare.config.ts`
@@ -35,4 +44,4 @@ It clears the test data on your computer first, never the data online.
 4. `npm run build` and `npm run deploy`
 5. Set `ADMIN_PASSWORD` as a secret on the Worker in the Cloudflare dashboard
 
-Sample photos are from Unsplash and icons are Uicons by Flaticon. Both are credited in the footer. Keep the Flaticon credit.
+Icons are Uicons by Flaticon, credited in the footer. Keep that credit.

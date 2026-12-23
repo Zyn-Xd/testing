@@ -14,6 +14,7 @@ import { orMissing } from "@/lib/platform/bookings/missing";
 import { loadBooking } from "@/lib/platform/bookings/queries";
 import type { Booking } from "@/lib/platform/bookings/types";
 import { listCore } from "@/lib/platform/core";
+import { facesOf } from "@/lib/platform/models/faces";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 
@@ -22,6 +23,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const member = await pageMember(handle);
   const { org, role } = member;
   const [booking, everyone] = await Promise.all([orMissing(loadBooking(member, id)), listCore("models", org.id)]);
+  const faces = await facesOf(org, booking.models.map((m) => m.model_id));
   const today = todayIn(org.timezone);
   const canWrite = can(role, "write");
   const base = `/studio/${org.handle}/bookings`;
@@ -52,7 +54,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <Details booking={booking} />
-        <Card title="Models"><ModelsPart path={path} status={booking.status} today={today} currency={org.currency} canWrite={canWrite} canMoney={can(role, "money")} models={booking.models} options={booking.options} optionUntil={booking.option_until} others={others} /></Card>
+        <Card title="Models"><ModelsPart path={path} status={booking.status} today={today} currency={org.currency} canWrite={canWrite} canMoney={can(role, "money")} models={booking.models} faces={faces} options={booking.options} optionUntil={booking.option_until} others={others} /></Card>
         <Card title="Schedule">{canWrite ? <ScheduleForm path={path} start={booking.schedule} firstDay={booking.starts_on ?? today} /> : <Lines empty="Nothing planned yet.">{booking.schedule.map((s, i) => <li key={i}><b>{datesText(s.day, null)} {s.time}</b> {s.what}{s.place && `, ${s.place}`}</li>)}</Lines>}</Card>
         <Card title="Contacts on the day">{canWrite ? <ContactsForm path={path} start={booking.contacts} /> : <Lines empty="Nobody yet.">{booking.contacts.map((c, i) => <li key={i} className="wrap-anywhere"><b>{c.name}</b>{[c.role, c.phone, c.email].filter(Boolean).map((part) => `, ${part}`)}</li>)}</Lines>}</Card>
         <Card title="Checklists">

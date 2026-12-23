@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { measurementFacts } from "@/lib/platform/models/facts";
 import type { PublicModel } from "@/lib/platform/site/public";
+import { cardRows } from "@/lib/platform/site/rules";
 import type { Section, SectionOf, SectionType, Tone } from "@/lib/platform/site/types";
 import { inLang, siteWords } from "@/lib/platform/site/words";
 import type { Both } from "@/lib/types";
 import { ContactForm } from "./contact-form";
-import { Heading, LinkButton, modelPhotoPath, Photo } from "./parts";
+import { Heading, LinkButton, modelHref, modelPhotoPath, Photo } from "./parts";
 import type { View } from "./view";
 
 type Props<T extends SectionType> = { view: View; section: SectionOf<T>; main: boolean };
@@ -21,9 +22,28 @@ function Words({ view, text, className }: { view: View; text: Both; className?: 
 }
 const lead = "text-[clamp(19px,1.7vw,24px)] leading-[1.45]";
 
+/** The models the page lists, for an opening that has no photo of its own. */
+function openingModels(view: View) {
+  const list = view.page.sections.find((s) => s.type === "models");
+  return list ? shownModels(view, list).filter((m) => m.photo).slice(0, 6) : [];
+}
+
+/** Tall photos of the models listed further down. That list has the names and the links for everyone, so this one is only for the eye and the mouse. */
+function Reel({ view, models }: { view: View; models: PublicModel[] }) {
+  return (
+    <div aria-hidden className="reel">
+      {models.map((m) => {
+        const src = modelPhotoPath(view.site.handle, m.photos[1] ?? m.photo ?? "");
+        const photo = <img src={src} srcSet={`${src}-s 480w, ${src} 1400w`} sizes="(min-width: 1024px) 26vw, 40vw" alt="" decoding="async" />;
+        return m.photos.length ? <a key={m.id} tabIndex={-1} href={modelHref(view, m)}>{photo}</a> : <div key={m.id}>{photo}</div>;
+      })}
+    </div>
+  );
+}
+
 function Opening({ view, section: s, main }: Props<"opening">) {
   const words = (
-    <div className="grid content-end gap-7">
+    <div className="arrive grid content-end gap-7">
       <Heading main={main} {...inLang(view.lang, s.heading)} />
       <Words view={view} text={s.text} className={cn(lead, "max-w-[40ch]")} />
       <LinkButton view={view} button={s.button} />
@@ -33,15 +53,24 @@ function Opening({ view, section: s, main }: Props<"opening">) {
     return (
       <section className="grid lg:min-h-[calc(100svh-84px)] lg:grid-cols-[7fr_5fr]">
         <div className="wide-gutter grid py-12 lg:pr-12 lg:pb-16">{words}</div>
-        <Photo view={view} id={s.image} first sizes="(min-width: 1024px) 42vw, 100vw" className="max-h-[80svh] rounded-none object-cover max-lg:order-first lg:h-full lg:max-h-none" />
+        <div className="opening-photo max-h-[80svh] overflow-hidden max-lg:order-first lg:max-h-none"><Photo view={view} id={s.image} first sizes="(min-width: 1024px) 42vw, 100vw" className="h-full rounded-none object-cover" /></div>
       </section>
     );
   }
   if (s.layout === "wide" && s.image) {
     return (
       <section>
-        <Photo view={view} id={s.image} first sizes="100vw" className="h-[clamp(300px,64svh,760px)] rounded-none object-cover" />
+        <div className="opening-photo h-[clamp(300px,68svh,820px)] overflow-hidden"><Photo view={view} id={s.image} first sizes="100vw" className="h-full rounded-none object-cover" /></div>
         <div className="wide-gutter pt-10 pb-[clamp(48px,7vw,104px)]">{words}</div>
+      </section>
+    );
+  }
+  const models = main ? openingModels(view) : [];
+  if (models.length > 2) {
+    return (
+      <section className="grid grid-rows-[auto_1fr] gap-10 pt-6 lg:min-h-[calc(100svh-84px)]">
+        <div className="wide-gutter">{words}</div>
+        <Reel view={view} models={models} />
       </section>
     );
   }
@@ -52,11 +81,11 @@ function TextSection({ view, section: s, main }: Props<"text">) {
   return (
     <section className={cn(space, tones[s.tone])}>
       <div className={cn("grid items-start gap-x-16 gap-y-9", s.image && "lg:grid-cols-2")}>
-        <div className={cn("grid gap-7", s.side === "left" && s.image && "lg:order-last")}>
+        <div className={cn("settle grid gap-7", s.side === "left" && s.image && "lg:order-last")}>
           <Heading main={main} {...inLang(view.lang, s.heading)} />
           <Words view={view} text={s.body} className="text-[clamp(17px,1.3vw,20px)] leading-[1.6]" />
         </div>
-        {s.image && <Photo view={view} id={s.image} first={main} sizes="(min-width: 1024px) 45vw, 90vw" />}
+        {s.image && <div className="site-photo"><div className="frame overflow-hidden rounded-(--corner)"><Photo view={view} id={s.image} first={main} sizes="(min-width: 1024px) 45vw, 90vw" /></div></div>}
       </div>
     </section>
   );
@@ -70,9 +99,9 @@ function Photos({ view, section: s, main }: Props<"photos">) {
       <Heading main={main} className="mb-9" {...inLang(view.lang, s.heading)} />
       <ul className={even ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-x-4 gap-y-8" : "columns-1 gap-4 sm:columns-2 lg:columns-3"}>
         {photos.map((photo, i) => (
-          <li key={`${photo.image}-${i}`} className={cn(!even && "mb-6 break-inside-avoid")}>
+          <li key={`${photo.image}-${i}`} className={cn("site-photo", !even && "mb-6 break-inside-avoid")}>
             <figure>
-              <Photo view={view} id={photo.image} first={main && i < 2} sizes="(min-width: 1024px) 31vw, (min-width: 640px) 46vw, 90vw" className={cn(even && "aspect-4/5 object-cover")} />
+              <div className="frame overflow-hidden rounded-(--corner)"><Photo view={view} id={photo.image} first={main && i < 2} sizes="(min-width: 1024px) 31vw, (min-width: 640px) 46vw, 90vw" className={cn(even && "aspect-4/5 object-cover")} /></div>
               {photo.caption.en && <figcaption className="mt-2.5 text-soft" {...inLang(view.lang, photo.caption)} />}
             </figure>
           </li>
@@ -82,39 +111,48 @@ function Photos({ view, section: s, main }: Props<"photos">) {
   );
 }
 
-function ModelFacts({ view, model: m }: { view: View; model: PublicModel }) {
+export function ModelFacts({ view, model: m, className }: { view: View; model: PublicModel; className?: string }) {
   if (!m.measurements) return null;
   return (
-    <dl className="mt-2 grid gap-1 font-sans text-[15px] leading-snug font-normal tracking-normal text-soft">
+    <dl className={cn("mt-2 grid gap-1 font-sans text-[15px] leading-snug font-normal tracking-normal text-soft", className)}>
       {measurementFacts(m.measurements, view.lang).map(([name, value]) => <div key={name} className="flex flex-wrap gap-x-2"><dt>{name}</dt><dd className="text-ink">{value}</dd></div>)}
     </dl>
   );
 }
 
-function ModelCard({ view, model: m }: { view: View; model: PublicModel }) {
+const spans: Record<number, string> = { 1: "lg:col-span-5", 2: "lg:col-span-6", 3: "lg:col-span-4", 4: "lg:col-span-3" };
+
+function ModelCard({ view, model: m, row, className }: { view: View; model: PublicModel; row: number; className?: string }) {
   const src = m.photo && modelPhotoPath(view.site.handle, m.photo);
+  const second = m.photos[1] && modelPhotoPath(view.site.handle, m.photos[1]);
+  const sizes = `(min-width: 1024px) ${Math.round(92 / Math.max(row, 2))}vw, 46vw`;
   return (
-    <li className="min-w-0">
-      {src
-        ? <img src={src} srcSet={`${src}-s 480w, ${src} 1400w`} sizes="(min-width: 1024px) 24vw, 46vw" alt={siteWords[view.lang].photo.replace("{name}", () => m.name)} loading="lazy" decoding="async" className="aspect-4/5 w-full rounded-(--corner) bg-card object-cover object-[50%_20%]" />
-        : <div aria-hidden className="aspect-4/5 rounded-(--corner) bg-card" />}
-      <h3 className="mt-3 text-[clamp(20px,2vw,28px)] leading-tight break-words">{m.name}</h3>
-      <ModelFacts view={view} model={m} />
+    <li className={cn("model-card relative", spans[row], className)}>
+      <div className="frame aspect-4/5 overflow-hidden rounded-(--corner) bg-card">
+        {src && <img src={src} srcSet={`${src}-s 480w, ${src} 1400w`} sizes={sizes} alt={siteWords[view.lang].photo.replace("{name}", () => m.name)} loading="lazy" decoding="async" />}
+        {second && <img src={second} srcSet={`${second}-s 480w, ${second} 1400w`} sizes={sizes} alt="" loading="lazy" decoding="async" className="second" />}
+      </div>
+      <h3 className="mt-3 text-[clamp(20px,2vw,28px)] leading-tight break-words">{m.photos.length ? <a href={modelHref(view, m)} className="cover underline-offset-4">{m.name}</a> : m.name}</h3>
+      {/* Their own page has the measurements, so the card stays short. */}
+      {!m.photos.length && <ModelFacts view={view} model={m} />}
     </li>
   );
 }
 
+const shownModels = (view: View, s: SectionOf<"models">) => (s.show === "all" ? view.models : view.models.filter((m) => s.models.includes(m.id)));
+
 function Models({ view, section: s, main }: Props<"models">) {
-  const models = s.show === "all" ? view.models : view.models.filter((m) => s.models.includes(m.id));
+  const models = shownModels(view, s);
   if (!models.length) return null;
+  const rows = cardRows(models.length).flatMap((row) => Array<number>(row).fill(row));
   return (
     <section className={space}>
-      <div className="mb-10 grid gap-6">
+      <div className="settle mb-10 grid gap-6">
         <Heading main={main} {...inLang(view.lang, s.heading)} />
         <Words view={view} text={s.intro} className={lead} />
       </div>
       {models.some((m) => m.photo) ? (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">{models.map((m) => <ModelCard key={m.id} view={view} model={m} />)}</ul>
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-12 lg:gap-y-14">{models.map((m, i) => <ModelCard key={m.id} view={view} model={m} row={rows[i]} className={i === 0 && models.length % 2 ? "max-lg:col-span-2" : undefined} />)}</ul>
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-x-10 gap-y-5">
           {models.map((m) => <li key={m.id} className="site-heading font-display text-[clamp(34px,4vw,56px)] break-words">{m.name}<ModelFacts view={view} model={m} /></li>)}
@@ -130,7 +168,7 @@ function Facts({ view, section: s, main }: Props<"facts">) {
       <Heading main={main} className="mb-9" {...inLang(view.lang, s.heading)} />
       <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-x-10 gap-y-9">
         {s.facts.map((f, i) => (
-          <div key={i} className="flex flex-col-reverse justify-end gap-2">
+          <div key={i} className="settle flex flex-col-reverse justify-end gap-2">
             <dt {...inLang(view.lang, f.label)} />
             <dd className="site-heading font-display text-[clamp(34px,3.6vw,52px)] break-words" {...inLang(view.lang, f.value)} />
           </div>
@@ -179,7 +217,7 @@ function Contact({ view, section: s, main }: Props<"contact">) {
 function Action({ view, section: s, main }: Props<"action">) {
   return (
     <section className={cn(space, tones[s.tone])}>
-      <div className="grid gap-7">
+      <div className="settle grid gap-7">
         <Heading main={main} {...inLang(view.lang, s.heading)} />
         <Words view={view} text={s.text} className={lead} />
         <LinkButton view={view} button={s.button} strong={s.tone === "strong"} />

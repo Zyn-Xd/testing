@@ -28,16 +28,24 @@ The primary key of `site_enquiries` is what makes a message become an enquiry on
 | `.../site/publish`, `/versions/<id>` | Publish, take offline, go back |
 | `.../site/images`, `/images/<id>`, `/models/<id>` | Photos and chosen models |
 | `.../site/messages/<id>`, `/messages/<id>/enquiry` | Mark, delete, or turn into a client and a `jobs` enquiry |
-| `/m/<handle>/...`, `/sitemap.xml`, `/image/<id>` | The public site |
+| `/m/<handle>/...`, `/model/<id>`, `/sitemap.xml`, `/image/<id>` | The public site |
 | `/api/m/<handle>/contact` | The contact form, with or without JavaScript |
 
 ## Joining model details
 
 `site_models.shows` is what visitors see of each model: `name`, `photo` or `sizes` (photo and measurements). `loadPublicModels` in `lib/platform/site/public.ts` applies it. Only one portfolio photo is public, at `/m/<handle>/model-photo/<id>`, and under-18s are always name only. `Models` in `components/site-builder/sections.tsx` draws them.
 
+`site_models.page` is a separate choice, off for everyone until staff turn it on. It gives the model a page at `/m/<handle>/model/<id>` and makes all their portfolio photos public, including ones added later. Digitals never are. Measurements show there only with `sizes`. Only models with a page are linked, are next to each other on those pages, and are in the sitemap. Without a portfolio photo there is no page.
+
+## Movement
+
+All of it is CSS, in `components/site-builder/site.css`: the opening arrives, sections move into place as you scroll, and cards answer the mouse and keyboard. Nothing fades in on scroll or needs JavaScript, and it all stops for people who ask for less motion. Pages fade into each other where the browser can (`@view-transition`, in `site-page.tsx`).
+
+An opening with words only, on a page that also has a models section with at least three photos, shows up to six of those photos under the words. They are photos the site already shows.
+
 ## Not done
 
-- Models don’t have their own pages.
+- A message sent from a model’s page doesn’t say which model it is about, unless the visitor writes it.
 - No custom domains, and no email when a message arrives.
 - `<html lang>` comes from the shared layout and follows the visitor's browser. The site sets the right language on its own content.
 - `robots.txt` doesn't list these sitemaps, so each workspace has to give its own to search engines.

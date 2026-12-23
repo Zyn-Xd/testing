@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
-import { linkHref } from "@/lib/platform/site/rules";
+import { linkHref, modelSlug, pagePath } from "@/lib/platform/site/rules";
+import type { PublicModel } from "@/lib/platform/site/public";
 import type { SiteButton } from "@/lib/platform/site/types";
 import { inLang } from "@/lib/platform/site/words";
 import type { View } from "./view";
@@ -8,6 +9,8 @@ import type { View } from "./view";
 export const imagePath = (handle: string, id: string, size: "big" | "small" = "big") => `/m/${handle}/image/${id}${size === "small" ? "-s" : ""}`;
 
 export const modelPhotoPath = (handle: string, id: string) => `/m/${handle}/model-photo/${id}`;
+
+export const modelHref = (view: View, model: PublicModel) => pagePath(view.site.handle, modelSlug(model.id), view.lang) + view.preview;
 
 /** A photo with its real size, so the page never jumps while it loads. Nothing when the photo is gone. */
 export function Photo({ view, id, sizes, first, className }: { view: View; id: string; sizes: string; first?: boolean; className?: string }) {

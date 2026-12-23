@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { imageInfo } from "../../lib/platform/site/image-info.ts";
-import { isLink, isSlug, linkHref, move, pagePath, problems, readPath, withoutLost } from "../../lib/platform/site/rules.ts";
+import { cardRows, isLink, isSlug, linkHref, move, pagePath, photoRows, problems, readPath, withoutLost } from "../../lib/platform/site/rules.ts";
 import { colourSets, contrast, isColour, standOut, themeColours, themeCss, wordsOn } from "../../lib/platform/site/theme.ts";
 
 const both = (en = "", fr = "") => ({ en, fr });
@@ -64,6 +64,9 @@ test("addresses", () => {
   assert.deepEqual(readPath(["fr", "about"]), { lang: "fr", slug: "about" });
   assert.deepEqual(readPath(), { lang: "en", slug: "" });
   assert.equal(readPath(["a", "b"]), null);
+  const id = "bfb16bdc-b6c5-49d9-b609-58106c0abcd3";
+  assert.deepEqual(readPath(["fr", "model", id]), { lang: "fr", slug: `model/${id}`, model: id });
+  for (const path of [["model", "a"], ["model", id, "b"]]) assert.equal(readPath(path), null);
 });
 
 test("moving keeps every row", () => {
@@ -93,4 +96,15 @@ test("lost photos are taken out of an old version", () => {
   assert.deepEqual(photos.photos, [{ image: "b" }]);
   const opening = withoutLost(base({ type: "opening", layout: "wide", image: "a" }), () => false);
   assert.deepEqual([opening.image, opening.layout], ["", "words"]);
+});
+
+test("model cards fill every row, and wide photos get their own", () => {
+  assert.deepEqual([0, 1, 5, 7].map(cardRows), [[], [1], [2, 3], [3, 4]]);
+  for (let count = 6; count <= 200; count++) {
+    const rows = cardRows(count);
+    assert.equal(rows.reduce((a, b) => a + b), count);
+    assert.ok(rows.every((row) => row === 3 || row === 4), `${count}: ${rows}`);
+  }
+  const [tall, wide] = [{ width: 2, height: 3 }, { width: 3, height: 2 }];
+  assert.deepEqual(photoRows([tall, wide, tall, tall, tall]), [[tall], [wide], [tall, tall], [tall]]);
 });

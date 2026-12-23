@@ -10,7 +10,7 @@ export function visitor() {
   const ip = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}`;
   return async function call(method, path, body, headers = {}) {
     const form = body instanceof FormData;
-    const response = await fetch(site + path, { method, redirect: "manual", body: form ? body : body && JSON.stringify(body), headers: { origin: site, cookie, "cf-connecting-ip": ip, ...headers } });
+    const response = await fetch(site + path, { method, redirect: "manual", body: form ? body : body && JSON.stringify(body), headers: { origin: site, cookie, "cf-connecting-ip": ip, "x-real-ip": ip, ...headers } });
     const set = response.headers.get("set-cookie");
     if (set) cookie = set.split(";")[0];
     const text = await response.text();

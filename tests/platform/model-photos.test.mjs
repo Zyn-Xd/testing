@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addMember, sql } from "./castings-data.mjs";
 import { visitor, workspace } from "./helper.mjs";
-import { addModel, ok, publishedSite, startedSite } from "./site-helper.mjs";
+import { addModel, both, ok, publishedSite, revision, startedSite } from "./site-helper.mjs";
 
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 async function addPhoto(me, model, book = "portfolio") {
@@ -74,6 +74,71 @@ test("the website shows only what staff chose", async () => {
   ok(await born(me, me.model, "Ada Test", 30));
   ok(await me.call("DELETE", me.api(`site/models/${me.model}`)));
   assert.deepEqual(await look(), [false, false, false, false, 404]);
+});
+
+test("a model's own page needs its own choice, and shows portfolio photos only", async () => {
+  const me = await publishedSite();
+  const guest = visitor();
+  const [front, second, digital] = [await addPhoto(me, me.model), await addPhoto(me, me.model), await addPhoto(me, me.model, "digitals")];
+  ok(await measure(me, me.model));
+  const path = me.url(`/model/${me.model}`);
+  const show = (body, model = me.model) => me.call("PUT", me.api(`site/models/${model}`), body);
+  const statuses = async () => Promise.all([path, me.url(`/model-photo/${front}`), me.url(`/model-photo/${second}`), me.url(`/model-photo/${second}-s`), me.url(`/model-photo/${digital}`)].map(async (at) => (await guest("GET", at)).status));
+  const listed = async () => [ok(await guest("GET", me.url("/models"))), ok(await guest("GET", me.url("/sitemap.xml")))].map((text) => text.includes(`/model/${me.model}`));
+
+  ok(await show({ shows: "sizes" }));
+  assert.deepEqual([await statuses(), await listed()], [[404, 200, 404, 404, 404], [false, false]], "the older choices open nothing new");
+  assert.equal((await show({ shows: "name", page: true })).status, 400);
+
+  ok(await show({ shows: "photo", page: true }));
+  assert.deepEqual([await statuses(), await listed()], [[200, 200, 200, 200, 404], [true, true]]);
+  const page = ok(await guest("GET", path));
+  assert.match(page, /<h1[^>]*>Ada Test<\/h1>/);
+  assert.match(page, new RegExp(`<title>Ada Test, ${me.workspace}</title>`));
+  assert.match(page, new RegExp(`rel="canonical" href="[^"]*${path}"`));
+  assert.match(page, new RegExp(`href="${me.url("/contact")}#contact"`));
+  assert.ok(page.includes(front) && page.includes(second) && !page.includes(digital));
+  assert.equal(page.includes("178 cm"), false, "measurements were not chosen");
+  ok(await show({ shows: "sizes", page: true }));
+  assert.match(ok(await guest("GET", path)), /178 cm/);
+  assert.equal((await guest("GET", me.url(`/fr/model/${me.model}`))).status, 404, "no French on this site");
+
+  const other = await addModel(me, "Olu Other");
+  const face = await addPhoto(me, other);
+  ok(await show({ shows: "photo" }, other));
+  assert.equal(ok(await guest("GET", path)).includes(other), false, "only models with a page are next to each other");
+  ok(await show({ shows: "photo", page: true }, other));
+  const together = ok(await guest("GET", path));
+  assert.ok(together.includes(`/model/${other}`) && together.includes(face));
+
+  ok(await born(me, me.model, "Ada Test", 16));
+  assert.deepEqual([await statuses(), await listed()], [[404, 404, 404, 404, 404], [false, false]], "under 18");
+  ok(await born(me, me.model, "Ada Test", 30));
+  ok(await me.call("PUT", me.api(`models/${me.model}/status`), { status: "archived" }));
+  assert.deepEqual(await statuses(), [404, 404, 404, 404, 404], "archived");
+  ok(await me.call("PUT", me.api(`models/${me.model}/status`), { status: "active" }));
+  ok(await show({ shows: "sizes" }));
+  assert.deepEqual(await statuses(), [404, 200, 404, 404, 404], "the page can be taken away again");
+});
+
+test("a model's page can be previewed before publishing, by managers only", async () => {
+  const me = await startedSite();
+  const model = await addModel(me, "Ada Test");
+  const photos = [await addPhoto(me, model), await addPhoto(me, model)];
+  ok(await me.call("PUT", me.api(`site/models/${model}`), { shows: "photo", page: true }));
+  const path = me.url(`/model/${model}`);
+  const draft = ok(await me.call("GET", `${path}?draft=1`));
+  assert.match(draft, /noindex/);
+  assert.match(draft, /href="[^"]*\?draft=1#contact"/);
+  assert.equal((await visitor()("GET", path)).status, 404);
+  assert.equal((await visitor()("GET", `${path}?draft=1`)).data.includes("Ada Test"), false);
+  for (const photo of photos) assert.deepEqual([(await me.call("GET", me.url(`/model-photo/${photo}`))).status, (await visitor()("GET", me.url(`/model-photo/${photo}`))).status], [200, 404]);
+
+  const settings = { name: "Ada", french: true, email: "", phone: "", place: both(), instagram: "", theme: { colours: "leaf", accent: "", type: "plain", size: "calm", corners: "round" } };
+  ok(await me.call("PUT", me.api("site"), { revision: await revision(me), settings }));
+  const french = ok(await me.call("GET", me.url(`/fr/model/${model}?draft=1`)));
+  assert.match(french, /Se renseigner sur Ada Test/);
+  assert.ok(french.includes(`${path}?draft=1`), "a link to the English page");
 });
 
 test("before publishing, only managers get the photo, and other workspaces can't change it", async () => {

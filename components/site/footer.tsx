@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useLang, useSite } from "../providers";
 import { ButtonLink } from "../ui/button";
@@ -8,10 +8,6 @@ import { Icon, type IconName } from "../ui/icon";
 import { animate, calm, magnet } from "../ui/motion";
 
 const pages = [["Portfolio", "/demo#work"], ["Lookbook", "/demo#look"], ["Measurements", "/demo#stats"], ["Dates", "/demo#dates"], ["Questions", "/demo#faq"]];
-const credits = [
-  ["Ricky Shirke", "cqSoOuxkNhI"], ["Oleg Brovchenko", "1Mh5VhVo8cY"], ["Devin Santiago", "jaQTN9X98wA"], ["Freddy Rezvanian", "BY9i9My-cbk"], ["Brian Lawson", "UWfmtrn0mcU"], ["Prayag Tejwani", "cJYtevrRpPk"], ["Polina Kuzovkova", "rOuTz5d10k8"],
-  ["Duane Mendes", "p-gGii_xGK8"], ["Ryanwar Hanif", "OakiR2-vbYg"], ["Sage Atlas", "2IPmc_SiPsM"], ["zana pq", "oWm5XKMpPY0"], ["Prateek Saxena", "v74Wvs9RWRw"], ["Martin Martz", "mp5IF8Dpa5E"], ["Mason C", "cBKz18f_ZCE"],
-];
 const row = "inline-flex min-h-11 items-center gap-2.5 text-lg";
 const underline = "bg-linear-to-r from-current to-current bg-[length:0_2px] bg-[0_78%] bg-no-repeat transition-[background-size] duration-350 hover:bg-[length:100%_2px]";
 
@@ -51,8 +47,7 @@ export function Footer() {
         <BigName name={content.name} />
         <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-1.5 border-t border-white/17 pt-[18px] text-[15px] text-[#d9c3cf]">
           <p className="max-w-[86ch] leading-[1.7]">
-            {t("Sample photos from Unsplash by")}{" "}
-            {credits.map(([name, id], i) => <Fragment key={id}>{i > 0 && ", "}<a className="underline" href={`https://unsplash.com/photos/${id}`}>{name}</a></Fragment>)}. {t("Uicons by")} <a className="underline" href="https://www.flaticon.com/uicons">Flaticon</a>.
+            {t("Uicons by")} <a className="underline" href="https://www.flaticon.com/uicons">Flaticon</a>.
           </p>
           <a href="#top" className={cn(row, underline, "font-semibold text-white")}><Icon name="up" />{t("Back to top")}</a>
         </div>

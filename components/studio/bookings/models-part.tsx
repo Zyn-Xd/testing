@@ -3,22 +3,24 @@
 import { type FormEvent, useState } from "react";
 import { datesText, optionRuns, rankName, type OptionRun } from "@/lib/platform/bookings/days";
 import type { BookedModel, OptionDay } from "@/lib/platform/bookings/types";
+import type { Faces } from "@/lib/platform/models/faces";
 import { moneyText, readMoney } from "@/lib/platform/money";
 import type { JobStatus } from "@/lib/platform/types";
+import { Face } from "../face";
 import { Badge, Button, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
 import { Pick } from "./pick";
 
 type Props = {
   path: string; status: JobStatus; today: string; currency: string; canWrite: boolean; canMoney: boolean;
-  models: BookedModel[]; options: OptionDay[]; optionUntil: string | null;
+  models: BookedModel[]; faces: Faces; options: OptionDay[]; optionUntil: string | null;
   /** Active models who aren't on the booking yet. */
   others: { value: string; name: string }[];
 };
 const amount = (pence: number) => (pence / 100).toFixed(2);
 const notMoney = "Write the fee as an amount, such as 450 or 450.50.";
 
-export function ModelsPart({ path, status, today, currency, canWrite, canMoney, models, options, optionUntil, others }: Props) {
+export function ModelsPart({ path, status, today, currency, canWrite, canMoney, models, faces, options, optionUntil, others }: Props) {
   const { send, busy, problem, setProblem } = useSend();
   const [editing, setEditing] = useState<string | null>(null);
 
@@ -50,12 +52,15 @@ export function ModelsPart({ path, status, today, currency, canWrite, canMoney, 
       {models.length === 0 && <p className="text-soft">No models yet.{canWrite && " Add one below."}</p>}
       <ul className="grid gap-3">
         {models.map((model) => (
-          <li key={model.model_id} className="grid gap-3 rounded-[10px] bg-card p-4">
+          <li key={model.model_id} className="arrive grid gap-3 rounded-[10px] bg-card p-3">
             <div className="flex flex-wrap items-center gap-x-4">
+              <Face name={model.name} src={faces[model.model_id]} className="w-14 text-lg" />
               <b className="mr-auto text-xl">{model.name}</b>
-              {canMoney && editing !== model.model_id && <span>{moneyText(model.fee ?? 0, currency)}</span>}
-              {canMoney && editing !== model.model_id && <TextButton aria-label={`Change ${model.name}’s fee`} onClick={() => setEditing(model.model_id)}>Change fee</TextButton>}
-              {canWrite && <TextButton aria-label={`Take ${model.name} off`} disabled={busy} onClick={() => remove(model)}>Take off</TextButton>}
+              <div className="flex flex-wrap items-center gap-x-2">
+                {canMoney && editing !== model.model_id && <span>{moneyText(model.fee ?? 0, currency)}</span>}
+                {canMoney && editing !== model.model_id && <TextButton aria-label={`Change ${model.name}’s fee`} onClick={() => setEditing(model.model_id)}>Change fee</TextButton>}
+                {canWrite && <TextButton aria-label={`Take ${model.name} off`} disabled={busy} onClick={() => remove(model)}>Take off</TextButton>}
+              </div>
             </div>
             {editing === model.model_id && (
               <form onSubmit={(event) => saveFee(event, model.model_id)} className="flex flex-wrap items-end gap-2.5">
