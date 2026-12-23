@@ -34,5 +34,5 @@ test("every film and photo on the front page is there", async () => {
     assert.equal(status, 200, file);
     assert.match(headers.get("content-type"), /^(video|image)\//, file);
   }
-  assert.match(data, /Pause films|Play films/);
+  assert.doesNotMatch(data, /Pause films|Play films/);
 });

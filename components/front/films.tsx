@@ -19,7 +19,7 @@ export function Films() {
   const [held, setHeld] = useState(false);
   const row = useRef<HTMLUListElement>(null);
 
-  // Films start by themselves, except for people who asked for less movement or less data. They can still press play.
+  // Films start by themselves, except for people who asked for less movement or less data. They see the stills.
   useEffect(() => {
     const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !connection?.saveData) setPlaying(true);
@@ -48,7 +48,7 @@ export function Films() {
   }, [playing, held]);
 
   return (
-    <figure className="films">
+    <div className="films">
       <ul ref={row} aria-hidden onPointerLeave={() => setHeld(false)} className="flex h-[clamp(400px,70svh,760px)] gap-1.5 max-md:snap-x max-md:snap-mandatory max-md:overflow-x-auto max-md:px-5 max-md:scroll-px-5">
         {films.map(({ file, at }, i) => (
           <li key={file} onPointerEnter={(event) => { if (event.pointerType === "mouse") { setHeld(true); setWide(i); } }} className={cn("film relative overflow-hidden bg-card max-md:w-[74vw] max-md:flex-none max-md:snap-start max-md:rounded-[14px]", i === wide && "film-wide")}>
@@ -56,9 +56,6 @@ export function Films() {
           </li>
         ))}
       </ul>
-      <figcaption className="mx-auto flex w-full max-w-[1240px] justify-end px-5 pt-2 text-soft sm:px-8">
-        <button type="button" onClick={() => setPlaying(!playing)} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">{playing ? "Pause films" : "Play films"}</button>
-      </figcaption>
-    </figure>
+    </div>
   );
 }
