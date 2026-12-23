@@ -17,7 +17,8 @@ const orders: Record<Filters["sort"], string> = { name: "", newest: "m.created_a
 
 type Found = Omit<ListedModel, "minor" | "tags"> & { minor: number; tags: string };
 
-export async function findModels({ org, role }: Member, filters: Filters): Promise<{ models: ListedModel[]; total: number; pages: number }> {
+/** What the filters mean in the database: the part after WHERE, and its values. It uses models as `m`, model_details as `d` and LATEST. */
+export function rosterWhere({ org, role }: Member, filters: Filters) {
   const where = ["m.org_id = ?"];
   const values: unknown[] = [org.id];
   const only = (sql: string, ...bound: unknown[]) => {
@@ -49,13 +50,19 @@ export async function findModels({ org, role }: Member, filters: Filters): Promi
     );
   }
 
-  const tables = `FROM models m LEFT JOIN model_details d ON d.model_id = m.id AND d.org_id = m.org_id ${LATEST} WHERE ${where.join(" AND ")}`;
+  return { where: where.join(" AND "), values, order: `${orders[filters.sort]}m.name COLLATE NOCASE, m.id` };
+}
+
+export async function findModels(member: Member, filters: Filters): Promise<{ models: ListedModel[]; total: number; pages: number }> {
+  const { org } = member;
+  const { where, values, order } = rosterWhere(member, filters);
+  const tables = `FROM models m LEFT JOIN model_details d ON d.model_id = m.id AND d.org_id = m.org_id ${LATEST} WHERE ${where}`;
   const [found, count] = await env.DB.batch<Found | { total: number }>([
     env.DB.prepare(
       `SELECT m.id, m.name, m.status, coalesce(d.city, '') AS city, coalesce(d.born_on > ?, 0) AS minor, ${COVER} AS coverId, s.height,
        (SELECT json_group_array(label) FROM (SELECT label FROM model_labels l WHERE l.model_id = m.id AND l.org_id = m.org_id AND l.kind = 'tag' ORDER BY label)) AS tags,
        (SELECT group_concat(t.note, ', ') FROM model_dates t WHERE t.model_id = m.id AND t.org_id = m.org_id AND t.kind = 'travel' AND t.starts_on <= ? AND t.ends_on >= ?) AS travel
-       ${tables} ORDER BY ${orders[filters.sort]}m.name COLLATE NOCASE, m.id LIMIT ? OFFSET ?`,
+       ${tables} ORDER BY ${order} LIMIT ? OFFSET ?`,
     ).bind(adultIfBornBy(todayIn(org.timezone)), filters.to, filters.from, ...values, PAGE_SIZE, (filters.page - 1) * PAGE_SIZE),
     env.DB.prepare(`SELECT count(*) AS total ${tables}`).bind(...values),
   ]);

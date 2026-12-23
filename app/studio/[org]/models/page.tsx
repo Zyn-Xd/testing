@@ -76,7 +76,12 @@ export default async function Page({ params, searchParams }: Props) {
           ))}
         </ul>
       )}
-      {canWrite && total > 0 && <p className="mt-6"><a href={`/api/studio/${handle}/models/export`} download className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Export all as a spreadsheet</a></p>}
+      {canWrite && total > 0 && (
+        <p className="mt-6 flex flex-wrap gap-x-6">
+          {filtered && <a href={`/api/studio/${handle}/models/export?${searchOf(asked)}`} download className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Export these {total} as a spreadsheet</a>}
+          <a href={`/api/studio/${handle}/models/export`} download className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Export all as a spreadsheet</a>
+        </p>
+      )}
       {pages > 1 && (
         <nav aria-label="Pages" className="mt-8 flex items-center gap-4">
           {page > 1 && <ButtonLink href={linkTo({ page: String(Math.min(page - 1, pages)) })} look="quiet">Previous</ButtonLink>}

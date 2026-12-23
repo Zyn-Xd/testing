@@ -5,9 +5,9 @@ import { type Checked, type Preview, readTable } from "../clients/table";
 import { logged } from "../orgs";
 import { newId } from "../secrets";
 import type { Member, ModelStatus } from "../types";
-import { LATEST } from "./find";
+import { LATEST, rosterWhere } from "./find";
 import { MOST_MODELS } from "./profile";
-import { readDetails, readMeasurements } from "./read";
+import { type Filters, readDetails, readMeasurements } from "./read";
 import { sizes, splitList, todayIn } from "./rules";
 import type { DatedMeasurements, Details, Measurements } from "./types";
 
@@ -26,14 +26,15 @@ const statuses: Record<string, ModelStatus> = { "": "active", active: "active", 
 
 type Row = Omit<Details, "tags" | "skills"> & Measurements & { status: ModelStatus; tags: string | null; skills: string | null; takenOn: string | null };
 
-/** Every model with their details and latest measurements. Only for people who can change records, because it has private details. */
-export async function exportModels({ org }: Member) {
+/** The models these filters find, or everyone, with their details and latest measurements. Only for people who can change records, because it has private details. */
+export async function exportModels(member: Member, filters: Filters | null) {
+  const { where, values, order } = filters ? rosterWhere(member, filters) : { where: "m.org_id = ?", values: [member.org.id], order: "m.name COLLATE NOCASE, m.id" };
   const labels = (kind: string) => `(SELECT group_concat(label, ', ') FROM (SELECT label FROM model_labels l WHERE l.model_id = m.id AND l.org_id = m.org_id AND l.kind = '${kind}' ORDER BY label))`;
   const { results } = await env.DB.prepare(
     `SELECT m.name, m.status, m.email, d.phone, d.pronouns, d.born_on AS bornOn, d.city, d.languages, d.notes, ${labels("tag")} AS tags, ${labels("skill")} AS skills,
       s.height, s.chest, s.waist, s.hips, s.inseam, s.shoe, s.hair, s.eyes, s.taken_on AS takenOn
-     FROM models m LEFT JOIN model_details d ON d.model_id = m.id AND d.org_id = m.org_id ${LATEST} WHERE m.org_id = ? ORDER BY m.name COLLATE NOCASE, m.id`,
-  ).bind(org.id).all<Row>();
+     FROM models m LEFT JOIN model_details d ON d.model_id = m.id AND d.org_id = m.org_id ${LATEST} WHERE ${where} ORDER BY ${order}`,
+  ).bind(...values).all<Row>();
   const keys = Object.keys(columns) as Column[];
   return writeCsv([keys.map((key) => columns[key]), ...results.map((row) => keys.map((key) => (key === "status" ? row.status[0].toUpperCase() + row.status.slice(1) : (row[key] ?? ""))))]);
 }

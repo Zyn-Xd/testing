@@ -57,3 +57,15 @@ test("models beside each other", async () => {
   assert.ok(!page.includes("Stranger") && !page.includes("Waist"));
   assert.match((await me.call("GET", me.page("models/compare"))).data, /Choose two or more models/);
 });
+
+test("a search can be exported on its own", async () => {
+  const me = await agency();
+  await me.send(201, "POST", "models", { name: "Ada", city: "Leeds" });
+  const bea = (await me.send(201, "POST", "models", { name: "Bea", city: "York" })).id;
+  const names = async (query) => (await me.send(200, "GET", `models/export?${query}`)).trim().split("\r\n").slice(1).map((line) => line.split(",")[0]);
+  assert.deepEqual([await names("search=leeds"), await names("search=nobody"), await names("")], [["Ada"], [], ["Ada", "Bea"]]);
+  await me.send(200, "PUT", `models/${bea}/status`, { status: "archived" });
+  assert.deepEqual([await names("status=archived"), await names("")], [["Bea"], ["Ada", "Bea"]], "a whole export still has everyone");
+  await me.send(400, "GET", "models/export?status=other");
+  assert.match((await me.call("GET", `${me.page("models")}?search=ada`)).data, /models\/export\?search=ada/);
+});
