@@ -133,6 +133,7 @@ test("a model's page tells their story, only while they have one", async () => {
   ok(await me.call("PUT", me.api(`site/models/${me.model}`), { shows: "photo", page: true }));
   const page = ok(await visitor()("GET", path));
   assert.ok(page.includes("Ada grew up &lt;b&gt;by the sea") && page.includes("instagram.com/ada.test/") && page.includes("Selected work"));
+  assert.match(page, /<meta name="description" content="Ada grew up/);
   assert.ok(page.indexOf("Spring cover") < page.indexOf("Winter coats"), "newest first");
   for (const bad of [{ instagram: "a/b" }, { bio_fr: "Seule", bio_en: "" }, { credits: [{ year: 1200, title: "x" }] }, { credits: [{ year: 2020, title: "" }] }]) assert.equal((await save({ ...about, ...bad })).status, 400, JSON.stringify(bad));
   assert.equal((await save(about, (await publishedSite()).call)).status, 404);

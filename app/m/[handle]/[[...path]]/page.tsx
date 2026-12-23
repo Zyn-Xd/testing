@@ -53,9 +53,16 @@ async function find({ params, searchParams }: Props) {
   return { site, page, lang: place.lang, preview, version, images, models, model, about: asked, slug: place.slug, applying: join?.open === true, casting: calls.length > 0, join: applyHere ? join : null, call, calls: callsHere ? calls : null, sent } satisfies Omit<View, "sizes"> & { version: number | null; join: ApplySettings | null; call: OpenCall | null; calls: OpenCall[] | null };
 }
 
+/** The start of a model's biography, cut at a word, for search engines. */
+async function storyOf(orgId: string, id: string, lang: "en" | "fr") {
+  const { bio_en, bio_fr } = await modelAbout(orgId, id);
+  const story = ((lang === "fr" && bio_fr) || bio_en).replace(/\s+/g, " ");
+  return story.length > 160 ? `${story.slice(0, 158).replace(/\s\S*$/, "")}…` : story || undefined;
+}
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { site, page, lang, preview, images, model, slug, join, call, calls } = await find(props);
-  const { title, description } = calls ? { title: `${siteWords[lang].calls}, ${site.doc.settings.name}`, description: undefined } : join ? { title: `${call ? siteWords[lang].applyFor.replace("{name}", () => call.title_en) : siteWords[lang].apply}, ${site.doc.settings.name}`, description: undefined } : model ? { title: `${model.name}, ${site.doc.settings.name}`, description: undefined } : searchText(site.doc, page, lang);
+  const { title, description } = calls ? { title: `${siteWords[lang].calls}, ${site.doc.settings.name}`, description: undefined } : join ? { title: `${call ? siteWords[lang].applyFor.replace("{name}", () => call.title_en) : siteWords[lang].apply}, ${site.doc.settings.name}`, description: undefined } : model ? { title: `${model.name}, ${site.doc.settings.name}`, description: await storyOf(site.orgId, model.id, lang) } : searchText(site.doc, page, lang);
   const address = await siteAddress();
   const url = (language: "en" | "fr") => address + pagePath(site.handle, slug, language);
   const photo = pageImages(page).map((id) => images.get(id)).find(Boolean);
