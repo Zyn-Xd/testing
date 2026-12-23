@@ -10,7 +10,7 @@ import { blanksIn, cleanValue, type Values } from "./format";
 type Source = { client_name: string | null; model_name: string | null; job_title: string | null; starts_on: string | null; ends_on: string | null; model_fee: number | null; job_fee: number | null };
 
 /** What the workspace's own records say for each blank we know. Fees are only read for people who may see them. */
-async function known(member: Member, ids: { client: string | null; model: string | null; job: string | null }, endsOn: string | null): Promise<Values> {
+export async function known(member: Member, ids: { client: string | null; model: string | null; job: string | null }, endsOn: string | null): Promise<Values> {
   const { org } = member;
   const fees = feesOk(member) === 1;
   const row = await env.DB.prepare(

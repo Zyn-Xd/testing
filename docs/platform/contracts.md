@@ -74,7 +74,6 @@ Other modules can link to `contracts?model=<id>`, `?client=<id>` or `?job=<id>`.
 ## Not done
 
 - Sending email and reminders.
-- Changing the client, model or booking of a draft: make another one.
 - Making PDFs. The final copy prints, and a browser can save it as a PDF.
 - Attachments, and signing for a contract made somewhere else.
 - Checking who a signer is beyond their link.

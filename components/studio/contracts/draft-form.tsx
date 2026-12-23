@@ -7,6 +7,7 @@ import { useSend } from "@/components/studio/use-send";
 import { blankLabel, blanksIn, emptyBlanks, isFeeBlank, mentionsMoney } from "@/lib/platform/contracts/format";
 import { type ContractDocument, MOST_SIGNERS, MOST_TEXT, type SignerLink } from "@/lib/platform/contracts/types";
 import { ContractText } from "./contract-text";
+import { DraftAbout, type Records } from "./draft-about";
 import { FormatHelp } from "./format-help";
 import { Tick } from "./parts";
 import { SignerLinks } from "./signer-links";
@@ -16,7 +17,7 @@ type Draft = { title: string; body: string; values: Record<string, string>; fees
 let nextKey = 0;
 const toDraft = (doc: ContractDocument): Draft => ({ title: doc.title, body: doc.body, values: doc.values, fees: doc.fees, inOrder: doc.inOrder, endsOn: doc.endsOn ?? "", signers: doc.signers.map(({ name, email, part }) => ({ key: nextKey++, name, email, part })) });
 
-export function DraftForm({ handle, doc, canFees, today, signBy: firstSignBy }: { handle: string; doc: ContractDocument; canFees: boolean; today: string; signBy: string }) {
+export function DraftForm({ handle, doc, canFees, today, signBy: firstSignBy, records }: { handle: string; doc: ContractDocument; records: Records; canFees: boolean; today: string; signBy: string }) {
   const router = useRouter();
   const { send, busy, problem } = useSend();
   const [draft, setDraft] = useState(() => toDraft(doc));
@@ -37,16 +38,18 @@ export function DraftForm({ handle, doc, canFees, today, signBy: firstSignBy }: 
     return () => removeEventListener("beforeunload", warn);
   }, [changed]);
 
+  const show = (saved: ContractDocument) => {
+    setDraft(toDraft(saved));
+    setRevision(saved.revision);
+    setChanged(false);
+    setSaid("Saved.");
+  };
   /** Saves, and gives back the contract as it now is: the server fills blanks it knows. */
   const save = async () => {
     const { signers, ...rest } = draft;
     const values = Object.fromEntries(blanksIn(draft.body).filter((name) => canFees || !isFeeBlank(name)).map((name) => [name, draft.values[name] ?? ""]));
     const saved = await send<ContractDocument>("PUT", path, { ...rest, values, signers: signers.map(({ name, email, part }) => ({ name, email, part })), revision }, false);
-    if (!saved) return null;
-    setDraft(toDraft(saved));
-    setRevision(saved.revision);
-    setChanged(false);
-    setSaid("Saved.");
+    if (saved) show(saved);
     return saved;
   };
   const sendIt = async () => {
@@ -63,6 +66,8 @@ export function DraftForm({ handle, doc, canFees, today, signBy: firstSignBy }: 
   const empty = emptyBlanks(draft.body, draft.values);
   return (
     <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="grid gap-5">
+      <DraftAbout path={path} doc={doc} revision={revision} records={records} unsaved={changed} onDone={show} />
       <form onSubmit={(event) => { event.preventDefault(); void save(); }} className="grid gap-5">
         <Card title="Blanks">
           {blanks.length === 0 ? <p>This text has no blanks.</p> : (
@@ -121,6 +126,7 @@ export function DraftForm({ handle, doc, canFees, today, signBy: firstSignBy }: 
         </Card>
         <DeleteDraft handle={handle} id={doc.id} onDone={() => setChanged(false)} />
       </form>
+      </div>
       <Card title="How it looks" className="lg:sticky lg:top-4 lg:max-h-[calc(100svh-32px)] lg:overflow-y-auto"><h3 className="mb-4">{shown.title}</h3><ContractText text={shown.body} values={shown.values} /></Card>
     </div>
   );

@@ -7,7 +7,7 @@ import { hashToken, newId } from "../secrets";
 import type { Member } from "../types";
 import { feesOk, historyName, likeText, needFees, type Search } from "./access";
 import { addDays, todayIn } from "./dates";
-import { fillKnown } from "./fill";
+import { fillKnown, known } from "./fill";
 import { cleanValue, finalText, hasFees, isFeeBlank, type Values } from "./format";
 import { eventIf, isRevision, loggedIf } from "./record";
 import { getTemplate, readBody } from "./templates";
@@ -103,16 +103,21 @@ const addSigners = (orgId: string, documentId: string, revision: string, people:
     env.DB.prepare(`INSERT INTO contract_signers (id, org_id, document_id, position, name, email, part) SELECT ?, ?, ?, ?, ?, ?, ? WHERE ${isRevision}`).bind(newId(), orgId, documentId, i + 1, person.name, person.email, person.part, documentId, revision),
   );
 
-/** Makes a draft from a template, with its blanks filled from the client, model and job. */
-export async function createDocument(member: Member, input: Input) {
-  const template = await getTemplate(member, input.templateId);
-  if (template.archived) throw new Refuse(409, "That template has been put away. Bring it back to use it.");
+/** The records a contract is about. A booking brings its own client, and can't be paired with another. */
+async function pickRecords(member: Member, input: Input) {
   const pick = async <T extends "clients" | "models" | "jobs">(table: T, id: unknown) => (id ? getCore(table, member.org.id, id) : null);
   const [model, job, picked] = await Promise.all([pick("models", input.modelId), pick("jobs", input.jobId), pick("clients", input.clientId)]);
   if (picked && job?.client_id && job.client_id !== picked.id) throw new Refuse(400, "That booking is for a different client.");
   const client = picked ?? (await pick("clients", job?.client_id));
+  return { model, client, ids: { client: client?.id ?? null, model: model?.id ?? null, job: job?.id ?? null } };
+}
+
+/** Makes a draft from a template, with its blanks filled from the client, model and job. */
+export async function createDocument(member: Member, input: Input) {
+  const template = await getTemplate(member, input.templateId);
+  if (template.archived) throw new Refuse(409, "That template has been put away. Bring it back to use it.");
+  const { model, client, ids } = await pickRecords(member, input);
   const endsOn = day(input.endsOn, "The end date", false);
-  const ids = { client: client?.id ?? null, model: model?.id ?? null, job: job?.id ?? null };
   const values = await fillKnown(member, template.body, {}, ids, endsOn);
   const fees = template.fees || hasFees(template.body, values);
   const title = cleanValue(text(input.title, "The title", 160, false)) || [template.name, model?.name ?? client?.name].filter(Boolean).join(" – ").slice(0, 160);
@@ -153,6 +158,30 @@ export async function saveDocument(member: Member, id: string, input: Input) {
       .bind(title, body, JSON.stringify(values), fees ? 1 : 0, input.inOrder === true ? 1 : 0, endsOn, revision, now, id, member.org.id, doc.revision),
     env.DB.prepare(`DELETE FROM contract_signers WHERE document_id = ? AND org_id = ? AND ${isRevision}`).bind(id, member.org.id, id, revision),
     ...addSigners(member.org.id, id, revision, people),
+  ]);
+  if (!saved.results.length) throw stale();
+  return getDocument(member, id);
+}
+
+/**
+ * Changes the client, model or booking of a draft. Blanks that still say what the old records gave them follow the new ones;
+ * anything typed by hand stays. The signers stay too, because they may not be the client or model at all.
+ */
+export async function changeAbout(member: Member, id: string, input: Input) {
+  const doc = await getDocument(member, id);
+  needDraft(doc);
+  if (input.revision !== doc.revision) throw stale();
+  const { ids } = await pickRecords(member, input);
+  const before = await known(member, ownIds(doc), doc.endsOn);
+  const typed = Object.fromEntries(Object.entries(doc.values).filter(([name, value]) => before[name] !== value));
+  const values = await fillKnown(member, doc.body, typed, ids, doc.endsOn);
+  const fees = doc.fees || hasFees(doc.body, values);
+  checkLength(doc.title, doc.body, values);
+  const [revision, now] = [newId(), Date.now()];
+  const [saved] = await env.DB.batch<{ id: string }>([
+    env.DB.prepare("UPDATE contract_documents SET client_id = ?, model_id = ?, job_id = ?, vals = ?, fees = ?, revision = ?, updated_at = ? WHERE id = ? AND org_id = ? AND status = 'draft' AND revision = ? RETURNING id")
+      .bind(ids.client, ids.model, ids.job, JSON.stringify(values), fees ? 1 : 0, revision, now, id, member.org.id, doc.revision),
+    loggedIf(member, "changed who a contract is about", historyName(doc.title, fees), id, isRevision, id, revision),
   ]);
   if (!saved.results.length) throw stale();
   return getDocument(member, id);
