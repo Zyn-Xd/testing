@@ -8,15 +8,15 @@ import { useSend } from "../use-send";
 import { typed } from "./form";
 import { Pick } from "./parts";
 
-/** Adds a client, or changes one. */
-export function ClientForm({ org, client, tags = [], tagsInUse }: { org: string; client?: Client; tags?: string[]; tagsInUse: string[] }) {
+/** Adds a client, or changes one. `seen` marks how it looked when the page opened. */
+export function ClientForm({ org, client, seen, tags = [], tagsInUse }: { org: string; client?: Client; seen?: string; tags?: string[]; tagsInUse: string[] }) {
   const { send, busy, problem } = useSend();
   const router = useRouter();
   const list = `/studio/${org}/clients`;
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     const values = typed(event);
     if (client) {
-      if (await send("PUT", `${org}/clients/${client.id}`, values)) router.push(`${list}/${client.id}`);
+      if (await send("PUT", `${org}/clients/${client.id}`, { ...values, seen })) router.push(`${list}/${client.id}`);
     } else {
       const made = await send<{ id: string }>("POST", `${org}/clients`, values, false);
       if (made) router.push(`${list}/${made.id}`);

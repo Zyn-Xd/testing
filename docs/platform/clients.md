@@ -69,4 +69,3 @@ In a list for picking a client, leave out archived ones. That leaves out merged 
 ## Not done
 
 - No reminders. Follow-ups are only shown on screen.
-- If two people change the same client at once, the last one to save wins.

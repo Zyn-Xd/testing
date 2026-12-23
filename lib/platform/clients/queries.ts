@@ -15,6 +15,9 @@ const tables = "clients c LEFT JOIN client_details d ON d.client_id = c.id LEFT 
 
 export const findClient = (orgId: string, id: string) => env.DB.prepare(`SELECT ${columns} FROM ${tables} WHERE c.id = ? AND c.org_id = ?`).bind(id, orgId).first<Client>();
 
+/** Only what the client form changes, so a new contact or booking doesn’t stop someone saving. */
+export const editable = ({ name, email, type, website, phone, source, notes }: Client, tags: string[]) => ({ name, email, type, website, phone, source, notes, tags });
+
 /** The start of every change to a client. A merged client can't be changed: its records live with the one it went into. */
 export async function needClient(orgId: string, id: unknown): Promise<Client> {
   const client = typeof id === "string" ? await findClient(orgId, id) : null;

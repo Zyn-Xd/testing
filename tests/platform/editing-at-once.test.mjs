@@ -26,3 +26,15 @@ test("saving a booking over someone else's change is refused", async () => {
   await us.send(200, "PUT", `bookings/${id}`, { ...form, notes: "Mine", seen: again });
   assert.equal((await us.read(id)).notes, "Mine");
 });
+
+test("so is saving a client", async () => {
+  const id = await us.client("Acme");
+  const form = { name: "Acme", type: "brand", tags: "beauty, paid late" };
+  await us.send(200, "PUT", `clients/${id}`, form);
+  const [mine, theirs] = [await openForm(`clients/${id}/edit`), await openForm(`clients/${id}/edit`)];
+  await us.send(200, "PUT", `clients/${id}`, { ...form, tags: "beauty", seen: theirs });
+  await us.send(409, "PUT", `clients/${id}`, { ...form, notes: "Mine", seen: mine });
+  const again = await openForm(`clients/${id}/edit`);
+  await us.send(201, "POST", `clients/${id}/contacts`, { name: "Sam" });
+  await us.send(200, "PUT", `clients/${id}`, { ...form, notes: "Mine", seen: again });
+});
