@@ -13,6 +13,7 @@ const paths: Record<ModuleIcon, string> = {
   report: "M3 17h14M5 14v-4M10 14V4M15 14V8",
   site: "M2.5 4h15v12h-15zM2.5 7.5h15M5 5.8h.5",
   team: "M7 9a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM2 16c0-3 2-4.5 5-4.5s5 1.5 5 4.5M13 4.3a2.5 2.5 0 010 4.4M14.500 11.800c2.200.5 3.500 1.900 3.500 4.200",
+  help: "M10 17.500a7.500 7.500 0 100-15 7.500 7.500 0 000 15zM7.800 7.800a2.200 2.200 0 114 1.200c-.700.700-1.800 1-1.800 2.300M10 14v.100",
 };
 export const MenuIcon = ({ name }: { name: ModuleIcon }) => (
   <svg aria-hidden viewBox="0 0 20 20" className="size-[18px] flex-none fill-none stroke-current stroke-[1.5]" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>

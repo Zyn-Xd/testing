@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Card, PageHead } from "@/components/studio/ui";
+import { can, type Permission } from "@/lib/platform/permissions";
+import { pageMember } from "@/lib/platform/session";
+
+export const metadata: Metadata = { title: "Help" };
+const link = "font-semibold underline underline-offset-4";
+const keys = [["Ctrl K, ⌘ K or /", "Search for anything, or jump to a page"], ["↑ and ↓", "Move through what was found"], ["Enter", "Open it"], ["Esc", "Close a window"]];
+
+type Answer = { q: string; needs?: Permission; a: (to: (path: string, name: string) => ReactNode) => ReactNode };
+const answers: Answer[] = [
+  { q: "What is the difference between an enquiry, an option and a confirmed booking?", a: () => "An enquiry is a question from a client. An option holds the model’s days without a promise, and several clients can hold the same day in order. Confirmed means it is going ahead, and the same model can’t be confirmed twice on one day." },
+  { q: "How do I show models to a client?", needs: "write", a: (to) => <>Make a {to("castings/packages", "package")}, choose the models, and send its private link. The client says yes, maybe or no to each one, and you see it here.</> },
+  { q: "How does a model see their own work?", needs: "write", a: (to) => <>Open the model from {to("models", "Models")} and make a link under “Their own page”. They don’t need an account.</> },
+  { q: "Can I have bookings in my phone’s calendar?", a: (to) => <>Yes. At the foot of the {to("bookings/calendar", "calendar")}, make a link and add it to your calendar app.</> },
+  { q: "How do I bring in models or clients from a spreadsheet?", needs: "write", a: (to) => <>Use {to("models/import", "Import models")} or {to("clients/import", "Import clients")}. You see what will be added before anything is saved.</> },
+  { q: "A client books the same job every season. Do I type it again?", needs: "write", a: (to) => <>No. Open the last one from {to("bookings", "Bookings")} and choose Copy.</> },
+  { q: "How do I invoice a booking?", needs: "money", a: (to) => <>Put the fee on the booking, then start an invoice from it in {to("money/invoices", "Invoices")}.</> },
+  { q: "Does this send emails?", a: () => "No. Invoices, contracts, packages and call sheets have private links that you copy and send yourself." },
+  { q: "What if someone forgets their password?", a: () => <>One of their recovery codes lets them choose a new one. Everyone should make a set on <Link href="/account" className={link}>their account page</Link> and keep it somewhere safe. Without one, a forgotten password can’t be changed.</> },
+  { q: "Who can see what?", a: (to) => <>Viewers can look. Bookers can also change models, clients and bookings. Managers and owners can also see fees and invoices, run the website and look after the {to("team", "team")}. Only owners can hand over or delete the workspace.</> },
+  { q: "Can I take everything with me?", needs: "manage", a: (to) => <>Yes. An owner can download the whole workspace in {to("team/settings", "Settings")}.</> },
+];
+
+export default async function Page({ params }: { params: Promise<{ org: string }> }) {
+  const { org, role } = await pageMember((await params).org);
+  const to = (path: string, name: string) => <Link href={`/studio/${org.handle}/${path}`} className={link}>{name}</Link>;
+  return (
+    <>
+      <PageHead title="Help" />
+      <div className="grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
+        <Card title="Questions">
+          {answers.filter(({ needs = "read" }) => can(role, needs)).map(({ q, a }) => (
+            <details key={q} className="border-t border-line first-of-type:border-0"><summary className="flex min-h-12 items-center py-2 font-semibold">{q}</summary><p className="pb-4">{a(to)}</p></details>
+          ))}
+        </Card>
+        <Card title="Keyboard">
+          <dl className="grid gap-3">{keys.map(([key, what]) => <div key={key}><dt className="font-semibold">{key}</dt><dd className="text-soft">{what}</dd></div>)}</dl>
+        </Card>
+      </div>
+    </>
+  );
+}
