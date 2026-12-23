@@ -96,7 +96,7 @@ test("a model's own page needs its own choice, and shows portfolio photos only",
   assert.match(page, /<h1[^>]*>Ada Test<\/h1>/);
   assert.match(page, new RegExp(`<title>Ada Test, ${me.workspace}</title>`));
   assert.match(page, new RegExp(`rel="canonical" href="[^"]*${path}"`));
-  assert.match(page, new RegExp(`href="${me.url("/contact")}#contact"`));
+  assert.match(page, new RegExp(`href="${me.url("/contact")}\\?about=${me.model}#contact"`));
   assert.ok(page.includes(front) && page.includes(second) && !page.includes(digital));
   assert.equal(page.includes("178 cm"), false, "measurements were not chosen");
   ok(await show({ shows: "sizes", page: true }));
@@ -129,7 +129,7 @@ test("a model's page can be previewed before publishing, by managers only", asyn
   const path = me.url(`/model/${model}`);
   const draft = ok(await me.call("GET", `${path}?draft=1`));
   assert.match(draft, /noindex/);
-  assert.match(draft, /href="[^"]*\?draft=1#contact"/);
+  assert.match(draft, new RegExp(`href="[^"]*\\?draft=1&amp;about=${model}#contact"`));
   assert.equal((await visitor()("GET", path)).status, 404);
   assert.equal((await visitor()("GET", `${path}?draft=1`)).data.includes("Ada Test"), false);
   for (const photo of photos) assert.deepEqual([(await me.call("GET", me.url(`/model-photo/${photo}`))).status, (await visitor()("GET", me.url(`/model-photo/${photo}`))).status], [200, 404]);
