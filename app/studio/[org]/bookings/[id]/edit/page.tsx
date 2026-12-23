@@ -6,6 +6,8 @@ import { listCore } from "@/lib/platform/core";
 import { markOf } from "@/lib/platform/seen";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "Edit booking" };
+
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { org: handle, id } = await params;
   const { org } = await pageMember(handle, "write");

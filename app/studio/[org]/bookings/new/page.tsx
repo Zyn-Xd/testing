@@ -4,6 +4,8 @@ import { isDay } from "@/lib/format";
 import { listCore } from "@/lib/platform/core";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "Add a booking" };
+
 type Props = { params: Promise<{ org: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function Page({ params, searchParams }: Props) {

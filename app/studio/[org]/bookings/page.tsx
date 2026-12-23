@@ -15,6 +15,8 @@ import { moneyText } from "@/lib/platform/money";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "Bookings" };
+
 type Props = { params: Promise<{ org: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function Page({ params, searchParams }: Props) {

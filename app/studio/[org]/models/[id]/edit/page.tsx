@@ -5,6 +5,8 @@ import { editable } from "@/lib/platform/models/profile";
 import { markOf } from "@/lib/platform/seen";
 import { loadModel } from "../load";
 
+export const metadata = { title: "Edit model" };
+
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { member, model } = await loadModel(params, "write");
   const { tags, skills } = await labelsInUse(member.org.id);

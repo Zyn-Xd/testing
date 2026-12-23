@@ -7,6 +7,8 @@ import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 import { listTasks } from "@/lib/platform/tasks";
 
+export const metadata = { title: "To do" };
+
 export default async function Page({ params }: { params: Promise<{ org: string }> }) {
   const member = await pageMember((await params).org);
   const [groups, tasks] = await Promise.all([needsAttention(member), listTasks(member)]);

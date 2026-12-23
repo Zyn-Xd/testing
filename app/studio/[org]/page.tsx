@@ -11,6 +11,8 @@ import { pageMember } from "@/lib/platform/session";
 import { daysFrom, type WeekJob } from "@/lib/platform/week";
 import { env } from "@/lib/server/env";
 
+export const metadata = { title: "Today" };
+
 const ROWS = 12;
 /** The order a new workspace is easiest to fill in. */
 const starts = [

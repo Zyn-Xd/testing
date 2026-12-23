@@ -29,6 +29,8 @@ import { facesOf } from "@/lib/platform/models/faces";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "Booking" };
+
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { org: handle, id } = await params;
   const member = await pageMember(handle);

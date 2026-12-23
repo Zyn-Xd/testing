@@ -4,6 +4,8 @@ import { publicModels } from "@/lib/platform/models/public";
 import { pageMember } from "@/lib/platform/session";
 import { chosenModels } from "@/lib/platform/site/data";
 
+export const metadata = { title: "Models on the website" };
+
 export default async function Page({ params }: { params: Promise<{ org: string }> }) {
   const { org } = await pageMember((await params).org, "manage");
   const [chosen, all] = await Promise.all([chosenModels(org.id), listCore("models", org.id)]);

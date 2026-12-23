@@ -16,6 +16,8 @@ import { peopleOn, type Shown } from "@/lib/platform/models/faces";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "Bookings calendar" };
+
 type Props = { params: Promise<{ org: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const colours = { enquiry: "border-line", option: "border-[light-dark(#b97900,#ffdc9a)]", confirmed: "border-[light-dark(#1d7a3e,#b7ebc6)]", done: "border-line text-soft", cancelled: "border-line" };
 const PER_DAY = 4;

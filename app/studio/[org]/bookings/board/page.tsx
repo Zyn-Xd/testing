@@ -11,6 +11,8 @@ import { peopleOn } from "@/lib/platform/models/faces";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "Bookings board" };
+
 type Props = { params: Promise<{ org: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function Page({ params, searchParams }: Props) {

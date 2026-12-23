@@ -9,6 +9,8 @@ import { cardPhotos } from "@/lib/platform/models/rules";
 import { can } from "@/lib/platform/permissions";
 import { loadModel } from "../load";
 
+export const metadata = { title: "Comp card" };
+
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { member, model } = await loadModel(params);
   const { org } = member;

@@ -4,6 +4,8 @@ import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { pageMember } from "@/lib/platform/session";
 import { listPeople } from "@/lib/platform/team/people";
 
+export const metadata = { title: "Workspace settings" };
+
 export default async function Page({ params }: { params: Promise<{ org: string }> }) {
   const { org, role } = await pageMember((await params).org, "manage");
   const isOwner = role === "owner";

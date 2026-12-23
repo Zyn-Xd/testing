@@ -6,6 +6,8 @@ import { listVersions } from "@/lib/platform/site/publish";
 import { most } from "@/lib/platform/site/rules";
 import { whenText } from "@/lib/platform/site/when";
 
+export const metadata = { title: "Website versions" };
+
 export default async function Page({ params }: { params: Promise<{ org: string }> }) {
   const { org } = await pageMember((await params).org, "manage");
   const [draft, versions] = await Promise.all([findDraft(org.id), listVersions(org.id)]);

@@ -7,6 +7,8 @@ import { listCore } from "@/lib/platform/core";
 import { facesOf } from "@/lib/platform/models/faces";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "Edit package" };
+
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { org: handle, id } = await params;
   const { org } = await pageMember(handle, "write");

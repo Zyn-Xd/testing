@@ -14,6 +14,8 @@ import { can } from "@/lib/platform/permissions";
 import type { PublicModel } from "@/lib/platform/models/types";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "Package" };
+
 /** Says what the client's page shows, so nobody has to open the link to check. */
 function clientSees(model?: PublicModel) {
   if (!model) return "Archived, so the client doesn’t see them.";

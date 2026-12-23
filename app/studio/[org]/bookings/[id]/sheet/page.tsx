@@ -5,6 +5,8 @@ import { orMissing } from "@/lib/platform/bookings/missing";
 import { loadSheet } from "@/lib/platform/bookings/queries";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "Call sheet" };
+
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { org: handle, id } = await params;
   const { org } = await pageMember(handle);

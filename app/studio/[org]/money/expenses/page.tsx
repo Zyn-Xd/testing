@@ -10,6 +10,8 @@ import { numberText } from "@/lib/platform/money/sums";
 import { moneyText } from "@/lib/platform/money";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "Expenses" };
+
 export default async function Page({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: Promise<{ page?: string }> }) {
   const { org } = await pageMember((await params).org, "money");
   const page = pageFrom((await searchParams).page);

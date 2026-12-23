@@ -9,6 +9,8 @@ import { can } from "@/lib/platform/permissions";
 import { kindNames, noticeKinds } from "@/lib/platform/team/notice-kinds";
 import { whenText } from "@/lib/platform/team/time";
 
+export const metadata = { title: "Notifications" };
+
 type Props = { params: Promise<{ org: string }>; searchParams: Promise<{ page?: string | string[] }> };
 
 export default async function Page({ params, searchParams }: Props) {

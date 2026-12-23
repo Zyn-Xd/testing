@@ -24,6 +24,8 @@ import { modelLinks } from "@/lib/platform/models/own-page";
 import { todayIn } from "@/lib/platform/models/rules";
 import { loadModel } from "./load";
 
+export const metadata = { title: "Model" };
+
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { member, model } = await loadModel(params);
   const { handle, timezone } = member.org;

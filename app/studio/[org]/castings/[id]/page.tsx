@@ -16,6 +16,8 @@ import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 import { loadLiveSite } from "@/lib/platform/site/public";
 
+export const metadata = { title: "Casting" };
+
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { org: handle, id } = await params;
   const { org, role, user } = await pageMember(handle);

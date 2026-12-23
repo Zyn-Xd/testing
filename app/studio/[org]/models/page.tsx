@@ -13,6 +13,8 @@ import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 import { Refuse } from "@/lib/server/http";
 
+export const metadata = { title: "Models" };
+
 const statusNames = { current: "Current", active: "Active", paused: "Paused", archived: "Archived" };
 type Props = { params: Promise<{ org: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 

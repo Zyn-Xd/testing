@@ -5,6 +5,8 @@ import { found } from "@/lib/platform/castings/pages";
 import { listCore } from "@/lib/platform/core";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "Edit casting" };
+
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { org: handle, id } = await params;
   const { org } = await pageMember(handle, "write");

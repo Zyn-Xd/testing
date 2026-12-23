@@ -6,6 +6,8 @@ import { pageNumber } from "@/lib/platform/castings/pages";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "Packages" };
+
 type Props = { params: Promise<{ org: string }>; searchParams: Promise<{ page?: string | string[] }> };
 
 export default async function Page({ params, searchParams }: Props) {

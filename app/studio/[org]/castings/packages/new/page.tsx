@@ -6,6 +6,8 @@ import { listCore } from "@/lib/platform/core";
 import { facesOf } from "@/lib/platform/models/faces";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "New package" };
+
 type Props = { params: Promise<{ org: string }>; searchParams: Promise<{ casting?: string | string[] }> };
 
 /** Coming from a casting, the package starts with everyone still in the running for it. */

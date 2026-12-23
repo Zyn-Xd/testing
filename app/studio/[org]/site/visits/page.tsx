@@ -5,6 +5,8 @@ import { pageMember } from "@/lib/platform/session";
 import { findDraft } from "@/lib/platform/site/data";
 import { visitsOf } from "@/lib/platform/site/visits";
 
+export const metadata = { title: "Website visits" };
+
 const lengths = [7, 30, 90];
 type Props = { params: Promise<{ org: string }>; searchParams: Promise<{ days?: string | string[] }> };
 

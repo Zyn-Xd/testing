@@ -17,6 +17,8 @@ import { moneyText } from "@/lib/platform/money";
 import { pageMember } from "@/lib/platform/session";
 import { Refuse } from "@/lib/server/http";
 
+export const metadata = { title: "Quote or invoice" };
+
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { org: handle, id } = await params;
   const { org } = await pageMember(handle, "money");

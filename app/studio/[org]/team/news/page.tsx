@@ -7,6 +7,8 @@ import { pageNumber } from "@/lib/platform/team/history";
 import { listNews, NEWS_A_PAGE } from "@/lib/platform/team/news";
 import { whenText } from "@/lib/platform/team/time";
 
+export const metadata = { title: "Announcements" };
+
 type Props = { params: Promise<{ org: string }>; searchParams: Promise<{ page?: string | string[] }> };
 
 export default async function Page({ params, searchParams }: Props) {

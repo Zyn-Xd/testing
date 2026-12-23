@@ -7,6 +7,8 @@ import { listInvites } from "@/lib/platform/team/invites";
 import { listPeople } from "@/lib/platform/team/people";
 import { dateText } from "@/lib/platform/team/time";
 
+export const metadata = { title: "People" };
+
 export default async function Page({ params }: { params: Promise<{ org: string }> }) {
   const { org, user, role } = await pageMember((await params).org);
   const runs = can(role, "manage");

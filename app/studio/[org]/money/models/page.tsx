@@ -5,6 +5,8 @@ import { listModelTotals } from "@/lib/platform/money/payouts";
 import { moneyText } from "@/lib/platform/money";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "What models are owed" };
+
 export default async function Page({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: Promise<{ page?: string }> }) {
   const { org } = await pageMember((await params).org, "money");
   const page = pageFrom((await searchParams).page);

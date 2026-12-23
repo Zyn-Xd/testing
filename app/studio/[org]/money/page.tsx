@@ -7,6 +7,8 @@ import { todayFor } from "@/lib/platform/money/settings";
 import { moneyText } from "@/lib/platform/money";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "Money" };
+
 const sheets = [["invoices", "Invoices"], ["credits", "Credit notes"], ["payments", "Payments"], ["expenses", "Expenses"], ["payouts", "Payments to models"]];
 
 export default async function Page({ params }: { params: Promise<{ org: string }> }) {

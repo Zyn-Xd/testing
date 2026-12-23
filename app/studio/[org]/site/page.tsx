@@ -4,6 +4,8 @@ import { chosenModels, findDraft, toDoc } from "@/lib/platform/site/data";
 import { most, pagePath, problems } from "@/lib/platform/site/rules";
 import { siteAddress } from "@/lib/server/address";
 
+export const metadata = { title: "Website" };
+
 export default async function Page({ params }: { params: Promise<{ org: string }> }) {
   const { org } = await pageMember((await params).org, "manage");
   const [draft, models, address] = await Promise.all([findDraft(org.id), chosenModels(org.id), siteAddress()]);

@@ -4,6 +4,8 @@ import { datesText } from "@/lib/platform/bookings/days";
 import { modelPast } from "@/lib/platform/models/past";
 import { loadModel } from "../load";
 
+export const metadata = { title: "Earlier work" };
+
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { member, model } = await loadModel(params);
   const { work, dates, most } = await modelPast(member, model.id);

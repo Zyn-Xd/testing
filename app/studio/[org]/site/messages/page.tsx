@@ -7,6 +7,8 @@ import { pageMember } from "@/lib/platform/session";
 import { listMessages } from "@/lib/platform/site/messages";
 import { whenText } from "@/lib/platform/site/when";
 
+export const metadata = { title: "Website messages" };
+
 type Props = { params: Promise<{ org: string }>; searchParams: Promise<{ show?: string | string[]; page?: string | string[] }> };
 export default async function Page({ params, searchParams }: Props) {
   const { org } = await pageMember((await params).org, "manage");

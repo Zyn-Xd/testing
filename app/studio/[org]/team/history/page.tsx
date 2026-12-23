@@ -6,6 +6,8 @@ import { pageMember } from "@/lib/platform/session";
 import { historyChoices, LINES_A_PAGE, readFilter, readHistory } from "@/lib/platform/team/history";
 import { whenText } from "@/lib/platform/team/time";
 
+export const metadata = { title: "History" };
+
 type Props = { params: Promise<{ org: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function Page({ params, searchParams }: Props) {

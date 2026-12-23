@@ -3,6 +3,8 @@ import { PageEditor } from "@/components/studio/site/page-editor";
 import { pageMember } from "@/lib/platform/session";
 import { chosenModels, findDraft, listImages } from "@/lib/platform/site/data";
 
+export const metadata = { title: "Website page" };
+
 export default async function Page({ params }: { params: Promise<{ org: string; page: string }> }) {
   const { org: handle, page: id } = await params;
   const { org } = await pageMember(handle, "manage");

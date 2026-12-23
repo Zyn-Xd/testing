@@ -6,6 +6,8 @@ import { numberText } from "@/lib/platform/money/sums";
 import { moneyText } from "@/lib/platform/money";
 import { pageMember } from "@/lib/platform/session";
 
+export const metadata = { title: "New invoice" };
+
 const row = "flex flex-wrap items-center justify-between gap-3";
 
 export default async function Page({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: Promise<{ expense?: string }> }) {
