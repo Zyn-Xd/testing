@@ -4,7 +4,7 @@ import { OwnAnswer } from "@/components/studio/models/own-answer";
 import { OwnDates } from "@/components/studio/models/own-dates";
 import { Badge, Card } from "@/components/studio/ui";
 import { datesText, shortDay } from "@/lib/platform/bookings/days";
-import { loadOwnPage, type OwnJob } from "@/lib/platform/models/own-page";
+import { loadOwnPage, type OwnCasting, type OwnJob } from "@/lib/platform/models/own-page";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your bookings", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -22,21 +22,34 @@ export default async function Page({ params }: { params: Promise<{ token: string
       <Card title="Coming up">
         {page.jobs.length ? <ul className="grid gap-6">{page.jobs.map((job) => <Job key={job.id} token={token} job={job} />)}</ul> : <p className="text-soft">Nothing booked yet.</p>}
       </Card>
+      {page.castings.length > 0 && <Card title="Castings"><ul className="grid gap-6">{page.castings.map((casting) => <Casting key={casting.id} token={token} casting={casting} />)}</ul></Card>}
       <Card title="Dates you can’t work"><OwnDates token={token} dates={page.dates} today={page.today} /></Card>
     </main>
   );
 }
 
+const Facts = ({ facts }: { facts: (string | null)[][] }) => {
+  const known = facts.filter(([, value]) => value);
+  return known.length > 0 && <dl className="mt-3 grid gap-x-5 gap-y-2 sm:grid-cols-[110px_1fr]">{known.map(([name, value]) => <div key={name} className="contents"><dt className="text-soft">{name}</dt><dd className="wrap-anywhere whitespace-pre-line">{value}</dd></div>)}</dl>;
+};
+
+const Casting = ({ token, casting }: { token: string; casting: OwnCasting }) => (
+  <li className="border-t border-line pt-5 first:border-0 first:pt-0">
+    <h3 className="text-xl wrap-anywhere">{casting.title}</h3>
+    <Facts facts={[["Your time", casting.slot], ["Role", casting.role], ["Looking for", casting.needs], ["Where", casting.location], ["Shoot", casting.shoot_from && datesText(casting.shoot_from, casting.shoot_to)]]} />
+    <OwnAnswer token={token} about="casting" id={casting.id} what={casting.title} question="Can you come?" given={casting.reply} />
+  </li>
+);
+
 function Job({ token, job }: { token: string; job: OwnJob }) {
-  const facts = [["Client", job.client], ["Call time", job.call_time], ["Where", job.location], ["Notes", job.sheet_notes]].filter(([, value]) => value);
   return (
     <li className="border-t border-line pt-5 first:border-0 first:pt-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h3 className="text-xl wrap-anywhere">{job.title}</h3><Badge tone={job.status === "confirmed" ? "good" : "warn"}>{job.status === "confirmed" ? "Confirmed" : "On hold"}</Badge></div>
       <p className="mt-1 font-semibold">{datesText(job.starts_on, job.ends_on)}</p>
       {job.status === "option" && <p className="text-soft">Keep these days free. The client hasn’t confirmed yet.</p>}
-      {facts.length > 0 && <dl className="mt-3 grid gap-x-5 gap-y-2 sm:grid-cols-[110px_1fr]">{facts.map(([name, value]) => <div key={name} className="contents"><dt className="text-soft">{name}</dt><dd className="wrap-anywhere whitespace-pre-line">{value}</dd></div>)}</dl>}
+      <Facts facts={[["Client", job.client], ["Call time", job.call_time], ["Where", job.location], ["Notes", job.sheet_notes]]} />
       {job.schedule.length > 0 && <ol className="mt-3 grid gap-1">{job.schedule.map((s, i) => <li key={i} className="wrap-anywhere"><b className="font-semibold">{shortDay(s.day)} {s.time}</b> {s.what}{s.place && `, ${s.place}`}</li>)}</ol>}
-      <OwnAnswer token={token} id={job.id} what={job.title} question="Can you do this?" given={job.reply} />
+      <OwnAnswer token={token} about="job" id={job.id} what={job.title} question="Can you do this?" given={job.reply} />
     </li>
   );
 }

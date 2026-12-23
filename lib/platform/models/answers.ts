@@ -24,6 +24,17 @@ async function answerJob(token: string, input: Input) {
   await notify(link.org_id, { to: "write", text: `${link.name} said ${answer === "yes" ? "yes" : "they can’t work"}, ${datesText(job.starts_on, job.ends_on)}${note && `: ${note}`}`, path: `bookings/${job.job_id}` }).run();
 }
 
-export async function answerFromPage(token: string, input: Input) {
-  await answerJob(token, input);
+/** Saves whether a model can come to a casting they were invited to, while it is open. */
+async function answerCasting(token: string, input: Input) {
+  const link = await needLink(token);
+  const { answer, note } = readReply(input);
+  const saved = await env.DB.prepare(
+    `UPDATE casting_invites SET answer = ?1, note = ?2, answered_at = ?3 WHERE person_id = ?4 AND org_id = ?5
+     AND EXISTS (SELECT 1 FROM casting_people p JOIN castings c ON c.id = p.casting_id WHERE p.id = ?4 AND p.model_id = ?6 AND p.stage <> 'passed' AND c.status = 'open') RETURNING person_id`,
+  ).bind(answer, note, Date.now(), text(input.id, "The casting", 100), link.org_id, link.model_id).first();
+  if (!saved) throw new Refuse(404, "That casting isn’t on your page any more.");
+  const casting = await env.DB.prepare("SELECT c.id, c.title FROM casting_people p JOIN castings c ON c.id = p.casting_id WHERE p.id = ?").bind(input.id).first<{ id: string; title: string }>();
+  if (casting) await notify(link.org_id, { to: "write", text: `${link.name} ${answer === "yes" ? "can" : "can’t"} come to ${casting.title}${note && `: ${note}`}`, path: `castings/${casting.id}` }).run();
 }
+
+export const answerFromPage = (token: string, input: Input) => (input.about === "casting" ? answerCasting(token, input) : answerJob(token, input));

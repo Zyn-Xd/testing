@@ -7,7 +7,7 @@ import type { Reply } from "@/lib/platform/models/answers";
 import { Badge, Button, Input, Problem, TextButton } from "../ui";
 
 /** A model's yes or no, on their private page. They can change it as long as the job is there. */
-export function OwnAnswer({ token, id, what, question, given }: { token: string; id: string; what: string; question: string; given: Reply | null }) {
+export function OwnAnswer({ token, about, id, what, question, given }: { token: string; about: "job" | "casting"; id: string; what: string; question: string; given: Reply | null }) {
   const router = useRouter();
   const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -20,7 +20,7 @@ export function OwnAnswer({ token, id, what, question, given }: { token: string;
     setBusy(true);
     setProblem("");
     try {
-      await call("POST", `s/models/${token}/answer`, { id, answer, note });
+      await call("POST", `s/models/${token}/answer`, { about, id, answer, note });
       setChanging(false);
       router.refresh();
     } catch (error) {

@@ -1,6 +1,7 @@
 import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
-import { todayIn } from "../bookings/days";
+import { shortDay, todayIn } from "../bookings/days";
+import { timeText } from "../castings/rules";
 import { getCore } from "../core";
 import { isToken, type MadeLink, readUntil } from "../links";
 import { logged } from "../orgs";
@@ -55,15 +56,20 @@ export async function needLink(token: unknown) {
 }
 
 export type OwnJob = { id: string; title: string; status: "option" | "confirmed"; starts_on: string; ends_on: string | null; client: string | null; location: string; call_time: string; sheet_notes: string; schedule: { day: string; time: string; what: string; place: string }[]; reply: Reply | null };
+/** A casting they were invited to. The client and the full brief stay with the agency. */
+export type OwnCasting = { id: string; title: string; role: string; needs: string; location: string; shoot_from: string | null; shoot_to: string | null; slot: string | null; reply: Reply | null };
 /** `note` is only there on dates the model wrote themselves. */
 export type OwnDate = Omit<ModelDate, "note"> & { note: string | null; mine: boolean };
+
+type Answered = { answer: Reply["answer"] | null; reply_note: string };
+const withReply = <T extends Answered>({ answer, reply_note, ...row }: T) => ({ ...row, reply: answer && { answer, note: reply_note } });
 
 export async function loadOwnPage(token: string) {
   const link = await openLink(token);
   if (!link) return null;
   const today = todayIn(link.timezone);
   const given = [link.org_id, link.model_id, today];
-  const [jobs, schedule, dates] = await env.DB.batch<Record<string, unknown>>([
+  const [jobs, schedule, dates, castings] = await env.DB.batch<Record<string, unknown>>([
     env.DB.prepare(
       `SELECT j.id, j.title, j.status, j.starts_on, j.ends_on, c.name AS client, coalesce(d.location, '') AS location, coalesce(d.call_time, '') AS call_time, coalesce(d.sheet_notes, '') AS sheet_notes, r.answer, r.note AS reply_note
        FROM job_models jm JOIN jobs j ON j.id = jm.job_id AND j.org_id = jm.org_id LEFT JOIN clients c ON c.id = j.client_id AND c.org_id = j.org_id LEFT JOIN booking_details d ON d.job_id = j.id AND d.org_id = j.org_id
@@ -75,12 +81,22 @@ export async function loadOwnPage(token: string) {
        WHERE s.org_id = ?1 AND jm.model_id = ?2 AND j.status = 'confirmed' AND coalesce(j.ends_on, j.starts_on) >= ?3 ORDER BY s.day, s.time, s.rowid LIMIT 1000`,
     ).bind(...given),
     env.DB.prepare(`SELECT id, kind, starts_on AS startsOn, ends_on AS endsOn, CASE by_model WHEN 1 THEN note END AS note, by_model AS mine FROM model_dates WHERE org_id = ?1 AND model_id = ?2 AND ends_on >= ?3 ORDER BY starts_on, id LIMIT 200`).bind(...given),
+    env.DB.prepare(
+      `SELECT p.id, c.title, r.name AS role, r.needs, c.location, c.shoot_from, c.shoot_to, i.answer, i.note AS reply_note,
+        (SELECT s.day || '|' || s.starts || '|' || s.place FROM casting_slots s WHERE s.person_id = p.id AND s.day >= ?3 ORDER BY s.day, s.starts LIMIT 1) AS slot
+       FROM casting_invites i JOIN casting_people p ON p.id = i.person_id JOIN castings c ON c.id = p.casting_id JOIN casting_roles r ON r.id = p.role_id
+       WHERE i.org_id = ?1 AND p.model_id = ?2 AND p.stage <> 'passed' AND c.status = 'open' ORDER BY i.invited_at DESC LIMIT 50`,
+    ).bind(...given),
   ]);
   const plans = schedule.results as (OwnJob["schedule"][number] & { job_id: string })[];
   return {
     name: link.name, org: link.org, until: link.expires_on, today,
     // An option isn't work yet, so it shows its dates without the plans for the day.
-    jobs: (jobs.results as (Omit<OwnJob, "schedule" | "reply"> & { answer: Reply["answer"] | null; reply_note: string })[]).map(({ answer, reply_note, ...row }) => ({ ...row, reply: answer && { answer, note: reply_note } })).map((job): OwnJob => (job.status === "option" ? { ...job, location: "", call_time: "", sheet_notes: "", schedule: [] } : { ...job, schedule: plans.filter((p) => p.job_id === job.id).map(({ day, time, what, place }) => ({ day, time, what, place })) })),
+    jobs: (jobs.results as (Omit<OwnJob, "schedule" | "reply"> & Answered)[]).map(withReply).map((job): OwnJob => (job.status === "option" ? { ...job, location: "", call_time: "", sheet_notes: "", schedule: [] } : { ...job, schedule: plans.filter((p) => p.job_id === job.id).map(({ day, time, what, place }) => ({ day, time, what, place })) })),
+    castings: (castings.results as (Omit<OwnCasting, "reply"> & Answered)[]).map(({ slot, ...row }): OwnCasting => {
+      const [day, starts, place] = slot?.split("|") ?? [];
+      return { ...withReply(row), slot: day ? `${shortDay(day)} at ${timeText(Number(starts))}${place && `, ${place}`}` : null };
+    }),
     dates: (dates.results as (Omit<OwnDate, "mine"> & { mine: number })[]).map((date): OwnDate => ({ ...date, mine: date.mine === 1 })),
   };
 }

@@ -17,6 +17,10 @@ export function RolePeople({ path, status, role, people, models, faces, canWrite
   const [picked, setPicked] = useState<string[]>([]);
   const chosen = people.filter((person) => person.stage === "chosen").length;
   const inRole = new Set(people.map((person) => person.model_id));
+  const uninvited = people.filter((person) => !person.invited_at && person.stage !== "passed");
+  const invite = () => {
+    if (confirm(`Show this casting on the own page of ${uninvited.length === 1 ? uninvited[0].name : `${uninvited.length} models`}? They see the title, role, place, shoot dates and their appointment. They don’t see the client or the brief. Nothing is sent, so make sure they have their link.`)) void send("POST", `${path}/invites`, { people: uninvited.map((person) => person.id) });
+  };
   const changing = canWrite && status !== "closed";
   const add = async (event: FormEvent) => {
     event.preventDefault();
@@ -32,7 +36,8 @@ export function RolePeople({ path, status, role, people, models, faces, canWrite
             const next = nextStages(status, person.stage);
             return (
               <li key={person.id} className="arrive flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
-                <span className="mr-auto flex items-center gap-3"><Face name={person.name} src={faces[person.model_id]} className="w-11" /><b>{person.name}</b></span>
+                <span className="mr-auto flex items-center gap-3"><Face name={person.name} src={faces[person.model_id]} className="w-11" /><span><b>{person.name}</b>{person.reply && <span className="block text-sm wrap-anywhere">{person.reply}</span>}</span></span>
+                {person.invited_at && <Badge tone={person.answer === "yes" ? "good" : person.answer === "no" ? "bad" : "plain"}>{person.answer === "yes" ? "Coming" : person.answer === "no" ? "Can’t come" : "Invited"}</Badge>}
                 <Badge tone={person.stage === "chosen" ? "good" : person.stage === "passed" ? "bad" : "plain"}>{stageNames[person.stage]}</Badge>
                 {changing && next.length > 0 && (
                   <select aria-label={`Move ${person.name} to`} value="" disabled={busy} onChange={(e) => void send("PUT", `${path}/people/${person.id}`, { stage: e.target.value })} className="min-h-11 rounded-full border-2 border-line bg-page px-3.5">
@@ -47,6 +52,7 @@ export function RolePeople({ path, status, role, people, models, faces, canWrite
         </ul>
       ) : <p className="mt-4 text-soft">Nobody has been put forward yet.</p>}
       <Problem className="mt-3 font-semibold text-error empty:hidden">{problem}</Problem>
+      {canWrite && status === "open" && uninvited.length > 0 && <Button small look="quiet" className="mt-4" disabled={busy} onClick={invite}>Invite {uninvited.length === 1 ? uninvited[0].name : `all ${uninvited.length}`}</Button>}
       {changing && (
         <details className="mt-4">
           <summary className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Put models forward</summary>
