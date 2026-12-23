@@ -5,12 +5,17 @@ import { EditorFor } from "@/components/studio/money/editor-for";
 import { Paper } from "@/components/studio/money/paper";
 import { linkStyle, StatusBadge, titleOf } from "@/components/studio/money/parts";
 import { PrintButton } from "@/components/studio/print-button";
+import { Reminder } from "@/components/studio/money/reminder";
 import { CopyButton, RepeatCard } from "@/components/studio/money/repeat";
 import { StartButton } from "@/components/studio/money/start-buttons";
 import { Card, PageHead } from "@/components/studio/ui";
+import { dayName } from "@/lib/format";
+import { daysBetween } from "@/lib/platform/bookings/days";
+import { getCore } from "@/lib/platform/core";
 import { getAround, getCredited, getDocument, getLines } from "@/lib/platform/money/documents";
+import { reminder } from "@/lib/platform/money/reminder";
 import { getRepeat } from "@/lib/platform/money/repeats";
-import { todayFor } from "@/lib/platform/money/settings";
+import { getSettings, todayFor } from "@/lib/platform/money/settings";
 import { numberText } from "@/lib/platform/money/sums";
 import { kindNames } from "@/lib/platform/money/types";
 import { moneyText } from "@/lib/platform/money";
@@ -21,7 +26,7 @@ export const metadata = { title: "Quote or invoice" };
 
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { org: handle, id } = await params;
-  const { org } = await pageMember(handle, "money");
+  const { org, user } = await pageMember(handle, "money");
   const doc = await getDocument(org.id, id).catch((error) => (error instanceof Refuse ? notFound() : Promise.reject(error)));
   const lines = await getLines(org.id, id);
   if (doc.state === "draft" && doc.kind !== "credit") return <><PageHead title={titleOf(doc)} /><EditorFor org={org} kind={doc.kind} doc={doc} lines={lines} /></>;
@@ -31,6 +36,9 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const isInvoice = doc.kind === "invoice";
   const live = doc.state === "issued" || doc.state === "accepted";
   const [paid, balance] = [doc.paid ?? 0, doc.balance ?? 0];
+  const late = isInvoice && doc.state === "issued" && balance > 0 && doc.due_on !== null && doc.due_on < today;
+  const [settings, client] = late ? await Promise.all([getSettings(org.id), doc.client_id ? getCore("clients", org.id, doc.client_id) : null]) : [null, null];
+  const chase = late && reminder({ client: doc.bill_name, number: numberText("invoice", doc.number), owed: moneyText(balance, doc.currency), due: dayName(doc.due_on!), days: daysBetween(doc.due_on!, today), agency: settings?.business_name || org.name, me: user.name, payment: settings?.payment_details ?? "" });
   const original = related.find((r) => r.id === doc.credits_id);
   const invoiced = related.some((r) => r.kind === "invoice" && r.state !== "void");
   const creditable = lines.map((l) => {
@@ -57,6 +65,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
           {doc.kind === "quote" && doc.state === "accepted" && !invoiced && <Card title="Next"><StartButton handle={org.handle} from="quote" id={doc.id} label="Make the invoice" about={numberText("quote", doc.number)} /></Card>}
           {doc.kind === "quote" && doc.state === "issued" && <Card title="Their answer"><AnswerForm handle={org.handle} id={doc.id} /></Card>}
           {isInvoice && doc.state !== "void" && <Payments handle={org.handle} id={doc.id} currency={doc.currency} balance={balance} paid={paid} payments={payments} today={today} open={doc.state === "issued"} />}
+          {chase && <Reminder {...chase} email={client?.email ?? ""} />}
           {doc.kind !== "credit" && live && <ShareLinks handle={org.handle} id={doc.id} links={links} />}
           {isInvoice && doc.state === "issued" && <RepeatCard handle={org.handle} id={doc.id} repeat={repeat} today={today} />}
           {isInvoice && doc.state === "issued" && creditable.some((l) => l.line.net > l.before.net) && <Card title="Credit it"><CreditForm handle={org.handle} id={doc.id} currency={doc.currency} lines={creditable} /></Card>}

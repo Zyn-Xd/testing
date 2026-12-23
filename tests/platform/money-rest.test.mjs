@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { reminder } from "../../lib/platform/money/reminder.ts";
 import { visitor } from "./helper.mjs";
 import { day, moneyWorkspace, sql } from "./money-seed.mjs";
 
@@ -171,4 +172,21 @@ test("expenses by year and category", async () => {
   assert.deepEqual(await shown("?year=2025"), ["New train,Taxi,Paper", "£28.00"]);
   assert.deepEqual(await shown("?year=2025&category=Travel"), ["New train,Taxi", "£28.00"], "the sums are for the whole year");
   assert.deepEqual(await shown("?year=x&category=Yachts"), ["Old train,New train,Taxi,Paper", "£38.00"]);
+});
+
+test("a late invoice offers a reminder with what is still owed", async () => {
+  const late = { client: "Acme", number: "INV-0001", owed: "£10.00", due: "Monday", agency: "Test", me: "Jo", payment: "" };
+  const [soft, firm] = [reminder({ ...late, days: 1 }), reminder({ ...late, days: 31 })];
+  assert.ok(soft.body.includes("1 day late") && soft.body.includes("just have been missed") && !soft.body.includes("How to pay"));
+  assert.ok(firm.subject.includes("31 days late") && firm.body.includes("this week"));
+  for (const { body } of [soft, firm]) assert.doesNotMatch(body, /court|legal|interest|undefined|null/i);
+
+  const me = await moneyWorkspace();
+  sql("UPDATE clients SET email = 'pay@example.com' WHERE id = ?", me.ids.client);
+  assert.ok(!(await status(200, me.call("GET", me.page(`money/documents/${await me.issued("invoice")}`)))).includes("Remind them"), "not due yet");
+  const id = await me.draft("invoice", { lines: [me.line({ unit_price: 12_300, tax_rate: 0 })] });
+  sql("UPDATE money_documents SET state = 'issued', number = 2, issued_on = '2020-01-01', due_on = ?, seller = '{\"name\":\"x\",\"address\":\"\",\"tax_number\":\"\",\"payment_details\":\"\"}', version = version + 1 WHERE id = ?", day(-12), id);
+  await status(201, me.send("POST", `documents/${id}/payments`, { kind: "payment", amount: 2300, paid_on: day(-1), method: "Cash" }));
+  const page = await status(200, me.call("GET", me.page(`money/documents/${id}`)));
+  assert.ok(page.includes("Remind them") && page.includes("£100.00 is still to pay") && page.includes("mailto:pay@example.com"));
 });
