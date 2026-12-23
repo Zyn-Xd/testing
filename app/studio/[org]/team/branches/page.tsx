@@ -23,7 +23,7 @@ export default async function Page({ params }: { params: Promise<{ org: string }
           <Table label={`Branches in ${year}`} head={["Branch", "Active models", "Confirmed and done bookings", "Invoiced before tax"]}>
             {lines.map((line) => (
               <tr key={line.key}>
-                <td className="font-semibold wrap-anywhere">{line.name}</td>
+                <td className="min-w-32 font-semibold wrap-anywhere">{line.name}</td>
                 <td><Link href={`${base}/models?branch=${line.link}`} className="underline underline-offset-4">{line.models}</Link></td>
                 <td><Link href={`${base}/bookings?branch=${line.link}`} className="underline underline-offset-4">{line.bookings}</Link></td>
                 <td className="tabular-nums">{moneyText(line.invoiced, org.currency)}</td>

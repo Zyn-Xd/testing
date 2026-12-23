@@ -70,7 +70,7 @@ const Square = ({ state }: { state: CellState }) => <span aria-hidden className=
 
 function Grid({ rows, days, faces, base }: { rows: ReturnType<typeof roster>; days: string[]; faces: Record<string, string>; base: string }) {
   return (
-    <div className="overflow-x-auto rounded-[14px] border border-line bg-field" role="region" aria-label="Who’s free" tabIndex={0}>
+    <div className="relative overflow-x-auto rounded-[14px] border border-line bg-field" role="region" aria-label="Who’s free" tabIndex={0}>
       <table className="border-collapse text-left">
         <thead className="bg-card text-sm text-soft">
           <tr>

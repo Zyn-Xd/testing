@@ -37,6 +37,7 @@ test("models and bookings can be kept by branch", async () => {
   assert.equal((await me.read(copy)).branch_id, paris, "a copy stays with the same office");
   for (const path of [`models/${ada}`, `bookings/${job}`, "models?several=1", "bookings", "team/branches"]) assert.ok((await page(path)).includes("Paris"), path);
   assert.ok((await page(`models/${ada}`, viewer)).includes("Paris"));
+  assert.match(await page(`bookings/${job}`), /<dt[^>]*>Branch<\/dt><dd[^>]*>Paris<\/dd>/);
 
   await me.send(200, "PUT", `team/branches/${paris}`, { name: "Lyon", address: "1 Rue A", phone: "" });
   await me.send(409, "PUT", `team/branches/${paris}`, { name: "London" });
