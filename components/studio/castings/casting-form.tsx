@@ -4,12 +4,14 @@ import { type FormEvent, useRef, useState } from "react";
 import type { Casting, Named, Role } from "@/lib/platform/castings/types";
 import { Area, Button, ButtonLink, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
+import { useUnsaved } from "../use-unsaved";
 import { Choose } from "./parts";
 
 type RoleDraft = { key: number; id?: string; name: string; wanted: string; needs: string };
 
 export function CastingForm({ handle, clients, casting, roles = [] }: { handle: string; clients: Named[]; casting?: Casting; roles?: Role[] }) {
   const { send, busy, problem } = useSend();
+  const unsaved = useUnsaved();
   const nextKey = useRef(roles.length + 1);
   const [list, setList] = useState<RoleDraft[]>(() => (casting ? roles.map((role, key) => ({ ...role, key, wanted: String(role.wanted) })) : [{ key: 0, name: "", wanted: "1", needs: "" }]));
   const edit = (key: number, part: Partial<RoleDraft>) => setList((all) => all.map((role) => (role.key === key ? { ...role, ...part } : role)));
@@ -19,10 +21,12 @@ export function CastingForm({ handle, clients, casting, roles = [] }: { handle: 
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     const body = { ...fields, roles: list.map(({ id, name, wanted, needs }) => ({ id, name, wanted: Number(wanted), needs })) };
     const answer = await send<{ id?: string }>(casting ? "PUT" : "POST", `${handle}/castings${casting ? `/${casting.id}` : ""}`, body, false);
-    if (answer) location.assign(`/studio/${handle}/castings/${casting?.id ?? answer.id}`);
+    if (!answer) return;
+    unsaved.clear();
+    location.assign(`/studio/${handle}/castings/${casting?.id ?? answer.id}`);
   };
   return (
-    <form onSubmit={submit} className="grid max-w-[820px] gap-5">
+    <form onSubmit={submit} onInput={unsaved.touch} className="grid max-w-[820px] gap-5">
       <Input label="Title" name="title" defaultValue={casting?.title} maxLength={120} required />
       <Choose label="Client" name="client_id" choices={clients} none="No client yet" defaultValue={casting?.client_id ?? ""} />
       <Area label="Description" name="brief" defaultValue={casting?.brief} rows={6} maxLength={5000} />

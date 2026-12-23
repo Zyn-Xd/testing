@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useState } from "react";
 import { Area, Button, Card, Input, Problem, TextButton } from "@/components/studio/ui";
 import { useSend } from "@/components/studio/use-send";
+import { useUnsaved } from "@/components/studio/use-unsaved";
 import { blankLabel, blanksIn, emptyBlanks, isFeeBlank, mentionsMoney } from "@/lib/platform/contracts/format";
 import { type ContractDocument, MOST_SIGNERS, MOST_TEXT, type SignerLink } from "@/lib/platform/contracts/types";
 import { ContractText } from "./contract-text";
@@ -20,6 +21,7 @@ const toDraft = (doc: ContractDocument): Draft => ({ title: doc.title, body: doc
 export function DraftForm({ handle, doc, canFees, today, signBy: firstSignBy, records }: { handle: string; doc: ContractDocument; records: Records; canFees: boolean; today: string; signBy: string }) {
   const router = useRouter();
   const { send, busy, problem } = useSend();
+  const unsaved = useUnsaved();
   const [draft, setDraft] = useState(() => toDraft(doc));
   const [revision, setRevision] = useState(doc.revision);
   const [changed, setChanged] = useState(false);
@@ -32,11 +34,9 @@ export function DraftForm({ handle, doc, canFees, today, signBy: firstSignBy, re
   const changePerson = (key: number, part: Partial<Person>) => change({ signers: draft.signers.map((p) => (p.key === key ? { ...p, ...part } : p)) });
 
   useEffect(() => {
-    if (!changed) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    addEventListener("beforeunload", warn);
-    return () => removeEventListener("beforeunload", warn);
-  }, [changed]);
+    if (changed) unsaved.touch();
+    else unsaved.clear();
+  }, [changed, unsaved]);
 
   const show = (saved: ContractDocument) => {
     setDraft(toDraft(saved));

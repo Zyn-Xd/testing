@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useDeferredValue, useState } from "react";
 import { Area, Button, Card, Input, Problem, TextButton } from "@/components/studio/ui";
 import { useSend } from "@/components/studio/use-send";
+import { useUnsaved } from "@/components/studio/use-unsaved";
 import { MOST_TEXT, type Template } from "@/lib/platform/contracts/types";
 import { ContractText } from "./contract-text";
 import { FormatHelp } from "./format-help";
@@ -13,6 +14,7 @@ import { Tick } from "./parts";
 export function TemplateForm({ handle, template, from, start, canFees }: { handle: string; template?: Template; from?: { name: string; body: string; fees: boolean }; start?: { version: number; body: string }; canFees: boolean }) {
   const router = useRouter();
   const { send, busy, problem } = useSend();
+  const unsaved = useUnsaved();
   const [name, setName] = useState((template ?? from)?.name ?? "");
   const [body, setBody] = useState((start ?? template ?? from)?.body ?? "");
   const [note, setNote] = useState(start ? `Back to version ${start.version}` : "");
@@ -25,11 +27,14 @@ export function TemplateForm({ handle, template, from, start, canFees }: { handl
     setSaid("");
     if (!template) {
       const made = await send<{ id: string }>("POST", `${handle}/contracts/templates`, { name, body, fees }, false);
-      if (made) router.push(`${home}/${made.id}`);
+      if (!made) return;
+      unsaved.clear();
+      router.push(`${home}/${made.id}`);
       return;
     }
     const saved = await send<{ version: number }>("PUT", `${handle}/contracts/templates/${template.id}`, { name, body, fees, note, version: template.version });
     if (!saved) return;
+    unsaved.clear();
     setNote("");
     setSaid(`Saved as version ${saved.version}.`);
     if (start) router.replace(`${home}/${template.id}`);
@@ -37,7 +42,7 @@ export function TemplateForm({ handle, template, from, start, canFees }: { handl
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-2">
-      <form onSubmit={(event) => { event.preventDefault(); void save(); }} className="grid gap-4">
+      <form onSubmit={(event) => { event.preventDefault(); void save(); }} onInput={unsaved.touch} className="grid gap-4">
         <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required />
         <Area label="Text" value={body} onChange={(e) => setBody(e.target.value)} rows={22} maxLength={MOST_TEXT} required className="[&_textarea]:font-mono [&_textarea]:text-[15px]" />
         <FormatHelp />

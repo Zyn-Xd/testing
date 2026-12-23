@@ -6,11 +6,13 @@ import { splitList } from "@/lib/platform/models/rules";
 import type { Details } from "@/lib/platform/models/types";
 import { Area, Button, ButtonLink, Input, Problem } from "../ui";
 import { useSend } from "../use-send";
+import { useUnsaved } from "../use-unsaved";
 
 /** Adds a model, or changes one when `id` is given. `seen` marks how it looked when the page opened. */
 export function ModelForm({ handle, id, seen, start, tagsInUse, skillsInUse }: { handle: string; id?: string; seen?: string; start?: Details; tagsInUse: string[]; skillsInUse: string[] }) {
   const router = useRouter();
   const { send, busy, problem } = useSend();
+  const unsaved = useUnsaved();
   const [tags, setTags] = useState(start?.tags.join(", ") ?? "");
   const [skills, setSkills] = useState(start?.skills.join(", ") ?? "");
   const roster = `/studio/${handle}/models`;
@@ -19,11 +21,13 @@ export function ModelForm({ handle, id, seen, start, tagsInUse, skillsInUse }: {
     event.preventDefault();
     const details = { ...Object.fromEntries(new FormData(event.currentTarget)), tags: splitList(tags), skills: splitList(skills), seen };
     const saved = id ? await send("PUT", `${handle}/models/${id}`, details) : await send<{ id: string }>("POST", `${handle}/models`, details, false);
-    if (saved) router.push(`${roster}/${id ?? ("id" in saved ? saved.id : "")}`);
+    if (!saved) return;
+    unsaved.clear();
+    router.push(`${roster}/${id ?? ("id" in saved ? saved.id : "")}`);
   };
 
   return (
-    <form onSubmit={submit} className="grid max-w-[820px] gap-5">
+    <form onSubmit={submit} onInput={unsaved.touch} className="grid max-w-[820px] gap-5">
       <div className="grid gap-5 sm:grid-cols-2">
         <Input label="Name" name="name" maxLength={120} required defaultValue={start?.name} />
         <Input label="Pronouns" name="pronouns" maxLength={40} defaultValue={start?.pronouns} />

@@ -7,6 +7,7 @@ import { newSection } from "@/lib/platform/site/start";
 import type { SectionType, SiteImage } from "@/lib/platform/site/types";
 import { Button, ButtonLink, Card, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
+import { useUnsaved } from "../use-unsaved";
 import { BothField, FrenchOn, Pick, Tick } from "./fields";
 import { PhotoLibrary } from "./image-picker";
 import { RowList } from "./row-list";
@@ -20,14 +21,13 @@ export function PageEditor({ handle, start, images, french, ...choices }: { hand
   const [open, setOpen] = useState<string[]>(start.sections.length === 1 ? [start.sections[0].id] : []);
   const [kind, setKind] = useState<SectionType>("text");
   const { send, busy, problem } = useSend();
+  const unsaved = useUnsaved();
   const set = (part: Partial<DraftPage>) => { setPage((now) => ({ ...now, ...part })); setChanged(true); };
 
   useEffect(() => {
-    if (!changed) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    addEventListener("beforeunload", warn);
-    return () => removeEventListener("beforeunload", warn);
-  }, [changed]);
+    if (changed) unsaved.touch();
+    else unsaved.clear();
+  }, [changed, unsaved]);
 
   const save = async (event: FormEvent) => {
     event.preventDefault();

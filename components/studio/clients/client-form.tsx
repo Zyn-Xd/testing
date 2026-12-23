@@ -5,25 +5,25 @@ import type { FormEvent } from "react";
 import { type Client, clientTypes, typeKeys } from "@/lib/platform/clients/types";
 import { Area, Button, ButtonLink, Input, Problem } from "../ui";
 import { useSend } from "../use-send";
+import { useUnsaved } from "../use-unsaved";
 import { typed } from "./form";
 import { Pick } from "./parts";
 
 /** Adds a client, or changes one. `seen` marks how it looked when the page opened. */
 export function ClientForm({ org, client, seen, tags = [], tagsInUse }: { org: string; client?: Client; seen?: string; tags?: string[]; tagsInUse: string[] }) {
   const { send, busy, problem } = useSend();
+  const unsaved = useUnsaved();
   const router = useRouter();
   const list = `/studio/${org}/clients`;
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     const values = typed(event);
-    if (client) {
-      if (await send("PUT", `${org}/clients/${client.id}`, { ...values, seen })) router.push(`${list}/${client.id}`);
-    } else {
-      const made = await send<{ id: string }>("POST", `${org}/clients`, values, false);
-      if (made) router.push(`${list}/${made.id}`);
-    }
+    const saved = client ? await send("PUT", `${org}/clients/${client.id}`, { ...values, seen }) : await send<{ id: string }>("POST", `${org}/clients`, values, false);
+    if (!saved) return;
+    unsaved.clear();
+    router.push(`${list}/${client?.id ?? ("id" in saved ? saved.id : "")}`);
   };
   return (
-    <form onSubmit={submit} className="grid max-w-[760px] gap-5 sm:grid-cols-2">
+    <form onSubmit={submit} onInput={unsaved.touch} className="grid max-w-[760px] gap-5 sm:grid-cols-2">
       <Input label="Name" name="name" defaultValue={client?.name} maxLength={120} required autoComplete="off" />
       <Pick label="Type" name="type" defaultValue={client?.type ?? "brand"} options={typeKeys.map((key) => [key, clientTypes[key]])} />
       <Input label="Email" name="email" type="email" defaultValue={client?.email} maxLength={200} autoComplete="off" />
