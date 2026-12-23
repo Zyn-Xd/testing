@@ -10,6 +10,7 @@ const paths: Record<ModuleIcon, string> = {
   people: "M3 17V6h7v11M10 9h7v8H3M6 9h1M6 12h1M13 12h1",
   money: "M2.5 5h15v10h-15zM10 12a2 2 0 100-4 2 2 0 000 4zM5 10h.5M14.5 10h.5",
   contract: "M5 2.5h7l3 3v12H5zM8 9h4M8 12h4",
+  report: "M3 17h14M5 14v-4M10 14V4M15 14V8",
   site: "M2.5 4h15v12h-15zM2.5 7.5h15M5 5.8h.5",
   team: "M7 9a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM2 16c0-3 2-4.5 5-4.5s5 1.5 5 4.5M13 4.3a2.5 2.5 0 010 4.4M14.500 11.800c2.200.5 3.500 1.900 3.500 4.200",
 };

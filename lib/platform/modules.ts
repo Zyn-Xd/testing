@@ -1,6 +1,6 @@
 import type { Permission } from "./permissions";
 
-export type ModuleIcon = "home" | "todo" | "calendar" | "people" | "model" | "casting" | "money" | "contract" | "site" | "team";
+export type ModuleIcon = "home" | "todo" | "calendar" | "people" | "model" | "casting" | "money" | "contract" | "report" | "site" | "team";
 export type Module = { path: string; name: string; needs: Permission; ready: boolean; group: "" | "Work" | "Business" | "Workspace"; icon: ModuleIcon };
 
 /** Every part of the studio, in menu order. `ready` turns on the menu link once its page exists. */
@@ -13,6 +13,7 @@ export const modules: Module[] = [
   { path: "clients", name: "Clients", needs: "read", ready: true, group: "Work", icon: "people" },
   { path: "money", name: "Money", needs: "money", ready: true, group: "Business", icon: "money" },
   { path: "contracts", name: "Contracts", needs: "read", ready: true, group: "Business", icon: "contract" },
+  { path: "reports", name: "Reports", needs: "money", ready: true, group: "Business", icon: "report" },
   { path: "site", name: "Website", needs: "manage", ready: true, group: "Workspace", icon: "site" },
   { path: "team", name: "Team", needs: "read", ready: true, group: "Workspace", icon: "team" },
 ];
