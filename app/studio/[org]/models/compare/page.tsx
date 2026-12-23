@@ -35,7 +35,7 @@ export default async function Page({ params, searchParams }: Props) {
                 {models.map((m) => (
                   <th key={m.id} scope="col" className="p-4 align-top">
                     <Link href={`${base}/${m.id}`} className="grid gap-2 hover:underline">
-                      {m.cover ? <img src={photoSrc(handle, m.id, m.cover)} alt="" className="aspect-4/5 w-full rounded-[10px] bg-line object-cover object-[50%_20%]" /> : <span className="grid aspect-4/5 place-items-center rounded-[10px] bg-card text-sm font-normal text-soft">No photo yet</span>}
+                      {m.cover ? <img src={photoSrc(handle, m.id, m.cover)} alt="" className="aspect-4/5 w-full max-w-[200px] rounded-[10px] bg-line object-cover object-[50%_20%]" /> : <span className="grid aspect-4/5 max-w-[200px] place-items-center rounded-[10px] bg-card text-sm font-normal text-soft">No photo yet</span>}
                       <span className="text-lg wrap-anywhere">{m.name}</span>
                     </Link>
                     {m.minor && <Badge tone="bad">Under 18</Badge>}
