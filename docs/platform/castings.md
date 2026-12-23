@@ -28,7 +28,7 @@ Client pages get models only from `publicModelDetails` in `lib/platform/castings
 
 ## Routes
 
-Under `/api/studio/<org>/castings`: `/`, `/<id>`, `/<id>/status`, `/<id>/people`, `/<id>/people/<person>/score`, `/<id>/notes`, `/<id>/slots`, `/<id>/slots/fill`, `/<id>/booking`, `/<id>/copy`, `/<id>/invites`, `/<id>/calls/<role>`, `/packages`, `/packages/<id>`, `/packages/<id>/links`. For clients: `PUT /api/s/castings/<token>`.
+Under `/api/studio/<org>/castings`: `/`, `/<id>`, `/<id>/status`, `/<id>/people`, `/<id>/people/<person>/score`, `/<id>/notes`, `/<id>/slots`, `/<id>/slots/fill`, `/<id>/booking`, `/<id>/copy`, `/<id>/calendar`, `/<id>/invites`, `/<id>/calls/<role>`, `/packages`, `/packages/<id>`, `/packages/<id>/links`. For clients: `PUT /api/s/castings/<token>`.
 
 ## Not done
 

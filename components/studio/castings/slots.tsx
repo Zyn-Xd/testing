@@ -29,6 +29,7 @@ export function Slots({ path, status, slots, people, faces, roles, canWrite }: P
     <Card title="Appointments">
       {!slots.length && <p className="text-soft">No appointments yet.{changing && " Add some times below, then give each one to someone."}</p>}
       {slots.length > 0 && <ButtonLink small look="quiet" href={`/studio/${path}/times`}>Running order</ButtonLink>}
+      {slots.some((slot) => slot.person_id) && <ButtonLink small look="quiet" icon="calendar" className="ml-2" href={`/api/studio/${path}/calendar`}>Calendar file</ButtonLink>}
       {changing && status === "draft" && slots.length > 0 && <p className="text-soft">Open the casting to give these times to people.</p>}
       {days.map((day) => (
         <section key={day} className="mt-3">

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { appointmentsCalendar } from "../../lib/platform/bookings/calendar.ts";
 import { runningOrder } from "../../lib/platform/castings/times.ts";
 import { agency, expect } from "./bookings-helper.mjs";
 
@@ -46,4 +47,16 @@ test("the free times can be given out in one go", async () => {
   assert.deepEqual((await read()).slots.map((s) => s.person_name), ["Ada", "Cat", "Dee", null], "Ada is in two roles but comes once");
   assert.deepEqual(await me.send(200, "POST", `castings/${id}/slots/fill`, {}), { filled: 0 });
   await me.send(403, "POST", `castings/${id}/slots/fill`, {}, await me.person("viewer"));
+});
+
+test("appointments as a calendar file, at the times written", async () => {
+  const file = appointmentsCalendar([{ id: "1", day: "2027-05-04", starts: 565, ends: 580, title: "Look, book: Ada", place: "Room 1" }, { id: "2", day: "2027-05-31", starts: 1425, ends: 1440, title: "Late", place: "" }], new Date("2027-01-01T10:00:00Z"));
+  for (const line of ["DTSTART:20270504T092500", "DTEND:20270504T094000", "SUMMARY:Look\\, book: Ada", "LOCATION:Room 1", "DTSTART:20270531T234500", "DTEND:20270601T000000"]) assert.ok(file.split("\r\n").includes(line), line);
+  const me = await agency();
+  const { id } = await me.send(201, "POST", "castings", { title: "Lookbook", roles: [] });
+  await me.send(201, "POST", `castings/${id}/slots`, { day: "2027-05-04", starts: "10:00", length: 15, count: 1, place: "" });
+  const answer = await me.call("GET", me.api(`castings/${id}/calendar`));
+  assert.match(answer.headers.get("content-type"), /text\/calendar/);
+  assert.doesNotMatch(answer.data, /VEVENT/, "a free time isn't an event");
+  await (await agency()).send(404, "GET", `castings/${id}/calendar`);
 });
