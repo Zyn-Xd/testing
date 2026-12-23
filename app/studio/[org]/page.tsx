@@ -8,6 +8,7 @@ import { homeNews } from "@/lib/platform/home";
 import { facesOf, peopleOn } from "@/lib/platform/models/faces";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
+import { getSafety } from "@/lib/platform/team/safety";
 import { daysFrom, type WeekJob } from "@/lib/platform/week";
 import { env } from "@/lib/server/env";
 
@@ -24,7 +25,7 @@ type Waiting = { id: string; title: string; status: "enquiry" | "option"; starts
 
 export default async function Page({ params }: { params: Promise<{ org: string }> }) {
   const member = await pageMember((await params).org);
-  const { org, role } = member;
+  const { org, role, user } = member;
   const base = `/studio/${org.handle}`;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: org.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const days = daysFrom(today, 7);
@@ -47,7 +48,7 @@ export default async function Page({ params }: { params: Promise<{ org: string }
   ]);
   const roster = models.results as { id: string; name: string }[];
   const open = waiting.results as Waiting[];
-  const [faces, news, people] = await Promise.all([facesOf(org, roster.map((m) => m.id)), homeNews(member, today), peopleOn(org, open.map((job) => job.id))]);
+  const [safety, faces, news, people] = await Promise.all([getSafety(user.id), facesOf(org, roster.map((m) => m.id)), homeNews(member, today), peopleOn(org, open.map((job) => job.id))]);
   const count = Number(total.results[0]?.count ?? 0);
   const write = can(role, "write");
   const lists = [
@@ -91,6 +92,9 @@ export default async function Page({ params }: { params: Promise<{ org: string }
           </Card>
         ))}
       </div>
+      {safety.codesLeft === 0 && (
+        <p className="mt-6 rounded-[14px] bg-card px-5 py-4"><b>You have no recovery codes.</b> If you forget your password, they’re the only way back into your account. <Link href="/account" className="font-semibold underline underline-offset-4">Make some now</Link></p>
+      )}
     </>
   );
 }

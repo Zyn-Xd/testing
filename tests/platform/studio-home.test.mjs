@@ -86,3 +86,11 @@ test("bookings, castings and packages show the faces of this workspace only", as
     assert.equal(html.includes(hidden), false, page);
   }
 });
+
+test("home asks for recovery codes until there are some", async () => {
+  const me = await workspace();
+  const asks = async () => (await me.call("GET", me.page())).data.includes("You have no recovery codes");
+  assert.equal(await asks(), true);
+  assert.ok((await me.call("POST", "/api/studio/account/codes", { password: me.password })).data.codes.length);
+  assert.equal(await asks(), false);
+});
