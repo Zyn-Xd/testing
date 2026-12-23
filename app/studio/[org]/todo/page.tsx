@@ -1,15 +1,20 @@
 import Link from "next/link";
+import { TeamTasks } from "@/components/studio/team-tasks";
 import { Badge, Card, Empty, PageHead } from "@/components/studio/ui";
 import { needsAttention } from "@/lib/platform/attention";
+import { todayIn } from "@/lib/platform/bookings/days";
+import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
+import { listTasks } from "@/lib/platform/tasks";
 
 export default async function Page({ params }: { params: Promise<{ org: string }> }) {
   const member = await pageMember((await params).org);
-  const groups = await needsAttention(member);
+  const [groups, tasks] = await Promise.all([needsAttention(member), listTasks(member)]);
   const base = `/studio/${member.org.handle}`;
   return (
     <>
       <PageHead title="To do" note="What is waiting for someone, taken from your bookings, contracts, clients and money." />
+      <TeamTasks {...tasks} handle={member.org.handle} me={member.user.id} today={todayIn(member.org.timezone)} canWrite={can(member.role, "write")} />
       {groups.length ? (
         <div className="grid items-start gap-4 lg:grid-cols-2">
           {groups.map(({ key, title, why, items, more }) => (
