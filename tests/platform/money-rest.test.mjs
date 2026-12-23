@@ -141,3 +141,21 @@ test("another workspace, and people without the money permission, get nothing", 
   for (const [method, path, body] of [...tries, ["PUT", "settings", {}], ["GET", "export/invoices"]]) await status(403, me.send(method, path, body));
   for (const path of ["money", "money/invoices", "money/quotes", "money/expenses", "money/models", "money/settings", "money/invoices/new", "money/quotes/new", `money/documents/${id}`, `money/models/${me.ids.model}`]) await status(404, me.call("GET", me.page(path)));
 });
+
+test("who owes what, by how late it is", async () => {
+  const [me, other] = await Promise.all([moneyWorkspace(), moneyWorkspace()]);
+  assert.match(await status(200, me.call("GET", me.page("money/owed"))), /Nobody owes you anything/);
+  sql("INSERT INTO clients (id, org_id, name, created_at, updated_at) VALUES (?, ?, 'Late payer', 0, 0)", `${me.ids.client}-2`, me.ids.org);
+  await me.issued("invoice");
+  // A database rule stops an issued invoice from changing, so the late ones are issued with an old day to pay.
+  const late = async (days, client, price) => {
+    const id = await me.draft("invoice", { client_id: client, lines: [me.line({ unit_price: price, tax_rate: 0 })] });
+    sql("UPDATE money_documents SET state = 'issued', number = (SELECT max(number) + 1 FROM money_documents WHERE org_id = ?1), issued_on = '2020-01-01', due_on = ?2, seller = '{}', version = version + 1 WHERE id = ?3", me.ids.org, day(-days), id);
+  };
+  await late(10, me.ids.client, 1100);
+  await late(45, `${me.ids.client}-2`, 2200);
+  await late(400, `${me.ids.client}-2`, 3300);
+  const rows = (await status(200, me.call("GET", me.page("money/owed")))).split("<tbody>")[1].split("</tr>").map((row) => row.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, "|").split("|").filter(Boolean));
+  assert.deepEqual(rows.slice(0, 3), [["Late payer", "–", "–", "£22.00", "–", "£33.00", "£55.00"], ["Test client", "£600.00", "£11.00", "–", "–", "–", "£611.00"], ["Everyone", "£600.00", "£11.00", "£22.00", "–", "£33.00", "£666.00"]]);
+  await status(404, other.call("GET", me.page("money/owed")));
+});

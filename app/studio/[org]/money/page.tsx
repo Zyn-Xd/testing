@@ -43,6 +43,7 @@ export default async function Page({ params }: { params: Promise<{ org: string }
           <Table label="Unpaid invoices by age" head={["Age", "Invoices", "Still owed"]}>
             {sums.ages.map((age) => <tr key={age.late}><td>{ages[age.late]}</td><td className="tabular-nums">{age.count}</td><td className="tabular-nums">{money(age.owed)}</td></tr>)}
           </Table>
+          <Link href={`/studio/${org.handle}/money/owed`} className={linkStyle}>See who owes it</Link>
         </section>
         <section><h2 className="mb-4 text-3xl">Month by month</h2>
           <Table label="Month by month" head={["Month", "Invoiced", "Received", "Expenses", "Paid to models"]}>

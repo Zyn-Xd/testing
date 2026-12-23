@@ -5,6 +5,24 @@ export type MonthSums = { month: string; invoiced: number; received: number; spe
 export type Age = { late: number; count: number; owed: number };
 export const ages = ["Not due yet", "1 to 30 days late", "31 to 60 days late", "61 to 90 days late", "More than 90 days late"];
 
+/** Which row of `ages` an unpaid invoice is in, from `days`: how long ago it was due. */
+const LATE = "CASE WHEN days <= 0 THEN 0 WHEN days <= 30 THEN 1 WHEN days <= 60 THEN 2 WHEN days <= 90 THEN 3 ELSE 4 END";
+
+const MOST_OWING = 500;
+/** `owed` has one amount for each of `ages`. An invoice whose client was deleted goes under the name on it. */
+export type Owing = { client_id: string | null; name: string; owed: number[]; total: number };
+/** Who owes what and how late it is, with the most overdue first. */
+export async function owedByClient(orgId: string, today: string): Promise<Owing[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT client_id, name, sum(balance) AS total, ${ages.map((_, n) => `sum(CASE WHEN late = ${n} THEN balance ELSE 0 END) AS late${n}`).join(", ")} FROM (
+      SELECT client_id, name, balance, ${LATE} AS late FROM (
+        SELECT c.id AS client_id, coalesce(c.name, i.bill_name) AS name, i.balance, CAST(julianday(?2) - julianday(i.due_on) AS INTEGER) AS days
+        FROM money_invoices i LEFT JOIN clients c ON c.id = i.client_id AND c.org_id = i.org_id WHERE i.org_id = ?1 AND i.state = 'issued' AND i.balance > 0))
+     GROUP BY client_id, CASE WHEN client_id IS NULL THEN name END ORDER BY total - late0 DESC, total DESC, name LIMIT ${MOST_OWING}`,
+  ).bind(orgId, today).all<Record<string, number> & { client_id: string | null; name: string }>();
+  return results.map((row) => ({ client_id: row.client_id, name: row.name, total: row.total, owed: ages.map((_, n) => row[`late${n}`]) }));
+}
+
 export async function getOverview(orgId: string, today: string) {
   const { year, month } = addMonths(monthOf(today), -11);
   const from = isoDay(year, month, 1);
@@ -18,7 +36,7 @@ export async function getOverview(orgId: string, today: string) {
       ) GROUP BY month`,
     ).bind(orgId, from).all<MonthSums>(),
     env.DB.prepare(
-      `SELECT CASE WHEN days <= 0 THEN 0 WHEN days <= 30 THEN 1 WHEN days <= 60 THEN 2 WHEN days <= 90 THEN 3 ELSE 4 END AS late, count(*) AS count, sum(balance) AS owed
+      `SELECT ${LATE} AS late, count(*) AS count, sum(balance) AS owed
        FROM (SELECT balance, CAST(julianday(?2) - julianday(due_on) AS INTEGER) AS days FROM money_invoices WHERE org_id = ?1 AND state = 'issued' AND balance > 0) GROUP BY late`,
     ).bind(orgId, today).all<Age>(),
     env.DB.prepare(
