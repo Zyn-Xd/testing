@@ -2,7 +2,7 @@ import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
 import { getCore } from "../core";
 import { type Input, text, whole } from "../input";
-import { needLink } from "../models/own-page";
+import type { Visit } from "../me/visit";
 import { getSettings } from "../money/settings";
 import { newId } from "../secrets";
 import { notify } from "../team/notify";
@@ -88,8 +88,7 @@ export async function ownMemos(orgId: string, modelId: string, today: string): P
 }
 
 /** A model's answer from their own page. It counts once: after that the agency writes a new memo. */
-export async function answerMemo(token: string, input: Input & { answer: "yes" | "no" }) {
-  const link = await needLink(token);
+export async function answerMemo(link: Visit, input: Input & { answer: "yes" | "no" }) {
   const note = text(input.note, "Your note", 300, false);
   const saved = await env.DB.prepare(
     `UPDATE deal_memos SET answer = ?1, note = ?2, answered_at = ?3 WHERE id = ?4 AND org_id = ?5 AND model_id = ?6 AND answer IS NULL AND withdrawn_at IS NULL

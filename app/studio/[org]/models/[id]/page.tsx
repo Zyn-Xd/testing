@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { BranchPick } from "@/components/studio/branches";
 import { AboutCard } from "@/components/studio/models/about";
+import { AccountsCard } from "@/components/studio/models/accounts";
 import { ModelBadges } from "@/components/studio/models/badges";
 import { ChecksCard } from "@/components/studio/models/checks";
 import { Erase } from "@/components/studio/erase";
@@ -17,6 +18,7 @@ import { addDays } from "@/lib/platform/bookings/days";
 import { listBranches } from "@/lib/platform/branches";
 import { talkAbout } from "@/lib/platform/comments";
 import { listFiles } from "@/lib/platform/files/files";
+import { listAccounts } from "@/lib/platform/me/accounts";
 import { can } from "@/lib/platform/permissions";
 import { modelAbout } from "@/lib/platform/models/about";
 import { modelChecks } from "@/lib/platform/models/checks";
@@ -35,7 +37,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const path = `${handle}/models/${model.id}`;
   const today = todayIn(timezone);
   const [talk, branches] = await Promise.all([talkAbout(member, "model", model.id), listBranches(member.org.id)]);
-  const [links, files, words, checks] = canWrite ? await Promise.all([modelLinks(member, model.id), listFiles(member, "model", model.id), modelAbout(member.org.id, model.id), modelChecks(member.org.id, model.id)]) : [[], [], null, []];
+  const [links, files, words, checks, access] = canWrite ? await Promise.all([modelLinks(member, model.id), listFiles(member, "model", model.id), modelAbout(member.org.id, model.id), modelChecks(member.org.id, model.id), listAccounts(member.org.id, model.id)]) : [[], [], null, [], null];
   const labels = (list: string[]) => (list.length ? <span className="flex flex-wrap gap-1.5">{list.map((label) => <Badge key={label}>{label}</Badge>)}</span> : null);
 
   return (
@@ -71,10 +73,11 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
         <DatesCard path={path} dates={model.dates} bookings={model.bookings} today={today} canWrite={canWrite} />
         {canWrite && <ChecksCard path={path} checks={checks} minor={model.minor} today={today} />}
         {canWrite && <Files handle={handle} about="model" record={model.id} files={files} today={today} canMoney={can(member.role, "money")} />}
+        {access && model.status !== "archived" && <AccountsCard path={path} name={model.name} email={own?.email ?? ""} minor={model.minor} {...access} />}
         {canWrite && model.status !== "archived" && (
-          <Card title="Their own page">
+          <Card title="Their page by link">
             <LinkMaker path={`${path}/links`} links={links} today={today} suggested={addDays(today, 180)} warning={`${model.name} can’t open their page with it any more.`}>
-              <p>A private page for {model.name}, with no account needed. It shows their options and confirmed work, and lets them add days they can’t work. It has none of your notes, and no fees except in a deal memo you write for them.</p>
+              <p>If they’d rather not have an account: a private page for {model.name} that opens with a link. It shows their options and confirmed work, and lets them add days they can’t work. It has none of your notes, and no fees except in a deal memo you write for them.</p>
             </LinkMaker>
           </Card>
         )}

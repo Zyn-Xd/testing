@@ -8,7 +8,7 @@ import { newId } from "../secrets";
 import { notify } from "../team/notify";
 import type { Member } from "../types";
 import { type Consent, consentKinds } from "./consent-words";
-import { needLink } from "./own-page";
+import type { Visit } from "../me/visit";
 
 /* Asking a model before their image is copied or changed. Each request names what is paid for it, so staff need the `money` permission. */
 
@@ -53,8 +53,7 @@ export const ownConsents = async (orgId: string, modelId: string, today: string)
   (await env.DB.prepare("SELECT id, kind, who, what, pay, from_on, until, answer, note FROM model_consents WHERE org_id = ? AND model_id = ? AND ended_at IS NULL AND until >= ? ORDER BY answer IS NOT NULL, asked_at DESC LIMIT 50").bind(orgId, modelId, today).all<OwnConsent>()).results;
 
 /** The model's answer. A yes can become a no at any time. A no is final, and the agency has to ask again. */
-export async function answerConsent(token: string, input: { id: unknown; answer: "yes" | "no"; note: string }) {
-  const link = await needLink(token);
+export async function answerConsent(link: Visit, input: { id: unknown; answer: "yes" | "no"; note: string }) {
   const saved = await env.DB.prepare(
     `UPDATE model_consents SET answer = coalesce(answer, ?1), note = ?2, answered_at = coalesce(answered_at, ?3), ended_at = CASE WHEN answer = 'yes' THEN ?3 END
      WHERE id = ?4 AND org_id = ?5 AND model_id = ?6 AND ended_at IS NULL AND until >= ?7 AND (answer IS NULL OR (answer = 'yes' AND ?1 = 'no')) RETURNING ended_at`,

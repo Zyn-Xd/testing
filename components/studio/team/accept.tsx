@@ -25,9 +25,11 @@ const values = (event: FormEvent<HTMLFormElement>) => {
   event.preventDefault();
   return Object.fromEntries(new FormData(event.currentTarget));
 };
-const enter = ({ handle }: { handle: string }) => location.assign(`/studio/${handle}`);
+/** Which kind of invite it is: to a team, or to a model's own account. */
+type Kind = "team" | "me";
+const enter = ({ handle, model }: { handle?: string; model?: string }) => location.assign(model ? `/me/${model}` : `/studio/${handle}`);
 
-export function AcceptInvite({ token, email, matches }: { token: string; email: string; matches: boolean }) {
+export function AcceptInvite({ kind = "team", token, email, matches }: { kind?: Kind; token: string; email: string; matches: boolean }) {
   const { attempt, busy, problem } = useTry();
   return (
     <div className="grid gap-4">
@@ -35,22 +37,22 @@ export function AcceptInvite({ token, email, matches }: { token: string; email: 
       {!matches && <p>This invite is for a different email address. Sign out, then use the address it was made for.</p>}
       <Problem>{problem}</Problem>
       {matches
-        ? <Button look="red" disabled={busy} className="justify-self-start" onClick={() => attempt(`s/team/${token}`, {}, enter)}>Join</Button>
+        ? <Button look="red" disabled={busy} className="justify-self-start" onClick={() => attempt(`s/${kind}/${token}`, {}, enter)}>{kind === "me" ? "Open my account" : "Join"}</Button>
         : <Button disabled={busy} className="justify-self-start" onClick={() => attempt("studio/leave", {}, () => location.reload())}>Sign out</Button>}
     </div>
   );
 }
 
-export function JoinByInvite({ token }: { token: string }) {
+export function JoinByInvite({ kind = "team", token }: { kind?: Kind; token: string }) {
   const { attempt, busy, problem } = useTry();
   return (
-    <form onSubmit={(event) => attempt(`s/team/${token}/join`, values(event), enter)} className="grid gap-4">
+    <form onSubmit={(event) => attempt(`s/${kind}/${token}/join`, values(event), enter)} className="grid gap-4">
       <p>Use the email address this invite was made for.</p>
       <Input label="Your name" name="name" autoComplete="name" maxLength={80} required />
       <Input label="Email" name="email" type="email" autoComplete="email" required />
       <Input label="Password (12 characters or more)" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={200} required />
       <Problem>{problem}</Problem>
-      <Button type="submit" look="red" disabled={busy} className="justify-self-start">Create account and join</Button>
+      <Button type="submit" look="red" disabled={busy} className="justify-self-start">{kind === "me" ? "Create my account" : "Create account and join"}</Button>
     </form>
   );
 }

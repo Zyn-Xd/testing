@@ -9,7 +9,7 @@ import type { DateKind } from "@/lib/platform/models/types";
 import { Badge, Button, Chip, Input, Problem, TextButton } from "../ui";
 
 /** A model's own dates, on their private page. */
-export function OwnDates({ token, dates, today }: { token: string; dates: OwnDate[]; today: string }) {
+export function OwnDates({ path, dates, today }: { path: string; dates: OwnDate[]; today: string }) {
   const router = useRouter();
   const [kind, setKind] = useState<DateKind>("unavailable");
   const [from, setFrom] = useState("");
@@ -21,7 +21,7 @@ export function OwnDates({ token, dates, today }: { token: string; dates: OwnDat
     setProblem("");
     setSaid("");
     try {
-      await call(method, `s/models/${token}`, body);
+      await call(method, path, body);
       setSaid(done);
       router.refresh();
       return true;
@@ -44,7 +44,7 @@ export function OwnDates({ token, dates, today }: { token: string; dates: OwnDat
       {dates.length > 0 && (
         <ul className="grid gap-1">
           {dates.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <li key={d.id} id={`date-${d.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Badge tone={d.kind === "travel" ? "plain" : "warn"}>{d.kind === "travel" ? "Travelling" : "Unavailable"}</Badge>
               <b className="font-semibold">{datesText(d.startsOn, d.endsOn)}</b>
               {d.note && <span className="wrap-anywhere">{d.note}</span>}

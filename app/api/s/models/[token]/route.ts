@@ -1,4 +1,4 @@
-import { addOwnDates, removeOwnDates } from "@/lib/platform/models/own-page";
+import { addOwnDates, needLink, removeOwnDates } from "@/lib/platform/models/own-page";
 import { readDates } from "@/lib/platform/models/read";
 import { limit } from "@/lib/server/auth";
 import { readJson, reply, route } from "@/lib/server/http";
@@ -8,10 +8,10 @@ const slow = (request: Request) => limit(request, "model-page", { mine: 60, ever
 
 export const POST = route(async (request, { params }: Args) => {
   await slow(request);
-  return reply({ id: await addOwnDates((await params).token, readDates(await readJson(request, 2000))) }, 201);
+  return reply({ id: await addOwnDates(await needLink((await params).token), readDates(await readJson(request, 2000))) }, 201);
 });
 export const DELETE = route(async (request, { params }: Args) => {
   await slow(request);
-  await removeOwnDates((await params).token, (await readJson(request, 1000)).id);
+  await removeOwnDates(await needLink((await params).token), (await readJson(request, 1000)).id);
   return reply({ ok: true });
 });

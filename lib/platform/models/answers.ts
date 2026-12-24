@@ -5,7 +5,7 @@ import { answerMemo } from "../bookings/memos";
 import { type Input, oneOf, text } from "../input";
 import { notify } from "../team/notify";
 import { answerConsent } from "./consents";
-import { needLink } from "./own-page";
+import type { Visit } from "../me/visit";
 
 /* What models answer on their own page. */
 
@@ -13,8 +13,7 @@ export type Reply = { answer: "yes" | "no"; note: string };
 const readReply = (input: Input): Reply => ({ answer: oneOf(input.answer, ["yes", "no"] as const, "Your answer"), note: text(input.note, "Your note", 300, false) });
 
 /** Saves whether a model can do a job. Only jobs their page shows, and staff are told. */
-async function answerJob(token: string, input: Input) {
-  const link = await needLink(token);
+async function answerJob(link: Visit, input: Input) {
   const { answer, note } = readReply(input);
   const job = await env.DB.prepare(
     `INSERT INTO job_replies (job_id, model_id, org_id, answer, note, starts_on, ends_on, answered_at)
@@ -27,8 +26,7 @@ async function answerJob(token: string, input: Input) {
 }
 
 /** Saves whether a model can come to a casting they were invited to, while it is open. */
-async function answerCasting(token: string, input: Input) {
-  const link = await needLink(token);
+async function answerCasting(link: Visit, input: Input) {
   const { answer, note } = readReply(input);
   const saved = await env.DB.prepare(
     `UPDATE casting_invites SET answer = ?1, note = ?2, answered_at = ?3 WHERE person_id = ?4 AND org_id = ?5
@@ -39,9 +37,9 @@ async function answerCasting(token: string, input: Input) {
   if (casting) await notify(link.org_id, { kind: "answers", to: "write", text: `${link.name} ${answer === "yes" ? "can" : "can’t"} come to ${casting.title}${note && `: ${note}`}`, path: `castings/${casting.id}` }).run();
 }
 
-export function answerFromPage(token: string, input: Input) {
-  if (input.about === "casting") return answerCasting(token, input);
-  if (input.about === "memo") return answerMemo(token, { ...input, ...readReply(input) });
-  if (input.about === "consent") return answerConsent(token, { id: input.id, ...readReply(input) });
-  return answerJob(token, input);
+export function answerFromPage(link: Visit, input: Input) {
+  if (input.about === "casting") return answerCasting(link, input);
+  if (input.about === "memo") return answerMemo(link, { ...input, ...readReply(input) });
+  if (input.about === "consent") return answerConsent(link, { id: input.id, ...readReply(input) });
+  return answerJob(link, input);
 }

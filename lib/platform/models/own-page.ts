@@ -11,6 +11,7 @@ import { getCore } from "../core";
 import { isToken, type MadeLink, readUntil } from "../links";
 import { logged } from "../orgs";
 import { hashToken, newId, newToken } from "../secrets";
+import type { Visit } from "../me/visit";
 import { ownShoots } from "../tests/shoots";
 import { notify } from "../team/notify";
 import type { Member } from "../types";
@@ -18,7 +19,7 @@ import { ownConsents } from "./consents";
 import type { Reply } from "./answers";
 import type { ModelDate } from "./types";
 
-/* A model's private page: their own coming work and dates, by link, without an account. It never has staff notes, and fees only in a deal memo that was written for them. */
+/* What a model sees of their own work: by a private link without an account, or signed in. It never has staff notes, and fees only in a deal memo that was written for them. */
 
 const MOST_LINKS = 5;
 const MOST_DATES = 60;
@@ -49,17 +50,18 @@ export async function cancelModelLink(member: Member, id: string, link: string) 
   ]);
 }
 
-type Opened = { org_id: string; org: string; timezone: string; currency: string; model_id: string; name: string; expires_on: string };
+type Opened = Visit & { expires_on: string };
 /** Who a link belongs to. Null when it is wrong, cancelled or past its last day, or the model has left. */
-async function openLink(token: unknown): Promise<Opened | null> {
+export async function openLink(token: unknown): Promise<Opened | null> {
   if (!isToken(token)) return null;
-  const row = await env.DB.prepare("SELECT l.org_id, o.name AS org, o.timezone, o.currency, l.model_id, m.name, l.expires_on FROM model_links l JOIN orgs o ON o.id = l.org_id JOIN models m ON m.id = l.model_id AND m.org_id = l.org_id WHERE l.hash = ? AND m.status <> 'archived'").bind(await hashToken(token)).first<Opened>();
-  return row && row.expires_on >= todayIn(row.timezone) ? row : null;
+  const row = await env.DB.prepare("SELECT l.org_id, o.name AS org, o.timezone, o.currency, l.model_id, m.name, l.expires_on FROM model_links l JOIN orgs o ON o.id = l.org_id JOIN models m ON m.id = l.model_id AND m.org_id = l.org_id WHERE l.hash = ? AND m.status <> 'archived'").bind(await hashToken(token)).first<Omit<Opened, "today">>();
+  const today = row ? todayIn(row.timezone) : "";
+  return row && row.expires_on >= today ? { ...row, today } : null;
 }
 export async function needLink(token: unknown) {
   const found = await openLink(token);
   if (!found) throw new Refuse(404, "This link has ended. Ask your agency for a new one.");
-  return { ...found, today: todayIn(found.timezone) };
+  return found;
 }
 
 export type OwnJob = { id: string; title: string; status: "option" | "confirmed"; starts_on: string; ends_on: string | null; client: string | null; location: string; call_time: string; sheet_notes: string; schedule: { day: string; time: string; what: string; place: string }[]; travel: Travel[]; reply: Reply | null };
@@ -71,10 +73,10 @@ export type OwnDate = Omit<ModelDate, "note"> & { note: string | null; mine: boo
 type Answered = { answer: Reply["answer"] | null; reply_note: string };
 const withReply = <T extends Answered>({ answer, reply_note, ...row }: T) => ({ ...row, reply: answer && { answer, note: reply_note } });
 
-export async function loadOwnPage(token: string) {
-  const link = await openLink(token);
-  if (!link) return null;
-  const today = todayIn(link.timezone);
+export type OwnWork = Awaited<ReturnType<typeof loadOwnWork>>;
+/** Everything coming up for a model that they may know about. */
+export async function loadOwnWork(link: Visit) {
+  const { today } = link;
   const given = [link.org_id, link.model_id, today];
   const [jobs, schedule, dates, castings] = await env.DB.batch<Record<string, unknown>>([
     env.DB.prepare(
@@ -98,7 +100,7 @@ export async function loadOwnPage(token: string) {
   const [trips, memos, consents, stays, tests, appointments] = await Promise.all([ownTravel(link.org_id, link.model_id, today), ownMemos(link.org_id, link.model_id, today), ownConsents(link.org_id, link.model_id, today), ownStays(link.org_id, link.model_id, today), ownShoots(link.org_id, link.model_id, today), ownAppointments(link.org_id, link.model_id, today)]);
   const plans = schedule.results as (OwnJob["schedule"][number] & { job_id: string })[];
   return {
-    name: link.name, org: link.org, until: link.expires_on, today, memos, consents, stays, tests, appointments, currency: link.currency,
+    today, memos, consents, stays, tests, appointments, currency: link.currency,
     // An option isn't work yet, so it shows its dates without the plans for the day.
     jobs: (jobs.results as (Omit<OwnJob, "schedule" | "travel" | "reply"> & Answered)[]).map(withReply).map((job): OwnJob => (job.status === "option" ? { ...job, location: "", call_time: "", sheet_notes: "", schedule: [], travel: [] } : { ...job, schedule: plans.filter((p) => p.job_id === job.id).map(({ day, time, what, place }) => ({ day, time, what, place })), travel: trips.filter((trip) => trip.job_id === job.id) })),
     castings: (castings.results as (Omit<OwnCasting, "reply"> & Answered)[]).map(({ slot, ...row }): OwnCasting => {
@@ -109,12 +111,11 @@ export async function loadOwnPage(token: string) {
   };
 }
 
-const history = (link: Opened, action: string) =>
+const history = (link: Visit, action: string) =>
   env.DB.prepare("INSERT INTO activity (id, org_id, user_id, action, subject, subject_id, created_at) VALUES (?, ?, NULL, ?, ?, ?, ?)").bind(newId(), link.org_id, action, link.name, link.model_id, Date.now());
 
 /** Dates a model adds themselves. The people who make bookings are told. */
-export async function addOwnDates(token: string, d: Omit<ModelDate, "id">) {
-  const link = await needLink(token);
+export async function addOwnDates(link: Visit, d: Omit<ModelDate, "id">) {
   const { today } = link;
   if (d.endsOn < today) throw new Refuse(400, "Those days have passed.");
   const count = await env.DB.prepare("SELECT count(*) AS total FROM model_dates WHERE org_id = ? AND model_id = ? AND by_model = 1 AND ends_on >= ?").bind(link.org_id, link.model_id, today).first<{ total: number }>();
@@ -127,8 +128,7 @@ export async function addOwnDates(token: string, d: Omit<ModelDate, "id">) {
   ]);
   return id;
 }
-export async function removeOwnDates(token: string, id: unknown) {
-  const link = await needLink(token);
+export async function removeOwnDates(link: Visit, id: unknown) {
   const where = "id = ? AND org_id = ? AND model_id = ? AND by_model = 1";
   const values = [typeof id === "string" ? id : "", link.org_id, link.model_id];
   if (!(await env.DB.prepare(`SELECT 1 AS found FROM model_dates WHERE ${where}`).bind(...values).first())) throw new Refuse(404, "Only dates you added can be taken off here. Ask your agency about the others.");
