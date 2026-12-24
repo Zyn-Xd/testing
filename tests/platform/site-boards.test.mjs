@@ -24,3 +24,21 @@ test("visitors filter models by board, and private tags never show", async () =>
   await put(bea, { board: "x".repeat(41) }, 400);
   assert.ok(ok(await me.call("GET", me.page("site/models"))).includes("New faces"));
 });
+
+test("a long list on the website can be searched by name", async () => {
+  const me = await publishedSite();
+  const guest = visitor();
+  const look = async (query = "") => ok(await guest("GET", me.url(`/models${query}`)));
+  assert.ok(!(await look()).includes('name="find"'), "a short list needs no search");
+  const names = ["Zoë Lindt", "Bea Stone", "Bea Marsh", ...Array.from({ length: 9 }, (_, i) => `Extra ${i}`)];
+  for (const name of names) ok(await me.call("PUT", me.api(`site/models/${await addModel(me, name)}`), name === "Bea Stone" ? { board: "Women" } : name === "Bea Marsh" ? { board: "Men" } : {}));
+  await addModel(me, "Bea Private");
+  assert.match(await look(), /name="find"/);
+  const zoe = await look("?find=zoe");
+  assert.ok(zoe.includes("Zoë Lindt") && !zoe.includes("Bea Stone"));
+  const women = await look("?find=bea&board=Women");
+  assert.ok(women.includes("Bea Stone") && !women.includes("Bea Marsh") && !women.includes("Bea Private"));
+  assert.ok((await look("?find=stone%20BEA")).includes("Bea Stone"), "in any order");
+  const none = await look(`?find=${encodeURIComponent('"><script>x')}`);
+  assert.ok(none.includes("Nobody here has that name.") && !none.includes('"><script>x'));
+});

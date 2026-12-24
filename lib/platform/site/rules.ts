@@ -118,3 +118,9 @@ export function problems({ pages }: SiteDoc, shownModels: number) {
 
 /** Search engines, link previews and other programs. They say so themselves, so this isn't perfect. */
 export const isProgram = (agent: string | null) => !agent || /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|curl|wget|python|headless|lighthouse|monitor/i.test(agent);
+
+/** From this many models, a list on the website gets a box to find one by name. */
+export const FINDABLE = 12;
+const bare = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** Whether every part of what was typed is in the name, whatever the order, capitals or accents. */
+export const nameHas = (name: string, typed: string) => bare(typed).split(/\s+/).every((part) => bare(name).includes(part));

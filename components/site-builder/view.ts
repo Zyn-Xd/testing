@@ -29,6 +29,8 @@ export type View = {
   casting: boolean;
   /** The board a visitor chose to look at. Empty for everyone. */
   board: string;
+  /** The name a visitor is looking for. */
+  find: string;
   /** What happened to a message sent without JavaScript. */
   sent: "yes" | "no" | null;
 };

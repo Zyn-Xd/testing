@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { measurementFacts } from "@/lib/platform/models/facts";
 import type { PublicModel } from "@/lib/platform/site/public";
-import { cardRows, pagePath } from "@/lib/platform/site/rules";
+import { cardRows, FINDABLE, nameHas, pagePath } from "@/lib/platform/site/rules";
 import type { Section, SectionOf, SectionType, Tone } from "@/lib/platform/site/types";
 import { inLang, siteWords } from "@/lib/platform/site/words";
 import type { Both } from "@/lib/types";
@@ -154,13 +154,27 @@ function Boards({ view, section, boards, now }: { view: View; section: string; b
   );
 }
 
+/** A plain form, so it works without JavaScript. It keeps the board and the preview that are on. */
+function Finder({ view, section, board }: { view: View; section: string; board: string }) {
+  const words = siteWords[view.lang];
+  const kept = [...new URLSearchParams(view.preview), ...(board ? [["board", board]] : [])];
+  return (
+    <form role="search" action={`${pagePath(view.site.handle, view.slug, view.lang)}#s-${section}`} className="flex flex-wrap items-end gap-3">
+      {kept.map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
+      <label className="block w-full max-w-[340px] font-semibold">{words.find}<input type="search" name="find" defaultValue={view.find} maxLength={80} className="mt-2 block min-h-13 w-full rounded-[min(var(--corner),14px)] border-2 border-ink bg-page px-4 py-3 text-[17px] font-normal text-ink" /></label>
+      <button type="submit" className="min-h-13 rounded-[min(var(--corner),14px)] border-2 border-ink bg-ink px-6 font-semibold text-page">{words.findNow}</button>
+    </form>
+  );
+}
+
 function Models({ view, section: s, main }: Props<"models">) {
   const all = shownModels(view, s);
   if (!all.length) return null;
   const boards = [...new Set(all.map((m) => m.board).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   // An address with a board that is gone shows everyone.
   const board = boards.length > 1 && boards.includes(view.board) ? view.board : "";
-  const models = board ? all.filter((m) => m.board === board) : all;
+  const findable = all.length >= FINDABLE;
+  const models = all.filter((m) => (!board || m.board === board) && (!findable || !view.find || nameHas(m.name, view.find)));
   const rows = cardRows(models.length).flatMap((row) => Array<number>(row).fill(row));
   return (
     <section id={`s-${s.id}`} className={cn(space, "scroll-mt-4")}>
@@ -168,7 +182,9 @@ function Models({ view, section: s, main }: Props<"models">) {
         <Heading main={main} {...inLang(view.lang, s.heading)} />
         <Words view={view} text={s.intro} className={lead} />
         {boards.length > 1 && <Boards view={view} section={s.id} boards={boards} now={board} />}
+        {findable && <Finder view={view} section={s.id} board={board} />}
       </div>
+      {!models.length && <p role="status" className={lead}>{siteWords[view.lang].nobody} <a href={`${pagePath(view.site.handle, view.slug, view.lang)}${view.preview}#s-${s.id}`} className="font-semibold underline underline-offset-4">{siteWords[view.lang].showAll}</a></p>}
       {models.some((m) => m.photo) ? (
         <ul className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-12 lg:gap-y-14">{models.map((m, i) => <ModelCard key={m.id} view={view} model={m} row={rows[i]} className={i === 0 && models.length % 2 ? "max-lg:col-span-2" : undefined} />)}</ul>
       ) : (
