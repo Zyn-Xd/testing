@@ -5,7 +5,7 @@ import type { About } from "@/lib/platform/about";
 import { shortDay } from "@/lib/platform/bookings/days";
 import { fileKinds, MAX_FILE, sizeText, type StoredFile } from "@/lib/platform/files/types";
 import { AskButton } from "./models/ask-button";
-import { Badge, Button, Card, Input, Problem, Select } from "./ui";
+import { Badge, Button, Card, Input, Problem, Select, TextButton } from "./ui";
 import { useSend } from "./use-send";
 
 type Props = { handle: string; about: About; record: string; files: StoredFile[]; today: string; canMoney: boolean };
@@ -34,7 +34,9 @@ export function Files({ handle, about, record, files, today, canMoney }: Props) 
                 <span className="block text-sm text-soft">{[file.kind, sizeText(file.size), file.by && `added by ${file.by}`].filter(Boolean).join(", ")}</span>
               </span>
               {file.money === 1 && <Badge>Money</Badge>}
+              {file.by_model === 1 ? <Badge>From the model</Badge> : file.shared === 1 && <Badge tone="good">They can see it</Badge>}
               {file.expires_on && <Badge tone={file.expires_on < today ? "bad" : "plain"}>{file.expires_on < today ? "Ran out" : "Until"} {shortDay(file.expires_on)}</Badge>}
+              {about === "model" && file.by_model === 0 && <TextButton disabled={busy} aria-label={`${file.shared ? "Stop showing" : "Show"} them ${file.name}`} onClick={() => void send("PUT", `${handle}/files/${file.id}`, { shared: file.shared === 0 })}>{file.shared ? "Stop showing them" : "Show them"}</TextButton>}
               <AskButton question={`Delete ${file.name}? It can’t be brought back.`} yes="Delete" label={`Delete ${file.name}`} disabled={busy} onYes={() => void send("DELETE", `${handle}/files/${file.id}`)}>Delete</AskButton>
             </li>
           ))}

@@ -84,7 +84,7 @@ async function openInvite(token: string, address: string) {
 const opening = (invite: Found, user: User) => [
   env.DB.prepare("DELETE FROM model_invites WHERE id = ? AND email = ?").bind(invite.id, user.email),
   mustHaveChanged(),
-  env.DB.prepare("INSERT INTO model_accounts (org_id, model_id, user_id, who, created_at) VALUES (?, ?, ?, ?, ?)").bind(invite.org_id, invite.model_id, user.id, invite.who, Date.now()),
+  env.DB.prepare("INSERT INTO model_accounts (org_id, model_id, user_id, who, created_at, invited_as) VALUES (?, ?, ?, ?, ?, ?)").bind(invite.org_id, invite.model_id, user.id, invite.who, Date.now(), invite.email),
   env.DB.prepare("INSERT INTO activity (id, org_id, user_id, action, subject, subject_id, created_at) VALUES (?, ?, ?, 'opened an account for', ?, ?, ?)").bind(newId(), invite.org_id, user.id, invite.model, invite.model_id, Date.now()),
   notify(invite.org_id, { to: "write", text: `${forWhom(invite.who, invite.model)} opened their account.`, path: `models/${invite.model_id}` }),
 ];

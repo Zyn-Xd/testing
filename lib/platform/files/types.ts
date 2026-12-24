@@ -2,7 +2,7 @@ export const fileKinds = ["Identity document", "Work permit or visa", "Agreement
 export type FileKind = (typeof fileKinds)[number];
 /** Vercel refuses requests over 4.5 MB, so this leaves room for the rest of the form. */
 export const MAX_FILE = 4_000_000;
-export type StoredFile = { id: string; name: string; kind: FileKind; type: string; size: number; expires_on: string | null; money: number; by: string | null; created_at: number };
+export type StoredFile = { id: string; name: string; kind: FileKind; type: string; size: number; expires_on: string | null; money: number; shared: number; by_model: number; by: string | null; created_at: number };
 export const sizeText = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`);
 
 const at = (bytes: Uint8Array, from: number, text: string) => [...text].every((letter, i) => bytes[from + i] === letter.charCodeAt(0));
