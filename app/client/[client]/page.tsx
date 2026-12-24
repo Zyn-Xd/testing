@@ -4,15 +4,23 @@ import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { shortDay } from "@/lib/platform/bookings/days";
 import { clientBookings } from "@/lib/platform/client-area/bookings";
 import { clientPackages } from "@/lib/platform/client-area/packages";
+import { clientContracts, clientPapers, toDealWith } from "@/lib/platform/client-area/papers";
 import { pageClient } from "@/lib/platform/client-area/visit";
+import { moneyText } from "@/lib/platform/money";
+import { numberText } from "@/lib/platform/money/sums";
+import { kindNames } from "@/lib/platform/money/types";
 
 const SOME = 6;
 
 export default async function Page({ params }: { params: Promise<{ client: string }> }) {
   const visit = await pageClient((await params).client);
   const base = `/client/${visit.client_id}`;
-  const [bookings, packages] = await Promise.all([clientBookings(visit, "next", SOME), clientPackages(visit)]);
-  const waiting = packages.filter((one) => one.answered < one.models).map((one) => ({ id: one.id, path: `models/${one.id}`, what: one.title, note: one.answered ? `${one.answered} of ${one.models} answered` : one.models === 1 ? "1 model to look at" : `${one.models} models to look at` }));
+  const [bookings, packages, papers, contracts] = await Promise.all([clientBookings(visit, "next", SOME), clientPackages(visit), visit.money ? clientPapers(visit) : [], clientContracts(visit)]);
+  const waiting = [
+    ...packages.filter((one) => one.answered < one.models).map((one) => ({ id: one.id, path: `models/${one.id}`, what: one.title, note: one.answered ? `${one.answered} of ${one.models} answered` : one.models === 1 ? "1 model to look at" : `${one.models} models to look at` })),
+    ...contracts.filter((one) => one.mine === "waiting" && one.status !== "cancelled" && one.status !== "declined").map((one) => ({ id: one.id, path: `papers/contracts/${one.id}`, what: one.title, note: `to sign by ${shortDay(one.sign_by)}` })),
+    ...toDealWith(papers, visit.today).map((one) => ({ id: one.id, path: `papers/${one.id}`, what: `${kindNames[one.kind]} ${numberText(one.kind, one.number)}`, note: [moneyText(one.balance || one.total, one.currency), one.due_on && (one.kind === "quote" ? `open until ${shortDay(one.due_on)}` : `${one.due_on < visit.today ? "was due" : "pay by"} ${shortDay(one.due_on)}`)].filter(Boolean).join(", ") })),
+  ];
   return (
     <>
       <PageHead title={`Hello, ${visit.user.name.split(" ")[0]}`} note={shortDay(visit.today)} />

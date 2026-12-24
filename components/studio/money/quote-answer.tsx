@@ -4,9 +4,9 @@ import { useState } from "react";
 import { ApiError, call } from "../../admin/api";
 import { Button, Input, Problem } from "../ui";
 
-/** Accept or decline, for a client who opened a quote by private link. */
-export function QuoteAnswer({ token }: { token: string }) {
-  const [name, setName] = useState("");
+/** Accept or decline, for a client who opened a quote by private link or in their account. */
+export function QuoteAnswer({ path, name: known = "" }: { path: string; name?: string }) {
+  const [name, setName] = useState(known);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   async function answer(choice: "accepted" | "declined") {
@@ -14,7 +14,7 @@ export function QuoteAnswer({ token }: { token: string }) {
     if (!confirm(choice === "accepted" ? "Accept this quote? You can only answer once." : "Decline this quote? You can only answer once.")) return;
     setBusy(true);
     try {
-      await call("POST", `s/money/${token}`, { answer: choice, name });
+      await call("POST", path, { answer: choice, name });
       location.reload();
     } catch (error) {
       setProblem(error instanceof ApiError ? error.message : "Something went wrong. Please try again.");

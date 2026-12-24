@@ -26,7 +26,7 @@ export async function saveSettings(member: Member, input: Input) {
   ]);
 }
 
-export const sellerFrom = (org: Org, settings: Settings): Seller => ({ name: settings.business_name || org.name, address: settings.address, tax_number: settings.tax_number, payment_details: settings.payment_details });
+export const sellerFrom = (org: Pick<Org, "name">, settings: Settings): Seller => ({ name: settings.business_name || org.name, address: settings.address, tax_number: settings.tax_number, payment_details: settings.payment_details });
 
 /** Today where the workspace is. */
 export const todayFor = (org: Org) => new Intl.DateTimeFormat("en-CA", { timeZone: org.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());

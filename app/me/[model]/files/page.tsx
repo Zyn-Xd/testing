@@ -1,24 +1,19 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { SendFile } from "@/components/me/send-file";
+import { OwnContracts } from "@/components/studio/contracts/own-contracts";
 import { Press } from "@/components/studio/save-form";
 import { Badge, Card, PageHead } from "@/components/studio/ui";
 import { shortDay } from "@/lib/platform/bookings/days";
+import { ownContracts } from "@/lib/platform/contracts/own";
 import { sizeText } from "@/lib/platform/files/types";
-import { type OwnContract, ownContracts, ownFiles, TAKE_BACK } from "@/lib/platform/me/files";
+import { ownFiles, TAKE_BACK } from "@/lib/platform/me/files";
 import { pageModel } from "@/lib/platform/me/visit";
 
 export const metadata: Metadata = { title: "Files" };
 
-function stateOf({ status, mine }: OwnContract) {
-  if (status === "completed") return <Badge tone="good">Signed by everyone</Badge>;
-  if (status === "declined" || status === "cancelled") return <Badge>{status === "declined" ? "Declined" : "Cancelled"}</Badge>;
-  return mine === "waiting" ? <Badge tone="warn">Waiting for you to sign</Badge> : <Badge>Waiting for the others</Badge>;
-}
-
 export default async function Page({ params }: { params: Promise<{ model: string }> }) {
   const visit = await pageModel((await params).model);
-  const [files, contracts] = await Promise.all([ownFiles(visit), ownContracts(visit)]);
+  const [files, contracts] = await Promise.all([ownFiles(visit), ownContracts({ about: "model", orgId: visit.org_id, recordId: visit.model_id, userId: visit.user.id })]);
   const { org, today } = visit;
   const now = Date.now();
   const row = "flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line py-3 first:border-0 first:pt-0";
@@ -26,13 +21,7 @@ export default async function Page({ params }: { params: Promise<{ model: string
     <>
       <PageHead title="Files" note={`Papers between you and ${org}`} />
       <div className="grid gap-5">
-        {contracts.length > 0 && (
-          <Card title="Contracts">
-            <ul>
-              {contracts.map((c) => <li key={c.id} className={row}><Link href={`/me/${visit.model_id}/files/${c.id}`} className="font-semibold wrap-anywhere underline underline-offset-4">{c.title}</Link>{stateOf(c)}{c.status === "completed" && c.ends_on && <span className="text-soft">until {shortDay(c.ends_on)}</span>}{c.status === "sent" && c.mine === "waiting" && <span className="w-full text-soft">Sign by {shortDay(c.sign_by)}, with the private link {org} sent you. If you’ve lost it, ask them for a new one.</span>}</li>)}
-            </ul>
-          </Card>
-        )}
+        {contracts.length > 0 && <OwnContracts base={`/me/${visit.model_id}/files`} org={org} contracts={contracts} />}
         <Card title="Your files">
           {files.length ? (
             <ul>

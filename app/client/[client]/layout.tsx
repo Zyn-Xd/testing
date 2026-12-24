@@ -7,7 +7,7 @@ import { modelsOf } from "@/lib/platform/me/visit";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your bookings", robots: { index: false } };
 
-const places = [{ path: "", name: "Home" }, { path: "models", name: "Models for you" }, { path: "bookings", name: "Bookings" }];
+const places = [{ path: "", name: "Home" }, { path: "models", name: "Models for you" }, { path: "bookings", name: "Bookings" }, { path: "papers", name: "Papers" }];
 
 export default async function Layout({ children, params }: { children: ReactNode; params: Promise<{ client: string }> }) {
   const visit = await pageClient((await params).client);
