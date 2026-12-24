@@ -5,6 +5,7 @@ import { logged } from "../orgs";
 import { hashToken, newId, newToken } from "../secrets";
 import type { Member } from "../types";
 import { bookingsCalendar, type CalendarEntry } from "./calendar";
+import { withDays } from "./day-times-save";
 import { addDays, todayIn } from "./days";
 
 /* A calendar that a phone or computer keeps up to date by itself. It belongs to one person and stops when they leave the workspace. */
@@ -47,5 +48,5 @@ export async function calendarForToken(token: string) {
      FROM jobs j LEFT JOIN clients c ON c.id = j.client_id AND c.org_id = j.org_id LEFT JOIN booking_details d ON d.job_id = j.id AND d.org_id = j.org_id
      WHERE j.org_id = ?1 AND j.status IN ('option', 'confirmed', 'done') AND coalesce(j.ends_on, j.starts_on) >= ?2 ORDER BY j.starts_on, j.id LIMIT ${ENTRIES}`,
   ).bind(link.org_id, addDays(today, -PAST_DAYS)).all<CalendarEntry>();
-  return bookingsCalendar(results, new Date(), `${link.name} bookings`);
+  return bookingsCalendar(await withDays(link.org_id, results), new Date(), `${link.name} bookings`);
 }

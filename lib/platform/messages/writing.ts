@@ -1,6 +1,7 @@
 import { dayName } from "../../format";
 import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
+import { columnOn } from "../bookings/day-times";
 import { datesText, todayIn } from "../bookings/days";
 import { adultIfBornBy } from "../models/rules";
 import type { Member } from "../types";
@@ -21,7 +22,7 @@ const minor = "coalesce(d.born_on > ?3, 0)";
 export async function writingAbout({ org, user }: Member, about: Subject, id: string): Promise<Writing> {
   const today = todayIn(org.timezone);
   const main = {
-    job: `SELECT j.title, j.client_id, c.name AS client, j.starts_on, j.ends_on, coalesce(d.call_time, '') AS call_time, coalesce(d.location, '') AS location FROM jobs j LEFT JOIN clients c ON c.id = j.client_id AND c.org_id = j.org_id LEFT JOIN booking_details d ON d.job_id = j.id WHERE j.org_id = ? AND j.id = ?`,
+    job: `SELECT j.title, j.client_id, c.name AS client, j.starts_on, j.ends_on, ${columnOn("call_time", "j.starts_on")} AS call_time, ${columnOn("location", "j.starts_on")} AS location FROM jobs j LEFT JOIN clients c ON c.id = j.client_id AND c.org_id = j.org_id LEFT JOIN booking_details d ON d.job_id = j.id WHERE j.org_id = ? AND j.id = ?`,
     model: "SELECT name AS title, NULL AS client_id, NULL AS client, NULL AS starts_on, NULL AS ends_on, '' AS call_time, '' AS location FROM models WHERE org_id = ? AND id = ?",
     client: "SELECT name AS title, id AS client_id, NULL AS client, NULL AS starts_on, NULL AS ends_on, '' AS call_time, '' AS location FROM clients WHERE org_id = ? AND id = ?",
   }[about];

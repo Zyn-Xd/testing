@@ -1,5 +1,6 @@
 import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
+import type { BookingDay } from "../bookings/day-times";
 import { shortDay, todayIn } from "../bookings/days";
 import { ownStays } from "../apartments/apartments";
 import { ownAppointments } from "../appointments/appointments";
@@ -64,7 +65,7 @@ export async function needLink(token: unknown) {
   return found;
 }
 
-export type OwnJob = { id: string; title: string; status: "option" | "confirmed"; starts_on: string; ends_on: string | null; client: string | null; location: string; call_time: string; sheet_notes: string; schedule: { day: string; time: string; what: string; place: string }[]; travel: Travel[]; reply: Reply | null };
+export type OwnJob = { id: string; title: string; status: "option" | "confirmed"; starts_on: string; ends_on: string | null; client: string | null; location: string; call_time: string; sheet_notes: string; days: BookingDay[]; schedule: { day: string; time: string; what: string; place: string }[]; travel: Travel[]; reply: Reply | null };
 /** A casting they were invited to. The client and the full brief stay with the agency. */
 export type OwnCasting = { id: string; title: string; role: string; needs: string; location: string; shoot_from: string | null; shoot_to: string | null; slot: string | null; slot_day: string | null; slot_time: string; slot_place: string; reply: Reply | null };
 /** `note` is only there on dates the model wrote themselves. */
@@ -72,6 +73,9 @@ export type OwnDate = Omit<ModelDate, "note"> & { note: string | null; mine: boo
 
 type Answered = { answer: Reply["answer"] | null; reply_note: string };
 const withReply = <T extends Answered>({ answer, reply_note, ...row }: T) => ({ ...row, reply: answer && { answer, note: reply_note } });
+
+const ownDays = async ({ org_id, model_id, today }: Visit) =>
+  (await env.DB.prepare("SELECT x.job_id, x.day, x.call_time, x.location FROM booking_days x JOIN jobs j ON j.id = x.job_id AND j.org_id = x.org_id JOIN job_models jm ON jm.job_id = j.id AND jm.org_id = j.org_id WHERE x.org_id = ? AND jm.model_id = ? AND j.status = 'confirmed' AND x.day >= ? ORDER BY x.day LIMIT 1000").bind(org_id, model_id, today).all<BookingDay & { job_id: string }>()).results;
 
 export type OwnWork = Awaited<ReturnType<typeof loadOwnWork>>;
 /** Everything coming up for a model that they may know about. */
@@ -97,12 +101,12 @@ export async function loadOwnWork(link: Visit) {
        WHERE i.org_id = ?1 AND p.model_id = ?2 AND p.stage <> 'passed' AND c.status = 'open' ORDER BY i.invited_at DESC LIMIT 50`,
     ).bind(...given),
   ]);
-  const [trips, memos, consents, stays, tests, appointments] = await Promise.all([ownTravel(link.org_id, link.model_id, today), ownMemos(link.org_id, link.model_id, today), ownConsents(link.org_id, link.model_id, today), ownStays(link.org_id, link.model_id, today), ownShoots(link.org_id, link.model_id, today), ownAppointments(link.org_id, link.model_id, today)]);
+  const [days, trips, memos, consents, stays, tests, appointments] = await Promise.all([ownDays(link), ownTravel(link.org_id, link.model_id, today), ownMemos(link.org_id, link.model_id, today), ownConsents(link.org_id, link.model_id, today), ownStays(link.org_id, link.model_id, today), ownShoots(link.org_id, link.model_id, today), ownAppointments(link.org_id, link.model_id, today)]);
   const plans = schedule.results as (OwnJob["schedule"][number] & { job_id: string })[];
   return {
     today, memos, consents, stays, tests, appointments, currency: link.currency,
     // An option isn't work yet, so it shows its dates without the plans for the day.
-    jobs: (jobs.results as (Omit<OwnJob, "schedule" | "travel" | "reply"> & Answered)[]).map(withReply).map((job): OwnJob => (job.status === "option" ? { ...job, location: "", call_time: "", sheet_notes: "", schedule: [], travel: [] } : { ...job, schedule: plans.filter((p) => p.job_id === job.id).map(({ day, time, what, place }) => ({ day, time, what, place })), travel: trips.filter((trip) => trip.job_id === job.id) })),
+    jobs: (jobs.results as (Omit<OwnJob, "days" | "schedule" | "travel" | "reply"> & Answered)[]).map(withReply).map((job): OwnJob => (job.status === "option" ? { ...job, location: "", call_time: "", sheet_notes: "", days: [], schedule: [], travel: [] } : { ...job, days: days.filter((one) => one.job_id === job.id), schedule: plans.filter((p) => p.job_id === job.id).map(({ day, time, what, place }) => ({ day, time, what, place })), travel: trips.filter((trip) => trip.job_id === job.id) })),
     castings: (castings.results as (Omit<OwnCasting, "reply" | "slot_day" | "slot_time" | "slot_place"> & Answered)[]).map(({ slot, ...row }): OwnCasting => {
       const [day = null, starts, place = ""] = slot?.split("|") ?? [];
       const time = day ? timeText(Number(starts)) : "";

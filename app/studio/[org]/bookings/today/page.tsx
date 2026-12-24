@@ -9,7 +9,7 @@ import { addDays, shortDay, todayIn } from "@/lib/platform/bookings/days";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 import { type DayJob, shootsOn } from "@/lib/platform/shoots/on-the-day";
-import { clockIn, lateness, stepNames, stepsLeft } from "@/lib/platform/shoots/steps";
+import { clockIn, lateness, stepNames, stepsLeft, whenSaid } from "@/lib/platform/shoots/steps";
 import { lengthText } from "@/lib/platform/bookings/hours";
 
 export const metadata: Metadata = { title: "Today’s shoots" };
@@ -64,7 +64,7 @@ export default async function Page({ params, searchParams }: Props) {
                         {last ? <Badge tone={last.step === "way" ? "warn" : "good"}>{stepNames[last.step]}</Badge> : <Badge>{day > now.day ? "Not yet" : "Nothing said"}</Badge>}
                         {behind && <Badge tone={behind.kind === "waiting" ? "bad" : "warn"}>{behind.kind === "waiting" ? `Late: ${lengthText(behind.after)} after the call time` : `Came ${lengthText(behind.after)} after the call time`}</Badge>}
                       </div>
-                      {person.said.length > 0 && <p className="text-soft wrap-anywhere">{person.said.map((mark) => `${stepNames[mark.step]} ${mark.clock}${mark.by_agency ? ` (noted by ${mark.who ?? "someone who has left"})` : ""}`).join(", ")}</p>}
+                      {person.said.length > 0 && <p className="text-soft wrap-anywhere">{person.said.map((mark) => `${stepNames[mark.step]} ${whenSaid(mark, person.said)}${mark.by_agency ? ` (noted by ${mark.who ?? "someone who has left"})` : ""}`).join(", ")}</p>}
                       {canNote && (
                         <div className="flex flex-wrap items-start gap-x-3">
                           {isToday && left.map((step) => <Press key={step} path={`${org.handle}/bookings/today`} method="POST" body={{ ...body, step }} about={about}>{stepNames[step]}</Press>)}
@@ -89,7 +89,7 @@ export default async function Page({ params, searchParams }: Props) {
         ))}
         {jobs.length === 0 && <Empty><p>{isToday ? "No confirmed shoots today." : "No confirmed shoots on this day."}</p></Empty>}
         {more && <p className="font-semibold">Only the first 100 shoots show here.</p>}
-        <p className="max-w-[70ch] text-soft">Models say this themselves from their account, or you note it when they phone. Nobody’s location is asked for or kept, so “Here” means they said so. The call time is the booking’s own and counts for each of its days.</p>
+        <p className="max-w-[70ch] text-soft">Models say this themselves from their account, or you note it when they phone. Nobody’s location is asked for or kept, so “Here” means they said so. A day can have its own call time, which you set on the booking.</p>
       </div>
     </>
   );

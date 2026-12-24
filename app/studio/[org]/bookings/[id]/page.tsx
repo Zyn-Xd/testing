@@ -8,6 +8,7 @@ import { DeleteBooking } from "@/components/studio/bookings/delete-booking";
 import { ModelsPart } from "@/components/studio/bookings/models-part";
 import { TravelForm } from "@/components/studio/bookings/travel";
 import { ScheduleForm } from "@/components/studio/bookings/schedule-form";
+import { DaysForm } from "@/components/studio/bookings/days-form";
 import { ShareLinks } from "@/components/studio/bookings/share-links";
 import { StatusBadge } from "@/components/studio/bookings/status-badge";
 import { StatusMoves } from "@/components/studio/bookings/status-moves";
@@ -15,8 +16,9 @@ import { Comments } from "@/components/studio/comments";
 import { Files } from "@/components/studio/files";
 import { WrapUp } from "@/components/studio/shoots/wrap-up";
 import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
-import { addDays, datesText, optionRuns, rankName, todayIn } from "@/lib/platform/bookings/days";
+import { addDays, datesText, daysBetween, optionRuns, rankName, todayIn } from "@/lib/platform/bookings/days";
 import { type Busy, busyOn } from "@/lib/platform/bookings/free";
+import { dayLines } from "@/lib/platform/bookings/day-times";
 import { travelOf } from "@/lib/platform/bookings/travel";
 import { travelNames, travelPlaces, travelTimes } from "@/lib/platform/bookings/travel-words";
 import { orMissing } from "@/lib/platform/bookings/missing";
@@ -100,6 +102,9 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <Details booking={booking} branch={branches.length ? (branches.find(({ id }) => id === booking.branch_id)?.name ?? "") : null} />
         <Card title="Models"><ModelsPart path={path} status={booking.status} today={today} currency={org.currency} canWrite={canWrite} canMoney={can(role, "money")} models={booking.models} faces={faces} options={booking.options} optionUntil={booking.option_until} others={others} /></Card>
+        {booking.starts_on && booking.ends_on && booking.ends_on > booking.starts_on && (
+          <Card title="Day by day">{canWrite ? <DaysForm key={`${booking.starts_on} ${booking.ends_on}`} path={path} usual={booking} start={everyDay(booking.starts_on, booking.ends_on).map((day) => booking.days.find((one) => one.day === day) ?? { day, call_time: "", location: "" })} /> : <Lines empty="Every day is as in the details.">{dayLines(booking.days).map((line) => <li key={line} className="wrap-anywhere">{line}</li>)}</Lines>}</Card>
+        )}
         <Card title="Schedule">{canWrite ? <ScheduleForm path={path} start={booking.schedule} firstDay={booking.starts_on ?? today} /> : <Lines empty="Nothing planned yet.">{booking.schedule.map((s, i) => <li key={i}><b>{datesText(s.day, null)} {s.time}</b> {s.what}{s.place && `, ${s.place}`}</li>)}</Lines>}</Card>
         <Card title="Travel and hotels">{canWrite ? <TravelForm key={booking.models.map((m) => m.model_id).join()} path={path} start={travel} firstDay={booking.starts_on ?? today} models={booking.models.map((m) => ({ value: m.model_id, name: m.name }))} /> : <Lines empty="None yet.">{travel.map((t, i) => <li key={i} className="wrap-anywhere"><b>{travelTimes(t)}</b> {[`${travelNames[t.kind]}: ${t.what}`, travelPlaces(t), booking.models.find((m) => m.model_id === t.model_id)?.name].filter(Boolean).join(", ")}</li>)}</Lines>}</Card>
         <Card title="Contacts on the day">{canWrite ? <ContactsForm path={path} start={booking.contacts} /> : <Lines empty="Nobody yet.">{booking.contacts.map((c, i) => <li key={i} className="wrap-anywhere"><b>{c.name}</b>{[c.role, c.phone, c.email].filter(Boolean).map((part) => `, ${part}`)}</li>)}</Lines>}</Card>
@@ -119,6 +124,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   );
 }
 
+const everyDay = (from: string, to: string) => Array.from({ length: daysBetween(from, to) + 1 }, (_, i) => addDays(from, i));
 const Lines = ({ empty, children }: { empty: string; children: ReactNode[] }) => (children.length ? <ul className="grid gap-2">{children}</ul> : <p className="text-soft">{empty}</p>);
 
 function Details({ booking, branch }: { booking: Booking; branch: string | null }) {

@@ -14,6 +14,12 @@ export const TAKE_BACK_STEP = 10 * 60_000;
 export const clockIn = (timezone: string, at: number) => new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
 const minutes = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
 
+/** When something was said. A time before they came is from after midnight. */
+export function whenSaid(mark: { step: Step; clock: string }, said: { step: Step; clock: string }[]) {
+  const here = said.find(({ step }) => step === "here");
+  return mark.step === "done" && here && mark.clock < here.clock ? `${mark.clock} the next morning` : mark.clock;
+}
+
 /** `after` is how many minutes past the call time: when they came, or now if nobody has said they're there. */
 export type Lateness = { kind: "waiting" | "came"; after: number } | null;
 type Facts = { said: { step: Step; clock: string }[]; call: string; day: string; now: { day: string; clock: string }; over?: boolean };

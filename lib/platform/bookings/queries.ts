@@ -5,6 +5,7 @@ import { can } from "../permissions";
 import { hashToken } from "../secrets";
 import { sheetTravel } from "./travel";
 import type { Member } from "../types";
+import { daysOf, withDays } from "./day-times-save";
 import type { CalendarEntry } from "./calendar";
 import { todayIn } from "./days";
 import type { BookedModel, Booking, BookingFields, BookingLine, ChecklistItem, Clash, Contact, Filters, HistoryLine, OptionDay, ScheduleItem, ShareLink, Sheet } from "./types";
@@ -62,7 +63,7 @@ export const bookingsBetween = async ({ org }: Member, first: string, last: stri
 
 /** For the calendar file: everything that matches the filters and has dates. Cancelled ones only if asked for. */
 export const calendarEntries = async (member: Member, filters: Filters) =>
-  (await env.DB.prepare(`${line(false)} ${matching} AND j.starts_on IS NOT NULL AND (?3 = 'cancelled' OR j.status <> 'cancelled') ORDER BY j.starts_on DESC LIMIT 1000`).bind(...values(member, filters)).all<RawLine>()).results
+  (await withDays(member.org.id, (await env.DB.prepare(`${line(false)} ${matching} AND j.starts_on IS NOT NULL AND (?3 = 'cancelled' OR j.status <> 'cancelled') ORDER BY j.starts_on DESC LIMIT 1000`).bind(...values(member, filters)).all<RawLine>()).results))
     .map((row): CalendarEntry => ({ ...row, models: row.models ?? "" }));
 
 /** Confirmed or done bookings that already have one of these models on one of these days. */
@@ -96,7 +97,8 @@ const scheduleOf = (orgId: string, id: string) => rows<ScheduleItem>("SELECT day
 /** Everything about one booking. Fees are left out for people who may not see them. */
 export async function loadBooking({ org, role }: Member, id: unknown): Promise<Booking> {
   const { job, fields } = await bookingFields(org.id, id);
-  const [models, options, schedule, contacts, items, shares, history] = await Promise.all([
+  const [days, models, options, schedule, contacts, items, shares, history] = await Promise.all([
+    daysOf(org.id, job.id),
     rows<BookedModel>(`SELECT m.id AS model_id, m.name${can(role, "money") ? ", jm.fee" : ""}, r.answer, r.note AS reply FROM job_models jm JOIN models m ON m.id = jm.model_id JOIN jobs j ON j.id = jm.job_id LEFT JOIN job_replies r ON r.job_id = jm.job_id AND r.model_id = jm.model_id AND r.starts_on IS j.starts_on AND r.ends_on IS j.ends_on WHERE jm.job_id = ? AND jm.org_id = ? ORDER BY m.name, m.id`, job.id, org.id),
     rows<OptionDay>(`
       SELECT o.model_id, o.day, o.expires_on, CASE WHEN o.released = 1 THEN 'released' WHEN o.expires_on < ?3 THEN 'expired' ELSE 'live' END AS state,
@@ -110,7 +112,7 @@ export async function loadBooking({ org, role }: Member, id: unknown): Promise<B
   ]);
   const clashes = job.starts_on && job.status !== "cancelled" ? await findClashes(org.id, job.id, models.map((m) => m.model_id), job.starts_on, job.ends_on ?? job.starts_on) : [];
   return {
-    ...fields, id: job.id, status: job.status, branch_id: job.branch_id, created_at: job.created_at, updated_at: job.updated_at, models, options, clashes, schedule, shares, history,
+    ...fields, id: job.id, status: job.status, branch_id: job.branch_id, created_at: job.created_at, updated_at: job.updated_at, models, options, clashes, days, schedule, shares, history,
     contacts: contacts.map((c) => ({ ...c, show_details: Boolean(c.show_details) })),
     items: items.map((i) => ({ ...i, done: Boolean(i.done) })),
   };
@@ -122,16 +124,17 @@ export async function loadSheet(orgId: string, id: unknown): Promise<Sheet> {
     SELECT j.id, j.title, j.status, j.starts_on, j.ends_on, j.updated_at, o.name AS org, c.name AS client, coalesce(d.location, '') AS location, coalesce(d.call_time, '') AS call_time,
       coalesce(d.usage_media, '') AS usage_media, coalesce(d.usage_territory, '') AS usage_territory, coalesce(d.usage_length, '') AS usage_length, coalesce(d.sheet_notes, '') AS sheet_notes
     FROM jobs j JOIN orgs o ON o.id = j.org_id LEFT JOIN clients c ON c.id = j.client_id AND c.org_id = j.org_id LEFT JOIN booking_details d ON d.job_id = j.id WHERE j.id = ? AND j.org_id = ?`)
-    .bind(id, orgId).first<Omit<Sheet, "models" | "schedule" | "travel" | "contacts" | "items">>() : null;
+    .bind(id, orgId).first<Omit<Sheet, "models" | "days" | "schedule" | "travel" | "contacts" | "items">>() : null;
   if (!row) throw new Refuse(404, "That booking doesn’t exist.");
-  const [models, schedule, travel, contacts, items] = await Promise.all([
+  const [days, models, schedule, travel, contacts, items] = await Promise.all([
+    daysOf(orgId, row.id),
     rows<{ name: string }>("SELECT m.name FROM job_models jm JOIN models m ON m.id = jm.model_id WHERE jm.job_id = ? AND jm.org_id = ? ORDER BY m.name", row.id, orgId),
     scheduleOf(orgId, row.id),
     sheetTravel(orgId, row.id),
     rows<Sheet["contacts"][number]>("SELECT name, role, CASE show_details WHEN 1 THEN phone ELSE '' END AS phone, CASE show_details WHEN 1 THEN email ELSE '' END AS email FROM booking_contacts WHERE job_id = ? AND org_id = ? ORDER BY position", row.id, orgId),
     rows<Sheet["items"][number]>("SELECT kind, label FROM booking_items WHERE job_id = ? AND org_id = ? ORDER BY created_at, rowid", row.id, orgId),
   ]);
-  return { ...row, models: models.map((m) => m.name), schedule, travel, contacts, items };
+  return { ...row, models: models.map((m) => m.name), days, schedule, travel, contacts, items };
 }
 
 /** Opens a private link. Null when it is wrong, cancelled or past its end date. */

@@ -1,4 +1,5 @@
 import { env } from "../server/env";
+import { columnOn } from "./bookings/day-times";
 import type { Answer } from "./castings/types";
 import { facesOf, peopleOn, type Shown } from "./models/faces";
 import type { Member } from "./types";
@@ -13,7 +14,7 @@ const ANSWERS = 5;
 export async function homeNews({ org }: Member, today: string): Promise<{ jobs: HomeJob[]; answers: HomeAnswer[] }> {
   const [jobs, answers] = await env.DB.batch<Record<string, unknown>>([
     env.DB.prepare(
-      `SELECT j.id, j.title, j.starts_on, j.ends_on, c.name AS client, coalesce(d.location, '') AS location, coalesce(d.call_time, '') AS call_time
+      `SELECT j.id, j.title, j.starts_on, j.ends_on, c.name AS client, ${columnOn("location", "max(j.starts_on, ?2)")} AS location, ${columnOn("call_time", "max(j.starts_on, ?2)")} AS call_time
        FROM jobs j LEFT JOIN clients c ON c.id = j.client_id AND c.org_id = j.org_id LEFT JOIN booking_details d ON d.job_id = j.id AND d.org_id = j.org_id
        WHERE j.org_id = ?1 AND j.status = 'confirmed' AND coalesce(j.ends_on, j.starts_on) >= ?2
        ORDER BY max(j.starts_on, ?2), coalesce(j.ends_on, j.starts_on), j.title, j.id LIMIT ${JOBS}`,

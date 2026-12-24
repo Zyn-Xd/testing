@@ -1,5 +1,6 @@
 import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
+import { columnOn } from "../bookings/day-times";
 import { addDays, todayIn } from "../bookings/days";
 import { timeText } from "../castings/rules";
 import { isToken, type MadeLink, readUntil } from "../links";
@@ -17,7 +18,7 @@ const [BEHIND, AHEAD] = [60, 400];
 export async function diaryBetween({ org_id, model_id }: Pick<Visit, "org_id" | "model_id">, from: string, to: string): Promise<Entry[]> {
   const ask = (sql: string) => env.DB.prepare(sql).bind(org_id, model_id, from, to);
   const [jobs, castings, appointments, tests, stays, dates] = await env.DB.batch<unknown>([
-    ask(`SELECT j.id, j.title, j.status, j.starts_on, j.ends_on, CASE j.status WHEN 'option' THEN '' ELSE coalesce(d.call_time, '') END AS call_time, CASE j.status WHEN 'option' THEN '' ELSE coalesce(d.location, '') END AS location
+    ask(`SELECT j.id, j.title, j.status, j.starts_on, j.ends_on, CASE j.status WHEN 'option' THEN '' ELSE ${columnOn("call_time", "j.starts_on")} END AS call_time, CASE j.status WHEN 'option' THEN '' ELSE ${columnOn("location", "j.starts_on")} END AS location
          FROM job_models jm JOIN jobs j ON j.id = jm.job_id AND j.org_id = jm.org_id LEFT JOIN booking_details d ON d.job_id = j.id
          WHERE jm.org_id = ?1 AND jm.model_id = ?2 AND j.status IN ('option', 'confirmed', 'done') AND coalesce(j.ends_on, j.starts_on) >= ?3 AND j.starts_on <= ?4 LIMIT 500`),
     ask(`SELECT p.id, c.title, s.day AS slot_day, s.starts AS slot_time, s.place AS slot_place FROM casting_slots s JOIN casting_people p ON p.id = s.person_id JOIN casting_invites i ON i.person_id = p.id JOIN castings c ON c.id = p.casting_id

@@ -4,6 +4,7 @@ import { OwnAnswer } from "@/components/studio/models/own-answer";
 import { Badge, Card } from "@/components/studio/ui";
 import { nights, stayText } from "@/lib/platform/apartments/nights";
 import { kindNames } from "@/lib/platform/appointments/clashes";
+import { dayLines } from "@/lib/platform/bookings/day-times";
 import { datesText, shortDay } from "@/lib/platform/bookings/days";
 import { travelNames, travelPlaces, travelTimes } from "@/lib/platform/bookings/travel-words";
 import { consentAsks } from "@/lib/platform/models/consent-words";
@@ -51,7 +52,7 @@ function Job({ path, job }: { path: string; job: OwnJob }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><Name>{job.title}</Name><Badge tone={job.status === "confirmed" ? "good" : "warn"}>{job.status === "confirmed" ? "Confirmed" : "On hold"}</Badge></div>
       <p className="mt-1 font-semibold">{datesText(job.starts_on, job.ends_on)}</p>
       {job.status === "option" && <p className="text-soft">Keep these days free. The client hasn’t confirmed yet.</p>}
-      <Facts facts={[["Client", job.client], ["Call time", job.call_time], ["Where", job.location], ["Notes", job.sheet_notes]]} />
+      <Facts facts={[["Client", job.client], ["Call time", job.call_time], ["Where", job.location], ["Days that differ", dayLines(job.days).join("\n")], ["Notes", job.sheet_notes]]} />
       {job.schedule.length > 0 && <ol className="mt-3 grid gap-1">{job.schedule.map((s, i) => <li key={i} className="wrap-anywhere"><b className="font-semibold">{shortDay(s.day)} {s.time}</b> {s.what}{s.place && `, ${s.place}`}</li>)}</ol>}
       {job.travel.length > 0 && (
         <>

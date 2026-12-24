@@ -56,6 +56,7 @@ export const parts = {
       call_time: { sql: "coalesce(d.call_time, '')", kind: "text", note: "24-hour clock, or empty", example: "09:30" },
       location: { sql: "coalesce(d.location, '')", kind: "text", note: "Where it is", example: "Studio 2" },
       branch: { sql: "b.name", kind: "text", note: "Your branch, or null", example: "London" },
+      days: { sql: "(SELECT json_group_array(json(v)) FROM (SELECT json_object('day', x.day, 'call_time', x.call_time, 'location', x.location) AS v FROM booking_days x WHERE x.job_id = t.id AND x.org_id = t.org_id ORDER BY x.day))", kind: "json", note: "Days with their own call time or place. Empty text means as on the booking", example: [{ day: "2026-06-02", call_time: "11:00", location: "" }] },
       client_id: { sql: "c.id", kind: "text", note: "The client, or null", example: CLIENT },
       client_name: { sql: "c.name", kind: "text", note: "Their name, or null", example: "Example Client" },
       models: { sql: people(""), kind: "json", note: "Everyone on it, with their id and name", example: [{ id: MODEL, name: "Example Model" }] },

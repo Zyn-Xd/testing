@@ -8,7 +8,7 @@ export async function TodayCard({ visit }: { visit: AccountVisit }) {
   if (!jobs.length) return null;
   return (
     <Card title="Today" className="mb-5">
-      <ul className="mb-4 grid gap-1">{jobs.map((job) => <li key={job.id} className="wrap-anywhere"><b className="font-semibold">{job.title}</b>{job.call_time && `, call time ${job.call_time}`}</li>)}</ul>
+      <ul className="mb-4 grid gap-1">{jobs.map((job) => <li key={job.day + job.id} className="wrap-anywhere"><b className="font-semibold">{job.title}</b>{job.call_time && `, call time ${job.call_time}`}</li>)}</ul>
       <ButtonLink href={`/me/${visit.model_id}/day`} look="red">Open today</ButtonLink>
     </Card>
   );

@@ -8,6 +8,7 @@ import { getSettings } from "../money/settings";
 import { newId } from "../secrets";
 import { notify } from "../team/notify";
 import type { Member } from "../types";
+import { columnOn } from "./day-times";
 import { addDays } from "./days";
 import type { Memo, MemoState, SentMemo } from "./memo";
 import { saveChange } from "./save";
@@ -16,7 +17,7 @@ import { saveChange } from "./save";
 
 type Now = Omit<Memo, "currency" | "commission" | "work" | "hours" | "expenses" | "pay_days" | "other" | "starts_on"> & { model_id: string; name: string; model_status: string; status: string; starts_on: string | null };
 const nowSql = `SELECT jm.model_id, m.name, m.status AS model_status, j.status, j.title, coalesce(c.name, '') AS client, j.starts_on, j.ends_on, jm.fee,
-  coalesce(d.location, '') AS location, coalesce(d.call_time, '') AS call_time, coalesce(d.usage_media, '') AS usage_media, coalesce(d.usage_territory, '') AS usage_territory, coalesce(d.usage_length, '') AS usage_length, d.usage_until
+  ${columnOn("location", "j.starts_on")} AS location, ${columnOn("call_time", "j.starts_on")} AS call_time, coalesce(d.usage_media, '') AS usage_media, coalesce(d.usage_territory, '') AS usage_territory, coalesce(d.usage_length, '') AS usage_length, d.usage_until
   FROM job_models jm JOIN jobs j ON j.id = jm.job_id AND j.org_id = jm.org_id JOIN models m ON m.id = jm.model_id AND m.org_id = jm.org_id LEFT JOIN clients c ON c.id = j.client_id AND c.org_id = j.org_id LEFT JOIN booking_details d ON d.job_id = j.id
   WHERE jm.org_id = ? AND jm.job_id = ?`;
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { dayName } from "@/lib/format";
+import { dayLines } from "@/lib/platform/bookings/day-times";
 import { travelNames, travelPlaces, travelTimes } from "@/lib/platform/bookings/travel-words";
 import type { Sheet } from "@/lib/platform/bookings/types";
 
@@ -32,6 +33,7 @@ export function CallSheet({ sheet }: { sheet: Sheet }) {
       {sheet.status === "cancelled" && <p className="mt-4 text-xl font-semibold text-error">This booking has been cancelled.</p>}
       {(sheet.status === "enquiry" || sheet.status === "option") && <p className="mt-4 font-semibold">This booking isn’t confirmed yet.</p>}
       <dl className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">{facts.map(([name, value]) => <div key={name}><dt className="text-soft">{name}</dt><dd className="text-xl font-semibold wrap-anywhere">{value}</dd></div>)}</dl>
+      {sheet.days.length > 0 && <Part title="Days that differ"><ul className="grid gap-1">{dayLines(sheet.days).map((line) => <li key={line} className="wrap-anywhere">{line}</li>)}</ul></Part>}
       {sheet.schedule.length > 0 && (
         <Part title="Schedule">
           {days.map((day) => (

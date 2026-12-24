@@ -56,6 +56,14 @@ A job made by another module may have no `booking_details` row; everything copes
 
 `GET /api/s/bookings/<token>` is the calendar file for someone with a private link.
 
+`PUT` /`<id>`/days saves the days that differ (`days`: `day`, `call_time`, `location`).
+
+## Days that differ (`day-times.ts`, `day-times-save.ts`)
+
+A booking has one call time and one location. Any of its days can have its own, in `booking_days` (0190), and an empty one means as on the booking. Use `onDay` in code and `columnOn` in a query, so every page gives the same answer. It counts on the call sheet, calendars, today's shoots, the itinerary, travel warnings and the model's own pages. Deal memos and written messages use the first day's.
+
+A trigger clears days that stop being part of the booking, because dates change in several places. A copied booking takes them along, moved to its own dates.
+
 ## Not done
 
 - A clash is refused, with no way to override it. Two half-day jobs on one day for one model can't both be confirmed.

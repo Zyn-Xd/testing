@@ -15,7 +15,9 @@ A model or guardian sends the start, finish and break for a day of their confirm
 
 "I'm on my way", "I'm here" and "I've finished", each once for a model and a day, and never backwards. Models can undo their last tap for 10 minutes. People with `write` can note it for someone who phones, at another time if they say when, and can take the last one off. That goes in the booking's history.
 
-Nobody's location is asked for or kept. "Here" means they said so. Someone is late when the booking's call time has passed today and they haven't said they're there. The call time counts for each day of the booking.
+Nobody's location is asked for or kept. "Here" means they said so. Someone is late when the booking's call time has passed today and they haven't said they're there. A day can have a call time and place of its own (see `bookings.md`).
+
+Until 6 in the morning, a model still sees last night's shoot if they said "here" and haven't finished. "I've finished" then counts for the day it began. A time earlier than "here" shows as the next morning.
 
 ## Travel (`journeys.ts`, `travel-list.ts`)
 
@@ -50,8 +52,8 @@ Shows on a booking after its last day: hours, an invoice, the last day of use, f
 
 ## Not done
 
-- A shoot that runs past midnight can't be finished from the model's account, because their page has moved on to the next day. The agency can note it on the day before.
-- One call time for the whole booking. If day two starts later, someone may look late when they aren't.
+- A shoot that ends after 6 in the morning, or where nobody said "here", has to be finished by the agency, on the day before.
+- Someone who comes after midnight for a late call time doesn't show as late.
 - Nobody is told by email or phone when someone is late. The page looks again every minute while it's open.
 - Time zones of journeys aren't kept, so how long a flight takes can't be worked out, and two journeys either side of a zone change are compared by the clock.
 - A journey taken off a booking stays in a calendar that already has the file. Opening a new file moves the others.

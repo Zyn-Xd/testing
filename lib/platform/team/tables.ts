@@ -2,7 +2,7 @@
 export const backedUp = [
   "members", "branches", "models", "model_details", "model_measurements", "model_labels", "model_dates", "model_photos", "model_about", "model_credits", "model_checks", "model_accounts", "model_access", "model_offers", "model_updates", "model_searches", "applications", "application_settings", "files", "comments",
   "clients", "client_details", "client_billing", "client_credit", "client_tags", "client_contacts", "client_log", "client_tasks", "client_merges", "client_accounts", "client_asks", "client_apart",
-  "jobs", "job_models", "job_replies", "booking_details", "booking_schedule", "booking_travel", "booking_contacts", "booking_items", "booking_options", "booking_history", "deal_memos", "model_consents", "job_hours", "job_hour_rules", "sent_hours", "shoot_marks",
+  "jobs", "job_models", "job_replies", "booking_details", "booking_days", "booking_schedule", "booking_travel", "booking_contacts", "booking_items", "booking_options", "booking_history", "deal_memos", "model_consents", "job_hours", "job_hour_rules", "sent_hours", "shoot_marks",
   "appointments", "apartments", "apartment_stays", "scouted", "scouted_log", "creatives", "test_shoots", "test_shoot_models", "test_shoot_creatives",
   "castings", "casting_roles", "casting_people", "casting_scores", "casting_invites", "casting_calls", "casting_notes", "casting_slots", "packages", "package_models", "package_answers",
   "money_settings", "money_numbers", "money_documents", "money_lines", "money_payments", "money_expenses", "model_claims", "money_payouts", "pay_runs", "pay_run_lines", "money_charges", "mother_agencies", "mother_models", "mother_payouts", "money_rates", "money_repeats",

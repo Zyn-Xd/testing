@@ -18,6 +18,6 @@ export async function loadItinerary({ org_id, model_id }: Visit, jobId: string):
   ]);
   return {
     id: sheet.id, title: sheet.title, starts_on: sheet.starts_on!, ends_on: sheet.ends_on ?? sheet.starts_on!, call_time: sheet.call_time, location: sheet.location, client: sheet.client, notes: sheet.sheet_notes,
-    schedule: sheet.schedule, contacts: sheet.contacts, pack: sheet.items.filter(({ kind }) => kind === "packing").map(({ label }) => label), travel: travel.results,
+    days: sheet.days, schedule: sheet.schedule, contacts: sheet.contacts, pack: sheet.items.filter(({ kind }) => kind === "packing").map(({ label }) => label), travel: travel.results,
   };
 }

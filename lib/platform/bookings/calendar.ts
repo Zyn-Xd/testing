@@ -1,8 +1,9 @@
 import { fold } from "../../admin/calendar.ts";
 import type { JobStatus } from "../types";
+import { type BookingDay, dayLines } from "./day-times.ts";
 import { addDays } from "./days.ts";
 
-export type CalendarEntry = { id: string; title: string; status: JobStatus; starts_on: string | null; ends_on: string | null; client: string | null; location: string; call_time: string; models: string };
+export type CalendarEntry = { id: string; title: string; status: JobStatus; starts_on: string | null; ends_on: string | null; client: string | null; location: string; call_time: string; models: string; days?: BookingDay[] };
 
 export const escape = (text: string) => text.replace(/[\\;,]/g, "\\$&").replace(/\r\n|\r|\n/g, "\\n");
 const compact = (day: string) => day.replaceAll("-", "");
@@ -16,7 +17,7 @@ export function bookingsCalendar(entries: CalendarEntry[], now = new Date(), nam
   const stamp = now.toISOString().replace(/[-:]|\.\d+/g, "");
   const events = entries.flatMap((entry) => {
     if (!entry.starts_on) return [];
-    const about = [entry.call_time && `Call time: ${entry.call_time}`, entry.client && `Client: ${entry.client}`, entry.models && `Models: ${entry.models}`].filter(Boolean).join("\n");
+    const about = [entry.call_time && `Call time: ${entry.call_time}`, ...dayLines(entry.days ?? []), entry.client && `Client: ${entry.client}`, entry.models && `Models: ${entry.models}`].filter(Boolean).join("\n");
     return [
       "BEGIN:VEVENT",
       `UID:booking-${entry.id}@model-site`,

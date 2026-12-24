@@ -1,5 +1,6 @@
 import { isDay } from "../../format";
 import { env } from "../../server/env";
+import { columnOn } from "../bookings/day-times";
 import { todayIn } from "../bookings/days";
 import { travelNames } from "../bookings/travel-words";
 import { statusNames } from "../bookings/status";
@@ -31,7 +32,7 @@ export async function loadTravel(member: Member, { from, to, model }: TravelAsk)
   const ask = (sql: string) => env.DB.prepare(`WITH given AS (SELECT ?1, ?2, ?3, ?4) ${sql}`).bind(org.id, from, to, model);
   const [lines, jobs, people, without] = await env.DB.batch<unknown>([
     ask(`SELECT t.id, t.job_id, j.title AS job, j.status, t.model_id, t.kind, t.what, t.starts_on, t.starts_at, t.ends_on, t.ends_at, t.place_from, t.place_to${can(role, "write") ? ", t.reference" : ""} ${SHOWN} ORDER BY t.starts_on, t.starts_at, t.rowid LIMIT ${MOST + 1}`),
-    ask(`SELECT j.id, j.title, j.starts_on, coalesce(j.ends_on, j.starts_on) AS ends_on, coalesce(d.call_time, '') AS call_time FROM jobs j LEFT JOIN booking_details d ON d.job_id = j.id WHERE j.starts_on IS NOT NULL AND j.id IN (SELECT t.job_id ${SHOWN})`),
+    ask(`SELECT j.id, j.title, j.starts_on, coalesce(j.ends_on, j.starts_on) AS ends_on, ${columnOn("call_time", "j.starts_on")} AS call_time FROM jobs j LEFT JOIN booking_details d ON d.job_id = j.id WHERE j.starts_on IS NOT NULL AND j.id IN (SELECT t.job_id ${SHOWN})`),
     ask(`SELECT jm.job_id, m.id AS model_id, m.name FROM job_models jm JOIN models m ON m.id = jm.model_id WHERE jm.job_id IN (SELECT t.job_id ${SHOWN}) ORDER BY m.name, m.id`),
     env.DB.prepare(
       `SELECT * FROM (SELECT j.id AS job_id, j.title AS job, m.id AS model_id, m.name, coalesce(d.location, '') AS location, coalesce(p.city, '') AS city,

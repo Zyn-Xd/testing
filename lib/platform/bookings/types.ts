@@ -1,4 +1,5 @@
 import type { JobRow, JobStatus } from "../types";
+import type { BookingDay } from "./day-times";
 import type { SheetTravel } from "./travel-words";
 
 /** What someone fills in about a booking. `notes` stay inside the workspace; `sheet_notes` are printed on the call sheet. */
@@ -24,6 +25,8 @@ export type Booking = BookingFields & Pick<JobRow, "id" | "status" | "branch_id"
   models: BookedModel[];
   options: OptionDay[];
   clashes: Clash[];
+  /** Days that differ from the booking’s own call time or location. */
+  days: BookingDay[];
   schedule: ScheduleItem[];
   contacts: Contact[];
   items: ChecklistItem[];
@@ -39,6 +42,8 @@ export type Sheet = Pick<JobRow, "id" | "title" | "status" | "starts_on" | "ends
   org: string;
   client: string | null;
   models: string[];
+  /** Days that differ from the booking’s own call time or location. */
+  days: BookingDay[];
   schedule: ScheduleItem[];
   travel: SheetTravel[];
   contacts: Omit<Contact, "show_details">[];

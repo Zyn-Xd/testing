@@ -1,6 +1,7 @@
 import { env, type Statement } from "../../server/env";
 import { Refuse } from "../../server/http";
-import { shortDay, todayIn } from "../bookings/days";
+import { columnOn } from "../bookings/day-times";
+import { addDays, shortDay, todayIn } from "../bookings/days";
 import { readTimeText } from "../bookings/input";
 import { getCore } from "../core";
 import { day, type Input, oneOf, text } from "../input";
@@ -17,7 +18,7 @@ type Plan = { job_id: string; time: string; what: string; place: string };
 export type DayJob = { id: string; title: string; status: JobStatus; client: string | null; location: string; call_time: string; plan: Plan[]; people: { model_id: string; name: string; said: Mark[] }[] };
 
 const COVERS = "j.starts_on <= ?2 AND coalesce(j.ends_on, j.starts_on) >= ?2";
-const JOB = "j.id, j.title, j.status, c.name AS client, coalesce(d.location, '') AS location, coalesce(d.call_time, '') AS call_time FROM jobs j LEFT JOIN clients c ON c.id = j.client_id AND c.org_id = j.org_id LEFT JOIN booking_details d ON d.job_id = j.id";
+const JOB = `j.id, j.title, j.status, c.name AS client, ${columnOn("location", "?2")} AS location, ${columnOn("call_time", "?2")} AS call_time FROM jobs j LEFT JOIN clients c ON c.id = j.client_id AND c.org_id = j.org_id LEFT JOIN booking_details d ON d.job_id = j.id`;
 const IN_ORDER = "ORDER BY call_time = '', call_time, j.title, j.id";
 const MARKS = "SELECT k.id, k.job_id, k.model_id, k.step, k.clock, k.by_agency, k.created_at, u.name AS who FROM shoot_marks k LEFT JOIN users u ON u.id = k.user_id WHERE k.org_id = ?1 AND k.day = ?2";
 const PLAN = "SELECT s.job_id, s.time, s.what, s.place FROM booking_schedule s WHERE s.org_id = ?1 AND s.day = ?2";
@@ -44,18 +45,26 @@ export async function shootsOn(orgId: string, on: string) {
   };
 }
 
-export type OwnShoot = Omit<DayJob, "people"> & { said: Mark[] };
-/** A model's own confirmed work today. */
-export async function ownShoots({ org_id, model_id, today }: Visit): Promise<OwnShoot[]> {
-  const ask = (sql: string) => env.DB.prepare(sql).bind(org_id, today, model_id);
+export type OwnShoot = Omit<DayJob, "people"> & { day: string; said: Mark[] };
+/** A model's own confirmed work on one day. */
+async function shootsOf({ org_id, model_id }: Visit, on: string): Promise<OwnShoot[]> {
+  const ask = (sql: string) => env.DB.prepare(sql).bind(org_id, on, model_id);
   const [jobs, marks, plan] = await env.DB.batch<unknown>([
     ask(`SELECT ${JOB} JOIN job_models jm ON jm.job_id = j.id AND jm.model_id = ?3 WHERE j.org_id = ?1 AND j.status = 'confirmed' AND ${COVERS} ${IN_ORDER} LIMIT 20`),
     ask(`${MARKS} AND k.model_id = ?3`),
     ask(`${PLAN} AND EXISTS (SELECT 1 FROM job_models jm WHERE jm.job_id = s.job_id AND jm.model_id = ?3) ORDER BY s.time, s.rowid LIMIT 300`),
   ]);
   return (jobs.results as Omit<OwnShoot, "plan" | "said">[]).map((job) => ({
-    ...job, plan: (plan.results as Plan[]).filter((line) => line.job_id === job.id), said: inOrder((marks.results as Mark[]).filter((mark) => mark.job_id === job.id)),
+    ...job, day: on, plan: (plan.results as Plan[]).filter((line) => line.job_id === job.id), said: inOrder((marks.results as Mark[]).filter((mark) => mark.job_id === job.id)),
   }));
+}
+/** Until this time, a shoot that ran past midnight can still be finished on the day it belongs to. */
+const NIGHT_ENDS = "06:00";
+/** Today's work, after anything from last night that they came to and haven't finished, or finished so lately that they can still undo it. */
+export async function ownShoots(visit: Visit & { timezone: string }) {
+  const night = clockIn(visit.timezone, Date.now()) < NIGHT_ENDS;
+  const [before, now] = await Promise.all([night ? shootsOf(visit, addDays(visit.today, -1)) : [], shootsOf(visit, visit.today)]);
+  return [...before.filter(({ said }) => said.some(({ step }) => step === "here") && !said.some(({ step, created_at }) => step === "done" && created_at < Date.now() - TAKE_BACK_STEP)), ...now];
 }
 /** The next confirmed job after today, for a day with nothing on. */
 export const nextShoot = ({ org_id, model_id, today }: Visit) =>
@@ -79,9 +88,9 @@ const LAST = "NOT EXISTS (SELECT 1 FROM shoot_marks x WHERE x.job_id = k.job_id 
 export async function sayStep(visit: AccountVisit, input: Input) {
   const step = oneOf(input.step, steps, "What to say");
   const jobId = text(input.job, "The job", 100);
-  const job = (await ownShoots(visit)).find(({ id }) => id === jobId);
+  const job = (await ownShoots(visit)).find(({ id, day: on }) => id === jobId && (input.day === undefined ? on === visit.today : on === input.day));
   if (!job) throw new Refuse(404, "That job isn’t one of yours today.");
-  const [made] = await add({ orgId: visit.org_id, jobId, modelId: visit.model_id, userId: visit.user.id, day: visit.today, step, clock: clockIn(visit.timezone, Date.now()), agency: false });
+  const [made] = await add({ orgId: visit.org_id, jobId, modelId: visit.model_id, userId: visit.user.id, day: job.day, step, clock: clockIn(visit.timezone, Date.now()), agency: false });
   if (!made.results.length) throw new Refuse(409, "That’s already noted. Load the page again.");
   return made.results[0].id;
 }
