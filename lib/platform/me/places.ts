@@ -4,6 +4,7 @@ export const places = [
   { path: "work", name: "Work" },
   { path: "calendar", name: "Calendar" },
   { path: "pay", name: "Pay" },
+  { path: "profile", name: "Profile" },
   { path: "costs", name: "Costs" },
   { path: "files", name: "Files" },
 ] as const;

@@ -132,6 +132,11 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: "site/messages", late: false }),
   },
   {
+    key: "sent", needs: "write", title: "Sent by models", why: "New photos, details or measurements from their accounts. Nothing changes until you say yes.",
+    sql: `SELECT ${columns({ id: "m.id", name: "m.name", number: "count(*)" })} FROM (SELECT model_id, created_at FROM model_offers WHERE org_id = ?1 UNION ALL SELECT model_id, created_at FROM model_updates WHERE org_id = ?1) x JOIN models m ON m.id = x.model_id GROUP BY m.id, m.name ORDER BY min(x.created_at), m.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: row.number === 1 ? "1 thing to look at" : `${row.number} things to look at`, path: "models/updates", late: false }),
+  },
+  {
     key: "applications", needs: "write", title: "People who applied to join", why: "Sent from your website’s application form. Nobody has looked at them yet.",
     sql: `SELECT ${columns({ id: "id", name: "name", note: "city" })} FROM applications WHERE org_id = ?1 AND status = 'new' AND stage = '' ORDER BY created_at, id`,
     read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: "models/applications", late: false }),

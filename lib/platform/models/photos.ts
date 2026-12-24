@@ -31,6 +31,13 @@ export const getPhotoFile = (orgId: string, modelId: string, photoId: string, si
     .bind(photoId, size, modelId, orgId)
     .first<PhotoFile>();
 
+export const sizeFrom = (request: Request): PhotoSize => (new URL(request.url).searchParams.get("size") === "small" ? "small" : "big");
+/** Kept only by this person's browser, and not for long, so it doesn't outlast their access by much. */
+export function pictureAnswer(file: PhotoFile | null) {
+  if (!file) throw new Refuse(404, "That photo doesn’t exist.");
+  return new Response(Buffer.from(file.body, "base64"), { headers: { "content-type": file.type, "cache-control": "private, max-age=3600", vary: "cookie" } });
+}
+
 const NEXT_PLACE = "SELECT coalesce(max(position), -1) + 1 FROM model_photos WHERE model_id = ? AND book = ?";
 const full = () => new Refuse(409, `A book can have up to ${MOST_PHOTOS} photos. Delete one first.`);
 

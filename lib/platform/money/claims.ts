@@ -66,10 +66,11 @@ const stepFor = {
     if (rebill && !claim.client_id) throw new Refuse(400, "There’s no client to charge. The cost isn’t for a booking with a client.");
     const expense = newId();
     const now = Date.now();
+    // The expense outlives the model's record, so it doesn't name them. The claim does.
     return [
       env.DB.prepare(
         `INSERT INTO money_expenses (id, org_id, spent_on, category, supplier, description, amount, rebill, client_id, job_id, created_at, updated_at)
-         SELECT ?1, x.org_id, x.spent_on, ?4, m.name, x.what, x.amount, ?5, j.client_id, x.job_id, ?6, ?6 FROM model_claims x JOIN models m ON m.id = x.model_id LEFT JOIN jobs j ON j.id = x.job_id WHERE x.id = ?2 AND x.org_id = ?3 AND x.state = 'waiting'`,
+         SELECT ?1, x.org_id, x.spent_on, ?4, 'A model', x.what, x.amount, ?5, j.client_id, x.job_id, ?6, ?6 FROM model_claims x LEFT JOIN jobs j ON j.id = x.job_id WHERE x.id = ?2 AND x.org_id = ?3 AND x.state = 'waiting'`,
       ).bind(expense, claim.id, org.id, category, rebill ? 1 : 0, now),
       env.DB.prepare("UPDATE model_claims SET state = 'agreed', reply = '', expense_id = ?1 WHERE id = ?2 AND org_id = ?3 AND state = 'waiting' RETURNING id").bind(expense, claim.id, org.id),
     ];

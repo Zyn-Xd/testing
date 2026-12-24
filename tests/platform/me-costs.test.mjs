@@ -33,7 +33,7 @@ test("a cost goes from asked, to agreed, to paid back, and is charged on once", 
   assert.deepEqual(both.map((answer) => answer.status).sort(), [200, 409]);
   const made = expenses(org);
   assert.equal(made.length, 1, "agreeing twice makes one expense");
-  assert.deepEqual([made[0].amount, made[0].category, made[0].rebill, made[0].client_id, made[0].job_id, made[0].supplier], [4250, "Travel", 1, client, job, "Test model"]);
+  assert.deepEqual([made[0].amount, made[0].category, made[0].rebill, made[0].client_id, made[0].job_id, made[0].supplier], [4250, "Travel", 1, client, job, "A model"]);
   assert.ok((await mine.page("costs")).includes("has agreed to pay you back £42.50."));
   assert.ok((await mine.page()).includes("Your agency will pay you back for: Train to Leeds"));
   await mine.send(409, "DELETE", `costs/${id}`);
@@ -53,6 +53,8 @@ test("a cost goes from asked, to agreed, to paid back, and is charged on once", 
   const { error } = await move(409, id, { step: "back" });
   assert.match(error, /on an invoice/);
   assert.equal(sql("SELECT state FROM model_claims WHERE id = ?", id)[0].state, "agreed");
+  await expect(200, me.call, "PUT", me.api(`models/${model}/status`), { status: "archived" });
+  assert.match((await expect(409, me.call, "POST", me.api("erase"), { kind: "models", id: model, password: me.password, name: "Test model" })).error, /pay back a cost/);
 });
 
 test("a model claims only for their own work, and takes back only what is unanswered", async () => {

@@ -36,6 +36,7 @@ export async function eraseModel(member: Member, id: string) {
   ).bind(orgId, id).first<{ owed: number }>();
   if (owed && owed.owed > 0) throw new Refuse(409, "Money is still owed to this model. Record paying them first.");
   if (owed && owed.owed < 0) throw new Refuse(409, "This model has had more than they earned. Settle that first: delete the advance or cost once they’ve paid it back.");
+  if (await env.DB.prepare("SELECT 1 AS found FROM model_claims WHERE org_id = ? AND model_id = ? AND state = 'agreed' LIMIT 1").bind(orgId, id).first()) throw new Refuse(409, "You agreed to pay back a cost of this model. Mark it as paid back first.");
   if (await env.DB.prepare("SELECT 1 AS found FROM mother_earnings WHERE org_id = ? AND model_id = ? LIMIT 1").bind(orgId, id).first()) throw new Refuse(409, "Another agency has a share of this model’s work, and erasing them would change its accounts. Keep them archived instead.");
   await erase(member, "models", id, [
     // A booking's history names the model at the start of a line.

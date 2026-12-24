@@ -20,7 +20,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const base = `/studio/${org.handle}/models`;
   return (
     <>
-      <PageHead title="Model accounts" note="Who can sign in to see their own work and answer you."><ButtonLink href={base} look="quiet">All models</ButtonLink></PageHead>
+      <PageHead title="Model accounts" note="Who can sign in to see their own work and answer you."><ButtonLink href={`${base}/updates`} look="quiet">Sent by models</ButtonLink><ButtonLink href={base} look="quiet">All models</ButtonLink></PageHead>
       <div className="grid gap-5">
         {can(role, "money") && (
           <Card title="What they can see">
