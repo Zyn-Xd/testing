@@ -4,6 +4,7 @@ import { datesText } from "../bookings/days";
 import { answerMemo } from "../bookings/memos";
 import { type Input, oneOf, text } from "../input";
 import { notify } from "../team/notify";
+import { answerConsent } from "./consents";
 import { needLink } from "./own-page";
 
 /* What models answer on their own page. */
@@ -38,5 +39,9 @@ async function answerCasting(token: string, input: Input) {
   if (casting) await notify(link.org_id, { kind: "answers", to: "write", text: `${link.name} ${answer === "yes" ? "can" : "can’t"} come to ${casting.title}${note && `: ${note}`}`, path: `castings/${casting.id}` }).run();
 }
 
-export const answerFromPage = (token: string, input: Input) =>
-  input.about === "casting" ? answerCasting(token, input) : input.about === "memo" ? answerMemo(token, { ...input, ...readReply(input) }) : answerJob(token, input);
+export function answerFromPage(token: string, input: Input) {
+  if (input.about === "casting") return answerCasting(token, input);
+  if (input.about === "memo") return answerMemo(token, { ...input, ...readReply(input) });
+  if (input.about === "consent") return answerConsent(token, { id: input.id, ...readReply(input) });
+  return answerJob(token, input);
+}

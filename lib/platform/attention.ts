@@ -49,6 +49,11 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: about(row, `${row.number ? "turned down" : "no answer yet"}, starts ${shortDay(row.day!)}`), path: `bookings/${row.client_id}/memos`, late: Boolean(row.number) }),
   },
   {
+    key: "consents", needs: "money", title: "Image permissions running out", why: "After the last day the picture or digital copy can’t be used that way. Ask again if you still need it.", until: 30,
+    sql: `SELECT ${columns({ id: "x.id", name: "m.name", note: "x.who", day: "x.until", client_id: "m.id", number: "0" })} FROM model_consents x JOIN models m ON m.id = x.model_id AND m.org_id = x.org_id WHERE x.org_id = ?1 AND x.answer = 'yes' AND x.ended_at IS NULL AND x.until BETWEEN ?2 AND ?3 AND m.status <> 'archived' ORDER BY x.until, m.name`,
+    read: (row) => ({ id: row.id, name: row.name, note: about(row, `ends ${shortDay(row.day!)}`), path: `models/${row.client_id}/consents`, late: false }),
+  },
+  {
     key: "castings", needs: "read", title: "Casting deadlines", why: `Open castings the client wants answers for within ${CASTING_DAYS} days, or that are late. Close them once they’re settled.`, until: CASTING_DAYS,
     sql: `SELECT ${columns({ id: "k.id", name: "k.title", note: "c.name", day: "k.deadline" })} FROM castings k LEFT JOIN clients c ON c.id = k.client_id AND c.org_id = k.org_id WHERE k.org_id = ?1 AND k.status = 'open' AND k.deadline <= ?3 ORDER BY k.deadline, k.id`,
     read: (row, today) => ({ id: row.id, name: row.name, note: about(row, `${row.day! < today ? "was due" : "due"} ${shortDay(row.day!)}`), path: `castings/${row.id}`, late: row.day! < today }),

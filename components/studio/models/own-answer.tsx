@@ -7,7 +7,7 @@ import type { Reply } from "@/lib/platform/models/answers";
 import { Badge, Button, Input, Problem, TextButton } from "../ui";
 
 /** A model's yes or no, on their private page. They can change it as long as the job is there, unless it is `final`. */
-export function OwnAnswer({ token, about, id, what, question, given, final = false }: { token: string; about: "job" | "casting" | "memo"; id: string; what: string; question: string; given: Reply | null; final?: boolean }) {
+export function OwnAnswer({ token, about, id, what, question, given, final = false }: { token: string; about: "job" | "casting" | "memo" | "consent"; id: string; what: string; question: string; given: Reply | null; final?: boolean }) {
   const router = useRouter();
   const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);

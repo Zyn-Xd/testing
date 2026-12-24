@@ -43,6 +43,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
       <PageHead title={model.name} note={[model.pronouns, model.city].filter(Boolean).join(", ") || undefined}>
         <ButtonLink href={`/studio/${path}/card`} look="quiet">Comp card</ButtonLink>
         <ButtonLink href={`/studio/${path}/past`} look="quiet">Earlier work</ButtonLink>
+        {can(member.role, "money") && <ButtonLink href={`/studio/${path}/consents`} look="quiet">Image permissions</ButtonLink>}
         {canWrite && <ButtonLink href={`/studio/${member.org.handle}/messages/write?model=${model.id}`} look="quiet">Write a message</ButtonLink>}
         {canWrite && <ButtonLink href={`/studio/${path}/edit`}>Edit details</ButtonLink>}
       </PageHead>
@@ -73,7 +74,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
         {canWrite && model.status !== "archived" && (
           <Card title="Their own page">
             <LinkMaker path={`${path}/links`} links={links} today={today} suggested={addDays(today, 180)} warning={`${model.name} can’t open their page with it any more.`}>
-              <p>A private page for {model.name}, with no account needed. It shows their options and confirmed work, and lets them add days they can’t work. It has no fees and none of your notes.</p>
+              <p>A private page for {model.name}, with no account needed. It shows their options and confirmed work, and lets them add days they can’t work. It has none of your notes, and no fees except in a deal memo you write for them.</p>
             </LinkMaker>
           </Card>
         )}

@@ -6,6 +6,7 @@ import { OwnDates } from "@/components/studio/models/own-dates";
 import { Badge, Card } from "@/components/studio/ui";
 import { datesText, shortDay } from "@/lib/platform/bookings/days";
 import { travelNames, travelPlaces, travelTimes } from "@/lib/platform/bookings/travel-words";
+import { consentAsks } from "@/lib/platform/models/consent-words";
 import { loadOwnPage, type OwnCasting, type OwnJob } from "@/lib/platform/models/own-page";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,12 @@ export default async function Page({ params }: { params: Promise<{ token: string
         {page.jobs.length ? <ul className="grid gap-6">{page.jobs.map((job) => <Job key={job.id} token={token} job={job} />)}</ul> : <p className="text-soft">Nothing booked yet.</p>}
       </Card>
       {page.castings.length > 0 && <Card title="Castings"><ul className="grid gap-6">{page.castings.map((casting) => <Casting key={casting.id} token={token} casting={casting} />)}</ul></Card>}
+      {page.consents.length > 0 && (
+        <Card title="Uses of your image">
+          <p className="mb-5 text-soft">Nobody should do these without your yes. You can change a yes to a no here later. A no stays a no unless your agency asks again.</p>
+          <ul className="grid gap-6">{page.consents.map((c) => <li key={c.id} className="border-t border-line pt-5 first:border-0 first:pt-0"><h3 className="text-xl">{consentAsks[c.kind]}</h3><Facts facts={[["Who", c.who], ["What for", c.what], ["Pay", c.pay], ["When", datesText(c.from_on, c.until)]]} /><OwnAnswer token={token} about="consent" id={c.id} what={consentAsks[c.kind].toLowerCase()} question="Do you agree to this?" given={c.answer && { answer: c.answer, note: c.note }} final={c.answer === "no"} /></li>)}</ul>
+        </Card>
+      )}
       <Card title="Dates you can’t work"><OwnDates token={token} dates={page.dates} today={page.today} /></Card>
     </main>
   );
