@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ContractText } from "@/components/studio/contracts/contract-text";
-import { TextLink } from "@/components/studio/contracts/parts";
-import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
+import { ButtonLink, Card, PageHead, TextLink } from "@/components/studio/ui";
 import { pageNumber } from "@/lib/platform/contracts/access";
 import { timeText } from "@/lib/platform/contracts/dates";
 import { found } from "@/lib/platform/contracts/page";

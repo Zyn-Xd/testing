@@ -1,7 +1,8 @@
+import { Pages, toPage } from "@/components/studio/pages";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DocumentTable } from "@/components/studio/contracts/document-table";
-import { Pages, SubMenu } from "@/components/studio/contracts/parts";
+import { SubMenu } from "@/components/studio/contracts/parts";
 import { Empty, PageHead, tab } from "@/components/studio/ui";
 import { pageNumber } from "@/lib/platform/contracts/access";
 import { todayIn } from "@/lib/platform/contracts/dates";
@@ -27,12 +28,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <h2 className="mb-4 text-3xl">Signed contracts that end soon</h2>
         <nav aria-label="How far ahead" className="mb-4 flex flex-wrap gap-2">{choices.map((n) => <Link key={n} href={`${base}/ending?days=${n}`} aria-current={n === days ? "page" : undefined} className={tab}>{n} days</Link>)}</nav>
         {contracts.documents.length ? <DocumentTable label="Contracts that end soon" {...table} documents={contracts.documents} /> : <Empty><p>No signed contract ends in the next {days} days. Only contracts with an end date can appear here.</p></Empty>}
-        <Pages path={`${base}/ending`} query={{ days: String(days), signing: String(signingPage) }} page={page} more={contracts.more} />
+        <Pages to={toPage(`${base}/ending`, { days: String(days), signing: String(signingPage) })} page={page} more={contracts.more} />
       </section>
       <section>
         <h2 className="mb-4 text-3xl">Running out of time to sign</h2>
         {signing.documents.length ? <DocumentTable label="Contracts running out of time to sign" {...table} documents={signing.documents} /> : <Empty><p>Nothing needs signing within the next 7 days.</p></Empty>}
-        <Pages path={`${base}/ending`} query={{ days: String(days), page: String(page) }} name="signing" page={signingPage} more={signing.more} />
+        <Pages to={toPage(`${base}/ending`, { days: String(days), page: String(page) }, "signing")} page={signingPage} more={signing.more} />
       </section>
     </>
   );

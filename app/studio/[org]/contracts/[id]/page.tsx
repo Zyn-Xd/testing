@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { ContractText } from "@/components/studio/contracts/contract-text";
 import { DraftForm } from "@/components/studio/contracts/draft-form";
-import { StarterNote, StatusBadge, TextLink } from "@/components/studio/contracts/parts";
+import { StarterNote, StatusBadge } from "@/components/studio/contracts/parts";
 import { ChangeSent, CopyButton, LinkManager } from "@/components/studio/contracts/sent-actions";
-import { Badge, ButtonLink, Card, PageHead, Problem } from "@/components/studio/ui";
+import { Badge, ButtonLink, Card, PageHead, Problem, TextLink } from "@/components/studio/ui";
 import { addDays, dayText, timeText, todayIn } from "@/lib/platform/contracts/dates";
 import { getDocument, isUnchanged } from "@/lib/platform/contracts/documents";
 import { found } from "@/lib/platform/contracts/page";

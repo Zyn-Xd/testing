@@ -1,6 +1,6 @@
+import { Pages, toPage } from "@/components/studio/pages";
 import Link from "next/link";
 import { Pick } from "@/components/studio/pick";
-import { PageLinks } from "@/components/studio/castings/page-links";
 import { Badge, Button, ButtonLink, Empty, Input, PageHead, Table } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
 import { listCastings } from "@/lib/platform/castings/castings";
@@ -51,7 +51,7 @@ export default async function Page({ params, searchParams }: Props) {
       ) : (
         <Empty>{filtered ? <p>No castings match. <Link href={base} className="font-semibold underline">Show them all</Link></p> : page > 1 ? <p>There’s nothing on this page.</p> : <p>No castings yet.{can(role, "write") && " Start one with “New casting”: write the brief, then put your models forward."}</p>}</Empty>
       )}
-      <PageLinks path={base} query={{ status, client, search }} page={page} more={more} />
+      <Pages to={toPage(base, { status, client, search })} page={page} more={more} />
     </>
   );
 }

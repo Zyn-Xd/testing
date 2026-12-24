@@ -1,3 +1,4 @@
+import { Pages } from "../pages";
 import Link from "next/link";
 import { dayName } from "@/lib/format";
 import { filtersFor, listDocuments } from "@/lib/platform/money/documents";
@@ -6,7 +7,7 @@ import { numberText } from "@/lib/platform/money/sums";
 import { moneyText } from "@/lib/platform/money";
 import { pageMember } from "@/lib/platform/session";
 import { Button, ButtonLink, Empty, Input, PageHead, Table } from "../ui";
-import { linkStyle, Pages, pageFrom, StatusBadge } from "./parts";
+import { linkStyle, pageFrom, StatusBadge } from "./parts";
 
 export type ListArgs = { params: Promise<{ org: string }>; searchParams: Promise<{ show?: string; find?: string; page?: string }> };
 
@@ -48,7 +49,7 @@ export async function DocumentList({ kind, params, searchParams }: ListArgs & { 
           ))}
         </Table>
       ) : <Empty>{text || show !== "all" || page > 1 ? <p>Nothing matches. <a href={`${base}/${word}s`} className="font-semibold underline">Show all</a></p> : <p>No {word}s yet. Start with “New {word}”.</p>}</Empty>}
-      <Pages page={page} more={more} href={(n) => address({ show, find: text, page: String(n) })} />
+      <Pages page={page} more={more} to={(n) => address({ show, find: text, page: String(n) })} />
     </>
   );
 }

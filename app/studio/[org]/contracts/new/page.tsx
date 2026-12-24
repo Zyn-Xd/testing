@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { NewDocumentForm } from "@/components/studio/contracts/new-document-form";
-import { TextLink } from "@/components/studio/contracts/parts";
-import { Empty, PageHead } from "@/components/studio/ui";
+import { Empty, PageHead, TextLink } from "@/components/studio/ui";
 import { templateChoices } from "@/lib/platform/contracts/templates";
 import { listCore } from "@/lib/platform/core";
 import { pageMember } from "@/lib/platform/session";

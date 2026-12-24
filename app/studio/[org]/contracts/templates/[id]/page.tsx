@@ -1,8 +1,9 @@
+import { Pages, toPage } from "@/components/studio/pages";
 import type { Metadata } from "next";
 import { ContractText } from "@/components/studio/contracts/contract-text";
-import { Pages, StarterNote, TextLink } from "@/components/studio/contracts/parts";
+import { StarterNote } from "@/components/studio/contracts/parts";
 import { ArchiveButton, TemplateForm } from "@/components/studio/contracts/template-form";
-import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
+import { ButtonLink, Card, PageHead, TextLink } from "@/components/studio/ui";
 import { found } from "@/lib/platform/contracts/page";
 import { pageNumber } from "@/lib/platform/contracts/access";
 import { timeText } from "@/lib/platform/contracts/dates";
@@ -37,7 +38,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <ol className="grid gap-1">
           {versions.map((v) => <li key={v.version} className="flex flex-wrap items-center gap-x-4"><TextLink href={`${base}/templates/${id}/versions/${v.version}`}>Version {v.version}</TextLink><span className="text-soft">{v.madeBy}, {timeText(v.createdAt, member.org.timezone)}</span>{v.note && <span>{v.note}</span>}</li>)}
         </ol>
-        <Pages path={`${base}/templates/${id}`} query={{}} page={page} more={more} />
+        <Pages to={toPage(`${base}/templates/${id}`)} page={page} more={more} />
       </Card>
     </>
   );

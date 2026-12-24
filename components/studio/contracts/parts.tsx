@@ -9,7 +9,6 @@ import { tab } from "../ui";
 const tones: Record<Status, ComponentProps<typeof Badge>["tone"]> = { draft: "plain", sent: "warn", completed: "good", declined: "bad", cancelled: "plain" };
 export const StatusBadge = ({ status, late = false }: { status: Status; late?: boolean }) => (status === "sent" && late ? <Badge tone="bad">Ran out of time</Badge> : <Badge tone={tones[status]}>{statusNames[status]}</Badge>);
 
-export const TextLink = ({ className, ...rest }: ComponentProps<typeof Link>) => <Link className={cn("inline-flex min-h-11 items-center font-semibold underline underline-offset-4", className)} {...rest} />;
 export const Note = ({ children }: { children: ReactNode }) => <p className="max-w-none rounded-[20px] bg-[light-dark(#fdeccb,#46330f)] px-5 py-3.5 text-[light-dark(#6b4300,#ffdc9a)]">{children}</p>;
 export const StarterNote = () => <Note>{starterNote}</Note>;
 
@@ -17,19 +16,6 @@ export const StarterNote = () => <Note>{starterNote}</Note>;
 export const Tick = ({ children, ...rest }: ComponentProps<"input"> & { children: ReactNode }) => (
   <label className="flex min-h-11 items-start gap-3 py-2"><input type="checkbox" className="mt-0.5 size-6 flex-none accent-red" {...rest} /><span>{children}</span></label>
 );
-
-/** Earlier and later pages of a list. Keeps the search and filters in the address. */
-export function Pages({ path, query, page, more, name = "page" }: { path: string; query: Record<string, string>; page: number; more: boolean; name?: string }) {
-  if (page === 1 && !more) return null;
-  const to = (n: number) => `${path}?${new URLSearchParams({ ...Object.fromEntries(Object.entries(query).filter(([, value]) => value)), [name]: String(n) })}`;
-  return (
-    <nav aria-label="Pages" className="mt-4 flex items-center gap-5">
-      {page > 1 && <TextLink href={to(page - 1)}>Previous</TextLink>}
-      <span className="text-soft">Page {page}</span>
-      {more && <TextLink href={to(page + 1)}>Next</TextLink>}
-    </nav>
-  );
-}
 
 export const SubMenu = ({ base, open }: { base: string; open: "" | "templates" | "ending" }) => (
   <nav aria-label="Contracts" className="mb-7 flex flex-wrap gap-x-6">

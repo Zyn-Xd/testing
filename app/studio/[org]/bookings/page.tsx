@@ -1,3 +1,4 @@
+import { Pages } from "@/components/studio/pages";
 import Link from "next/link";
 import { Pick } from "@/components/studio/pick";
 import { Faces } from "@/components/studio/face";
@@ -66,13 +67,7 @@ export default async function Page({ params, searchParams }: Props) {
       ) : (
         <Empty>{page > pages ? <>There’s nothing on this page. <Link href={pageLink(1)} className="font-semibold underline">Go to the first page</Link></> : query.size ? "No bookings match. Change the filters or clear them." : can(role, "write") ? <>No bookings yet. <Link href={`${base}/new`} className="font-semibold underline">Add the first one</Link></> : "No bookings yet."}</Empty>
       )}
-      {pages > 1 && page <= pages && (
-        <nav aria-label="Pages" className="mt-5 flex items-center gap-5">
-          {page > 1 && <Link href={pageLink(page - 1)} className={pageStyle}>Back</Link>}
-          <span>Page {page} of {pages}</span>
-          {page < pages && <Link href={pageLink(page + 1)} className={pageStyle}>Next</Link>}
-        </nav>
-      )}
+      <Pages page={page} total={pages} size={1} to={pageLink} />
     </>
   );
 }

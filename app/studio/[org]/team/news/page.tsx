@@ -1,5 +1,5 @@
+import { Pages, toPage } from "@/components/studio/pages";
 import { MarkNewsRead, NewsActions, NewsForm } from "@/components/studio/team/news";
-import { Pages } from "@/components/studio/team/pages";
 import { Badge, Card, Empty, PageHead } from "@/components/studio/ui";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
@@ -35,7 +35,7 @@ export default async function Page({ params, searchParams }: Props) {
           </li>
         ))}
       </ul>
-      <Pages page={page} total={total} size={NEWS_A_PAGE} address={(n) => `/studio/${org.handle}/team/news?page=${n}`} />
+      <Pages page={page} total={total} size={NEWS_A_PAGE} to={toPage(`/studio/${org.handle}/team/news`)} />
     </>
   );
 }

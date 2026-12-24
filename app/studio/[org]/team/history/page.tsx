@@ -1,5 +1,5 @@
+import { Pages } from "@/components/studio/pages";
 import Link from "next/link";
-import { Pages } from "@/components/studio/team/pages";
 import { Pick } from "@/components/studio/pick";
 import { Button, ButtonLink, Empty, Input, PageHead, Table } from "@/components/studio/ui";
 import { pageMember } from "@/lib/platform/session";
@@ -47,7 +47,7 @@ export default async function Page({ params, searchParams }: Props) {
       ) : (
         <Empty><p>{chosen.length ? "Nothing matches. Try fewer filters." : page > 1 ? "There’s nothing this far back." : "Nothing yet. Changes your team makes will be listed here."}</p></Empty>
       )}
-      <Pages page={page} total={total} size={LINES_A_PAGE} address={(n) => `${base}?${new URLSearchParams([...chosen.map(([key, value]) => [key, String(value)]), ["page", String(n)]])}`} />
+      <Pages page={page} total={total} size={LINES_A_PAGE} to={(n) => `${base}?${new URLSearchParams([...chosen.map(([key, value]) => [key, String(value)]), ["page", String(n)]])}`} />
     </>
   );
 }

@@ -1,7 +1,7 @@
+import { Pages, toPage } from "@/components/studio/pages";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ApplicationCard, ApplyForms } from "@/components/studio/models/applications";
-import { PageLinks } from "@/components/studio/castings/page-links";
 import { Card, Empty, PageHead, tab } from "@/components/studio/ui";
 import { shortDay } from "@/lib/platform/bookings/days";
 import { applicationStageNames, applicationStages } from "@/lib/platform/models/application-stages";
@@ -41,7 +41,7 @@ export default async function Page({ params, searchParams }: Props) {
           </nav>
         )}
         {applications.length ? <ul className="grid gap-4">{applications.map((a) => <ApplicationCard key={a.id} handle={org.handle} application={a} received={whenText(a.created_at, org.timezone)} born={shortDay(a.born_on)} />)}</ul> : <Empty><p>{none[show]}</p></Empty>}
-        <PageLinks path={base} query={{ show, ...(stage !== undefined && { stage }) }} page={page} more={more} />
+        <Pages to={toPage(base, { show, ...(stage !== undefined && { stage }) })} page={page} more={more} />
       </div>
     </>
   );

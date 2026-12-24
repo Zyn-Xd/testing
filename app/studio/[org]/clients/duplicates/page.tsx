@@ -1,7 +1,7 @@
+import { Pages, toPage } from "@/components/studio/pages";
 import type { Metadata } from "next";
 import { NotDuplicate, ShowAllAgain } from "@/components/studio/clients/apart";
-import { Pager, TextLink } from "@/components/studio/clients/parts";
-import { Badge, Card, Empty, PageHead } from "@/components/studio/ui";
+import { Badge, Card, Empty, PageHead, TextLink } from "@/components/studio/ui";
 import { clientsApart } from "@/lib/platform/clients/apart";
 import { findGroups } from "@/lib/platform/clients/match";
 import { allClients, pageNumber } from "@/lib/platform/clients/queries";
@@ -46,7 +46,7 @@ export default async function Page({ params, searchParams }: Props) {
         </div>
       ) : <Empty>{groups.length ? "There is nothing on this page." : "No clients look the same."}</Empty>}
       {write && apart.size > 0 && <ShowAllAgain handle={org.handle} count={apart.size} />}
-      <Pager path={`${base}/duplicates`} query={{}} page={page} total={groups.length} size={SIZE} />
+      <Pages to={toPage(`${base}/duplicates`)} page={page} total={groups.length} size={SIZE} />
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { Pages } from "@/components/studio/pages";
 import Link from "next/link";
 import { ModelBadges, photoSrc } from "@/components/studio/models/badges";
 import { RosterFilters } from "@/components/studio/models/filters";
@@ -84,13 +85,7 @@ export default async function Page({ params, searchParams }: Props) {
           <a href={`/api/studio/${handle}/models/export`} download className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Export all as a spreadsheet</a>
         </p>
       )}
-      {pages > 1 && (
-        <nav aria-label="Pages" className="mt-8 flex items-center gap-4">
-          {page > 1 && <ButtonLink href={linkTo({ page: String(Math.min(page - 1, pages)) })} look="quiet">Previous</ButtonLink>}
-          <span>Page {page} of {pages}</span>
-          {page < pages && <ButtonLink href={linkTo({ page: String(page + 1) })} look="quiet">Next</ButtonLink>}
-        </nav>
-      )}
+      <Pages page={page} total={pages} size={1} to={(n) => linkTo({ page: String(n) })} />
     </>
   );
 }

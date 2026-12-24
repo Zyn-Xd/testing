@@ -3,11 +3,10 @@
 import { type FormEvent, useState } from "react";
 import type { Person, Task } from "@/lib/platform/clients/types";
 import { dayName } from "@/lib/format";
-import { Badge, Button, Input, Problem, TextButton } from "../ui";
+import { Badge, Button, Input, Problem, TextButton, TextLink } from "../ui";
 import { useSend } from "../use-send";
 import { AskFirst } from "./ask-first";
 import { typed } from "./form";
-import { TextLink } from "./parts";
 import { Pick } from "../pick";
 
 type Place = { org: string; canWrite: boolean; people: Person[]; today: string };

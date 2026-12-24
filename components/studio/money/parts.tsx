@@ -17,15 +17,6 @@ export const Figures = ({ items }: { items: { name: string; value: ReactNode }[]
   </dl>
 );
 
-/** Earlier and later pages of a list. `href` gives the address of a page. */
-export const Pages = ({ page, more, href }: { page: number; more: boolean; href: (page: number) => string }) =>
-  page > 1 || more ? (
-    <nav aria-label="Pages" className="mt-4 flex items-center gap-4">
-      {page > 1 && <a href={href(page - 1)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Previous</a>}
-      <span className="text-soft">Page {page}</span>
-      {more && <a href={href(page + 1)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Next</a>}
-    </nav>
-  ) : null;
 export const pageFrom = (value: string | undefined) => Math.min(Math.max(Number.parseInt(value ?? "1", 10) || 1, 1), 100_000);
 
 export const linkStyle = "inline-flex min-h-11 items-center font-semibold underline underline-offset-4";

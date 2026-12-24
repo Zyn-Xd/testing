@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FinalCopy } from "@/components/studio/contracts/final-copy";
-import { TextLink } from "@/components/studio/contracts/parts";
 import { PrintButton } from "@/components/studio/print-button";
-import { PageHead, Problem } from "@/components/studio/ui";
+import { PageHead, Problem, TextLink } from "@/components/studio/ui";
 import { getDocument, isUnchanged } from "@/lib/platform/contracts/documents";
 import { found } from "@/lib/platform/contracts/page";
 import { pageMember } from "@/lib/platform/session";

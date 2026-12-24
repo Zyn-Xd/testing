@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "../ui/icon";
@@ -19,6 +20,7 @@ export const Select = ({ label, options, className, ...rest }: ComponentProps<"s
 export const TextButton = ({ className, ...rest }: ComponentProps<"button">) => (
   <button type="button" className={cn("min-h-11 px-2 font-semibold underline decoration-line underline-offset-4 hover:decoration-current disabled:opacity-35", className)} {...rest} />
 );
+export const TextLink = ({ className, ...rest }: ComponentProps<typeof Link>) => <Link className={cn("inline-flex min-h-11 items-center font-semibold underline underline-offset-4", className)} {...rest} />;
 export const Chip = ({ on, ...rest }: ComponentProps<"button"> & { on: boolean }) => (
   <button type="button" aria-pressed={on} className="min-h-11 rounded-[10px] px-3.5 font-semibold text-soft transition-colors hover:bg-card hover:text-ink aria-pressed:bg-ink aria-pressed:text-page" {...rest} />
 );

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { TextLink } from "@/components/studio/contracts/parts";
 import { TemplateForm } from "@/components/studio/contracts/template-form";
-import { PageHead } from "@/components/studio/ui";
+import { PageHead, TextLink } from "@/components/studio/ui";
 import { found } from "@/lib/platform/contracts/page";
 import { getTemplate } from "@/lib/platform/contracts/templates";
 import { can } from "@/lib/platform/permissions";

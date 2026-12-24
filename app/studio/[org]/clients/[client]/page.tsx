@@ -1,9 +1,10 @@
+import { Pages, toPage } from "@/components/studio/pages";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BillingForm } from "@/components/studio/clients/billing-form";
 import { Contacts } from "@/components/studio/clients/contacts";
 import { Log } from "@/components/studio/clients/log";
-import { Facts, Pager } from "@/components/studio/clients/parts";
+import { Facts } from "@/components/studio/clients/parts";
 import { StatusButton } from "@/components/studio/clients/status-button";
 import { ClientTasks } from "@/components/studio/clients/tasks";
 import { Erase } from "@/components/studio/erase";
@@ -61,7 +62,7 @@ export default async function Page({ params, searchParams }: Props) {
           <Card title="Follow-ups"><ClientTasks org={org.handle} canWrite={canWrite} people={people} today={today} clientId={id} open={tasks.open} done={tasks.done} /></Card>
           <Card title="Calls, emails and meetings">
             <Log path={`${path}/log`} canWrite={canWrite} today={today} entries={log.entries} />
-            <Pager path={`${base}/${id}`} query={{}} name="log" page={logPage} total={log.total} size={LOG_PAGE} />
+            <Pages to={toPage(`${base}/${id}`, {}, "log")} page={logPage} total={log.total} size={LOG_PAGE} />
           </Card>
         </div>
         <div className="grid gap-5">

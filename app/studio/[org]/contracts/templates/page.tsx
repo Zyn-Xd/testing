@@ -1,8 +1,9 @@
+import { Pages, toPage } from "@/components/studio/pages";
 import type { Metadata } from "next";
 import { ContractText } from "@/components/studio/contracts/contract-text";
-import { Note, Pages, SubMenu, TextLink } from "@/components/studio/contracts/parts";
+import { Note, SubMenu } from "@/components/studio/contracts/parts";
 import { ArchiveButton, StarterButton } from "@/components/studio/contracts/template-form";
-import { Badge, Button, ButtonLink, Card, Empty, Input, PageHead, Table } from "@/components/studio/ui";
+import { Badge, Button, ButtonLink, Card, Empty, Input, PageHead, Table, TextLink } from "@/components/studio/ui";
 import { pageNumber } from "@/lib/platform/contracts/access";
 import { timeText } from "@/lib/platform/contracts/dates";
 import { starters } from "@/lib/platform/contracts/starters";
@@ -44,7 +45,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           ))}
         </Table>
       ) : <Empty><p>{search ? "No template has that name." : archived ? "You haven’t put any templates away." : "No templates yet. Start with one below, or write your own."}</p></Empty>}
-      <Pages path={path} query={{ q: search, archived: archived ? "1" : "" }} page={page} more={more} />
+      <Pages to={toPage(path, { q: search, archived: archived ? "1" : "" })} page={page} more={more} />
       {write && !archived && (
         <Card title="Starting texts" className="mt-8">
           <Note>These are plain examples to build on. They aren’t legal advice, and the law differs between countries. Ask a lawyer to check your version before anyone signs it.</Note>

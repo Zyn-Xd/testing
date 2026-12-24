@@ -1,6 +1,6 @@
+import { Pages, toPage } from "@/components/studio/pages";
 import { NoticeChoices } from "@/components/studio/team/notice-choices";
 import { Notices } from "@/components/studio/team/notices";
-import { Pages } from "@/components/studio/team/pages";
 import { Empty, PageHead } from "@/components/studio/ui";
 import { pageMember } from "@/lib/platform/session";
 import { pageNumber } from "@/lib/platform/team/history";
@@ -27,7 +27,7 @@ export default async function Page({ params, searchParams }: Props) {
       ) : (
         <Empty><p>Nothing yet. You’ll be told here when your role changes, someone joins or there’s an announcement.</p></Empty>
       )}
-      <Pages page={page} total={total} size={NOTICES_A_PAGE} address={(n) => `/studio/${org.handle}/team/notices?page=${n}`} />
+      <Pages page={page} total={total} size={NOTICES_A_PAGE} to={toPage(`/studio/${org.handle}/team/notices`)} />
       {kinds.length > 0 && <NoticeChoices handle={org.handle} kinds={kinds.map((kind) => ({ kind, on: !off.includes(kind) }))} />}
     </>
   );

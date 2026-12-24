@@ -1,7 +1,7 @@
+import { Pages, toPage } from "@/components/studio/pages";
 import type { Metadata } from "next";
-import { Pager, TextLink } from "@/components/studio/clients/parts";
 import { Pick } from "@/components/studio/pick";
-import { Badge, Button, ButtonLink, Empty, Input, PageHead, Table } from "@/components/studio/ui";
+import { Badge, Button, ButtonLink, Empty, Input, PageHead, Table, TextLink } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
 import { PAGE, pageNumber, readFilters, searchClients, tagsInUse, todayIn } from "@/lib/platform/clients/queries";
 import { clientTypes, typeKeys } from "@/lib/platform/clients/types";
@@ -57,7 +57,7 @@ export default async function Page({ params, searchParams }: Props) {
           ))}
         </Table>
       ) : <Empty>{total ? "There is nothing on this page." : filtered ? "No clients match. Try fewer filters." : `No clients yet.${canWrite ? " Add one, or import a spreadsheet." : ""}`}</Empty>}
-      <Pager path={base} query={query} page={page} total={total} size={PAGE} />
+      <Pages to={toPage(base, query)} page={page} total={total} size={PAGE} />
     </>
   );
 }

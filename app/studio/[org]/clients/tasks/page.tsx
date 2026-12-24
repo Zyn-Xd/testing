@@ -1,5 +1,5 @@
+import { Pages, toPage } from "@/components/studio/pages";
 import type { Metadata } from "next";
-import { Pager } from "@/components/studio/clients/parts";
 import { Pick } from "@/components/studio/pick";
 import { TaskList } from "@/components/studio/clients/tasks";
 import { Button, Empty, PageHead } from "@/components/studio/ui";
@@ -29,7 +29,7 @@ export default async function Page({ params, searchParams }: Props) {
         <Button type="submit">Show</Button>
       </form>
       {tasks.length ? <TaskList org={org.handle} canWrite={can(role, "write")} people={people} today={today} tasks={tasks} showClient /> : <Empty>{total ? "There is nothing on this page." : "Nothing to follow up. You can add a follow-up on a client’s page."}</Empty>}
-      <Pager path={base} query={{ who, when: all ? "all" : "" }} page={page} total={total} size={PAGE} />
+      <Pages to={toPage(base, { who, when: all ? "all" : "" })} page={page} total={total} size={PAGE} />
     </>
   );
 }

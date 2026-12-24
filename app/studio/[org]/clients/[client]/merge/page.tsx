@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MergeButton } from "@/components/studio/clients/merge-button";
-import { TextLink } from "@/components/studio/clients/parts";
-import { Button, Empty, Input, PageHead, Table } from "@/components/studio/ui";
+import { Button, Empty, Input, PageHead, Table, TextLink } from "@/components/studio/ui";
 import { billingOf, contactsOf, findClient, jobsOf, logOf, searchClients, tagsOf, tasksOf } from "@/lib/platform/clients/queries";
 import { clientTypes } from "@/lib/platform/clients/types";
 import { can } from "@/lib/platform/permissions";

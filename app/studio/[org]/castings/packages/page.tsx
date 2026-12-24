@@ -1,5 +1,5 @@
+import { Pages, toPage } from "@/components/studio/pages";
 import Link from "next/link";
-import { PageLinks } from "@/components/studio/castings/page-links";
 import { ButtonLink, Empty, PageHead, Table } from "@/components/studio/ui";
 import { listPackages } from "@/lib/platform/castings/packages";
 import { pageNumber } from "@/lib/platform/castings/pages";
@@ -29,7 +29,7 @@ export default async function Page({ params, searchParams }: Props) {
           ))}
         </Table>
       ) : <Empty><p>{page > 1 ? "There’s nothing on this page." : `No packages yet.${can(role, "write") ? " Make one, then share it with a client through a private link." : ""}`}</p></Empty>}
-      <PageLinks path={`${base}/packages`} page={page} more={more} />
+      <Pages to={toPage(`${base}/packages`)} page={page} more={more} />
     </>
   );
 }

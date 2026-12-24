@@ -1,6 +1,7 @@
+import { Pages } from "@/components/studio/pages";
 import Link from "next/link";
 import { ExpenseActions, ExpenseForm } from "@/components/studio/money/expense-form";
-import { linkStyle, Pages, pageFrom } from "@/components/studio/money/parts";
+import { linkStyle, pageFrom } from "@/components/studio/money/parts";
 import { Pick } from "@/components/studio/pick";
 import { Button, Card, Empty, PageHead, Table } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
@@ -61,7 +62,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           ))}
         </Table>
       ) : <Empty><p>{filtered ? "No expenses match. Try another year or category." : "No expenses yet. Add the first one above."}</p></Empty>}
-      <Pages page={page} more={more} href={(n) => address({ page: String(n) })} />
+      <Pages page={page} more={more} to={(n) => address({ page: String(n) })} />
     </>
   );
 }

@@ -1,6 +1,7 @@
+import { Pages, toPage } from "@/components/studio/pages";
 import type { Metadata } from "next";
 import { DocumentTable } from "@/components/studio/contracts/document-table";
-import { Pages, SubMenu } from "@/components/studio/contracts/parts";
+import { SubMenu } from "@/components/studio/contracts/parts";
 import { Pick } from "@/components/studio/pick";
 import { Button, ButtonLink, Empty, Input, PageHead } from "@/components/studio/ui";
 import { feesOk, readSearch } from "@/lib/platform/contracts/access";
@@ -34,7 +35,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <Button type="submit" look="quiet" className="justify-center">Show</Button>
       </form>
       {documents.length ? <DocumentTable label="Contracts" base={base} today={todayIn(member.org.timezone)} documents={documents} /> : <Empty>{filtered || found.page > 1 ? <p>Nothing matches. <a href={base} className="font-semibold underline">Show every contract</a></p> : <p>No contracts yet. Start by adding a <a href={`${base}/templates`} className="font-semibold underline">template</a>, then make a contract from it.</p>}</Empty>}
-      <Pages path={base} query={query} page={found.page} more={more} />
+      <Pages to={toPage(base, query)} page={found.page} more={more} />
     </>
   );
 }

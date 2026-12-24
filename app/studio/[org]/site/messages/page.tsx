@@ -1,3 +1,4 @@
+import { Pages, toPage } from "@/components/studio/pages";
 import Link from "next/link";
 import { MessageCard } from "@/components/studio/site/messages";
 import { Empty, tab } from "@/components/studio/ui";
@@ -29,12 +30,7 @@ export default async function Page({ params, searchParams }: Props) {
       ) : (
         <Empty><p>{status === "done" ? "Nothing here yet. Messages you mark as done move here." : "No open messages. They arrive here from the contact form on your website."}</p></Empty>
       )}
-      {(page > 1 || more) && (
-        <nav aria-label="Pages of messages" className="flex gap-6">
-          {page > 1 && <Link href={`${base}?show=${status}&page=${page - 1}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Newer</Link>}
-          {more && <Link href={`${base}?show=${status}&page=${page + 1}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Older</Link>}
-        </nav>
-      )}
+      <Pages label="Pages of messages" page={page} more={more} to={toPage(base, { show: status })} />
     </div>
   );
 }
