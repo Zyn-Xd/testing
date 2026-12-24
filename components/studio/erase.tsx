@@ -5,7 +5,7 @@ import { Button, Card, Input, Problem } from "./ui";
 import { useSend } from "./use-send";
 
 const words = {
-  models: { goes: "their details, photos, measurements, dates, files, comments and castings, and takes them off bookings and the website", stays: "Issued invoices, payments to them and signed contracts stay, with their name, because the business has to be able to show those." },
+  models: { goes: "their details, photos, measurements, dates, files, comments and castings, and takes them off bookings and the website", stays: "Issued invoices, payments and advances to them, and signed contracts stay, with their name, because the business has to be able to show those." },
   clients: { goes: "their details, contacts, calls, tasks, files, comments and website messages, and those of any client merged into them", stays: "Their bookings stay, without a client. Issued invoices and signed contracts stay, with their name, because the business has to be able to show those." },
 };
 

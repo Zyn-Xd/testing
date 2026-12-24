@@ -11,6 +11,8 @@ const ok = async (status, request) => {
 
 test("a rate becomes a line, and a percentage is worked out once", () => {
   assert.deepEqual(lineFromRate({ name: "Shoot", unit: "half day", price: 40_000 }, 0, "GBP"), { description: "Shoot, half day", unit_price: 40_000 });
+  assert.equal(lineFromRate({ name: "Studio Day", unit: "day", price: 1 }, 0, "GBP").description, "Studio Day");
+  assert.equal(lineFromRate({ name: "Holiday rate", unit: "day", price: 1 }, 0, "GBP").description, "Holiday rate, day");
   assert.deepEqual(lineFromRate({ name: "Travel", unit: "job", price: 5_000 }, 99, "GBP"), { description: "Travel", unit_price: 5_000 });
   assert.deepEqual(lineFromRate({ name: "Buyout", unit: "percent", price: 1250 }, 100_004, "GBP"), { description: "Buyout, 12.5% of £1,000.04", unit_price: 12_501 });
   assert.deepEqual([rateText({ unit: "hour", price: 5000 }, "GBP"), rateText({ unit: "percent", price: 15_000 }, "GBP")], ["£50.00 an hour", "150%"]);

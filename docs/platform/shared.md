@@ -25,6 +25,6 @@ Three parts used by more than one module. Files and comments belong to one model
 `lib/platform/erase.ts`, `POST /api/studio/<handle>/erase` with `kind`, `id` and the person's password. For owners and managers, and only for an archived model or client.
 
 - Most of it goes through `ON DELETE CASCADE`. The rest are places a name was written down: history lines, a booking's history, notices, applications, package answers and website messages.
-- Issued invoices, payments to a model and signed contracts stay, with the name on them. The page says so.
+- Issued invoices, payments, advances and costs of a model, and signed contracts stay, with the name on them. The page says so.
 - It's refused while money is owed, because that couldn't be sorted out afterwards.
 - `tests/platform/erase.test.mjs` looks through every table with an `org_id` for the name and the id, so a new table that keeps either will fail it.

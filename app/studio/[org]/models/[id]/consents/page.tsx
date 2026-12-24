@@ -26,7 +26,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
               return (
                 <li key={consent.id}>
                   <Card title={consentNames[consent.kind]}>
-                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><Badge tone={tones[state]}>{consentStates[state]}</Badge><span className="font-semibold">{datesText(consent.from_on, consent.until)}</span>{!consent.answer && <DropConsent path={path} id={consent.id} />}</p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><Badge tone={tones[state]}>{consentStates[state]}</Badge><span className="font-semibold">{datesText(consent.from_on, consent.until)}</span>{!consent.answer && <DropConsent path={path} id={consent.id} />}</div>
                     <dl className="mt-3 grid gap-x-5 gap-y-2 sm:grid-cols-[110px_1fr]">
                       {[["Who", consent.who], ["What for", consent.what], ["Pay", consent.pay], ["Their note", consent.note]].filter(([, value]) => value).map(([name, value]) => <div key={name} className="contents"><dt className="text-soft">{name}</dt><dd className="wrap-anywhere whitespace-pre-line">{value}</dd></div>)}
                     </dl>

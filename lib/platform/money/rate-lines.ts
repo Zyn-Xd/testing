@@ -13,5 +13,6 @@ export const rateText = ({ unit, price }: Pick<Rate, "unit" | "price">, currency
 /** A line for a quote. A percentage is worked out from what is on it so far, and says so, because it won't follow later changes. */
 export function lineFromRate({ name, unit, price }: Rate, net: number, currency: string) {
   if (unit === "percent") return { description: `${name}, ${price / 100}% of ${moneyText(net, currency)}`, unit_price: percent(net, price) };
-  return { description: unit === "job" ? name : `${name}, ${unit}`, unit_price: price };
+  const said = unit === "job" || new RegExp(`\\b${unit}\\b`, "i").test(name); // “Studio day” needs no second “day”.
+  return { description: said ? name : `${name}, ${unit}`, unit_price: price };
 }

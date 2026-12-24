@@ -32,7 +32,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
               <Card key={now.model_id} title={now.name}>
                 {latest ? (
                   <div className="grid gap-4">
-                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><Badge tone={tones[latest.state]}>{memoStates[latest.state]}</Badge><span className="text-sm text-soft">{sentBy(latest)}</span>{latest.state === "waiting" && <WithdrawMemo path={path} id={latest.id} name={now.name} />}</p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><Badge tone={tones[latest.state]}>{memoStates[latest.state]}</Badge><span className="text-sm text-soft">{sentBy(latest)}</span>{latest.state === "waiting" && <WithdrawMemo path={path} id={latest.id} name={now.name} />}</div>
                     {latest.note && <p className="wrap-anywhere">“{latest.note}”</p>}
                     {changed.length > 0 && <p className="rounded-[10px] border border-error p-3 font-semibold text-error">The booking has changed since: {changed.join(", ")}. Write a new memo so they can agree to that.</p>}
                     <MemoView memo={latest.memo} />
