@@ -34,6 +34,8 @@
     "db:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local",
     "types": "cf workers types && tsc --noEmit",
     "demo": "node tests/fill-demo.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:quick": "node tests/quick.mjs",
     "test:platform": "node --test \"tests/platform/*.test.mjs\"",
     "test:unit": "node --test tests/admin.test.mjs",
     "test": "npm run test:unit && node tests/reset.mjs && node tests/server.mjs",
