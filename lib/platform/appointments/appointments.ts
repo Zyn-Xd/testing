@@ -1,9 +1,10 @@
 import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
-import { addDays } from "../bookings/days";
+import { addDays, shortDay, todayIn } from "../bookings/days";
 import { readTimeText } from "../bookings/input";
 import { getCore } from "../core";
 import { day, type Input, items, oneOf, text } from "../input";
+import { tellModel } from "../me/news";
 import { logged } from "../orgs";
 import { can } from "../permissions";
 import { newId } from "../secrets";
@@ -44,33 +45,38 @@ async function read(member: Member, input: Input) {
 export async function addAppointments(member: Member, input: Input) {
   const orgId = member.org.id;
   const values = await read(member, input);
+  const starts = values[3];
   const ids = [...new Set(items(input.models ?? [], "models", MOST_MODELS).map((id) => text(id, "A model", 100)))];
   if (!ids.length) throw new Refuse(400, "Choose at least one model.");
   const { results: models } = await env.DB.prepare("SELECT id FROM models WHERE org_id = ? AND status <> 'archived' AND id IN (SELECT value FROM json_each(?))").bind(orgId, JSON.stringify(ids)).all<{ id: string }>();
   if (models.length !== ids.length) throw new Refuse(404, "One of those models doesn’t exist, or is archived.");
   await env.DB.batch([
     ...ids.map((id) => env.DB.prepare("INSERT INTO appointments (id, org_id, model_id, client_id, kind, day, starts, ends, place, meet, for_model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(newId(), orgId, id, ...values, Date.now())),
+    ...ids.map((id) => tellModel(orgId, id, `${kindNames[values[1]]} on ${shortDay(values[2] as string)} at ${starts}`, "work")),
     logged(member, ids.length === 1 ? "added an appointment" : `added appointments for ${ids.length} models`, kindNames[values[1]]),
   ]);
   return ids.length;
 }
 async function need(member: Member, id: string) {
-  const found = await env.DB.prepare("SELECT a.id, a.model_id, a.kind, m.name FROM appointments a JOIN models m ON m.id = a.model_id WHERE a.id = ? AND a.org_id = ?").bind(id, member.org.id).first<{ id: string; model_id: string; kind: AppointmentKind; name: string }>();
+  const found = await env.DB.prepare("SELECT a.id, a.model_id, a.kind, a.day, a.starts, a.place, m.name FROM appointments a JOIN models m ON m.id = a.model_id WHERE a.id = ? AND a.org_id = ?").bind(id, member.org.id).first<{ id: string; model_id: string; kind: AppointmentKind; day: string; starts: string; place: string; name: string }>();
   if (!found) throw new Refuse(404, "That appointment doesn’t exist.");
   return found;
 }
 export async function saveAppointment(member: Member, id: string, input: Input) {
   const found = await need(member, id);
   const values = await read(member, input);
+  const [, kind, on, starts, , place] = values;
+  const moved = on !== found.day || starts !== found.starts || place !== found.place;
   await env.DB.batch([
     env.DB.prepare("UPDATE appointments SET client_id = ?, kind = ?, day = ?, starts = ?, ends = ?, place = ?, meet = ?, for_model = ?, result = ?, feedback = ? WHERE id = ? AND org_id = ?")
       .bind(...values, oneOf(input.result ?? "", results, "How it went"), text(input.feedback, "What they said", 1000, false), id, member.org.id),
+    ...(moved && (on as string) >= todayIn(member.org.timezone) ? [tellModel(member.org.id, found.model_id, `Changed: ${kindNames[kind]} is now ${shortDay(on as string)} at ${starts}${place ? `, ${place}` : ""}`, "work")] : []),
     logged(member, "changed an appointment for", found.name, found.model_id),
   ]);
 }
 export async function deleteAppointment(member: Member, id: string) {
   const found = await need(member, id);
-  await env.DB.batch([env.DB.prepare("DELETE FROM appointments WHERE id = ? AND org_id = ?").bind(id, member.org.id), logged(member, "deleted an appointment for", found.name, found.model_id)]);
+  await env.DB.batch([env.DB.prepare("DELETE FROM appointments WHERE id = ? AND org_id = ?").bind(id, member.org.id), ...(found.day >= todayIn(member.org.timezone) ? [tellModel(member.org.id, found.model_id, `Cancelled: ${kindNames[found.kind]} on ${shortDay(found.day)} at ${found.starts}`, "work")] : []), logged(member, "deleted an appointment for", found.name, found.model_id)]);
 }
 
 export type OwnAppointment = Pick<Appointment, "id" | "kind" | "client" | "day" | "starts" | "ends" | "place" | "meet" | "for_model">;

@@ -10,5 +10,5 @@ export const backedUp = [
   "sites", "site_pages", "site_versions", "site_images", "site_models", "site_messages", "site_enquiries", "site_moves", "site_posts", "site_visits",
   "message_templates", "team_announcements", "team_notice_off", "team_tasks", "activity",
 ] as const;
-/** Left out on purpose: private links, which would be keys to the workspace, one person's own notices, and photo files, which are too big. */
-export const notBackedUp = ["booking_shares", "package_links", "money_links", "model_links", "model_invites", "model_calendars", "card_links", "calendar_links", "team_invites", "team_notices", "model_photo_files", "site_image_files", "file_parts"];
+/** Left out on purpose: private links, which would be keys to the workspace, people's own notices, and photo files, which are too big. */
+export const notBackedUp = ["booking_shares", "package_links", "money_links", "model_links", "model_invites", "model_calendars", "card_links", "calendar_links", "team_invites", "team_notices", "model_news", "model_photo_files", "site_image_files", "file_parts"];

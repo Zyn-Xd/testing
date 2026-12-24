@@ -29,7 +29,7 @@ test("a model sends files, and opens only those and the ones shared with them", 
   await mine.send(400, "POST", "files", form({}, "bad.pdf", Uint8Array.from([1, 2, 3])));
   const record = (await me.call("GET", me.page(`models/${ada}`))).data;
   assert.ok(record.includes("Visa.pdf") && record.includes("From the model") && record.includes("They can see it"));
-  assert.match((await (await me.person("booker"))("GET", me.page("team/notices"))).data, /Your notifications|notification/i);
+  assert.ok((await me.call("GET", me.page("team/notices"))).data.includes("Ada sent you a file."));
   assert.equal(sql("SELECT count(*) AS n FROM activity WHERE subject_id = ? AND action = 'sent the agency a file as'", ada)[0].n, 1);
 
   // They can take back their own for a day, and nothing of the agency's.
@@ -39,7 +39,10 @@ test("a model sends files, and opens only those and the ones shared with them", 
   await mine.send(409, "DELETE", `files/${id}`);
   const { id: slip } = await mine.send(201, "POST", "files", form({}, "Wrong one.pdf"));
   await mine.send(200, "DELETE", `files/${slip}`);
+  const told = () => sql("SELECT text FROM model_news WHERE model_id = ? AND about = ?", ada, release).map((row) => row.text);
+  assert.deepEqual(told(), ["A file for you: Release.pdf"]);
   await me.send(200, "PUT", `files/${release}`, { shared: false });
+  assert.deepEqual(told(), [], "the file's name goes too");
   await mine.send(404, "GET", `files/${release}`);
 });
 

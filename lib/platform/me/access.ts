@@ -2,6 +2,7 @@ import { env } from "../../server/env";
 import type { Input } from "../input";
 import { logged } from "../orgs";
 import type { Member } from "../types";
+import { untellPay } from "./news";
 
 /* What an agency shows in its models' accounts, and who has one. */
 
@@ -14,6 +15,7 @@ export async function saveAccess(member: Member, input: Input) {
   const pay = input.pay === "on" || input.pay === true;
   await env.DB.batch([
     env.DB.prepare("INSERT INTO model_access (org_id, show_pay, updated_at) VALUES (?, ?, ?) ON CONFLICT (org_id) DO UPDATE SET show_pay = excluded.show_pay, updated_at = excluded.updated_at").bind(member.org.id, pay ? 1 : 0, Date.now()),
+    ...(pay ? [] : [untellPay(member.org.id)]),
     logged(member, pay ? "let models see their pay in their accounts" : "stopped showing models their pay in their accounts", ""),
   ]);
 }

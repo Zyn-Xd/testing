@@ -38,6 +38,3 @@ export type MyModel = { id: string; name: string; org: string; who: Who };
 /** Every model this person can sign in as, with any agency. */
 export const modelsOf = async (userId: string) =>
   (await env.DB.prepare("SELECT m.id, m.name, o.name AS org, a.who FROM model_accounts a JOIN models m ON m.id = a.model_id JOIN orgs o ON o.id = a.org_id WHERE a.user_id = ? AND m.status <> 'archived' ORDER BY m.name, o.name").bind(userId).all<MyModel>()).results;
-
-/** So the agency can tell whether someone has been looking. */
-export const markSeen = ({ model_id, user }: AccountVisit) => env.DB.prepare("UPDATE model_accounts SET seen_at = ? WHERE model_id = ? AND user_id = ?").bind(Date.now(), model_id, user.id).run();

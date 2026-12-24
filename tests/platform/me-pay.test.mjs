@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { agency, expect } from "./bookings-helper.mjs";
+import { sql } from "./clients-db.mjs";
 import { account } from "./me-helper.mjs";
 import { day, moneyWorkspace } from "./money-seed.mjs";
 
@@ -22,6 +23,17 @@ test("a model sees their own pay only when the agency shows it", async () => {
   for (const text of ["£800.00", "£300.00", "£50.00", "£450.00", "Coat day", "Bank transfer", "Prints", "Test client", "Not yet"]) assert.ok(page.includes(text), text);
   for (const text of ["Someone else", "777.00", "Private note", "INV"]) assert.ok(!page.includes(text), text);
   assert.ok((await mine.page()).includes(`${mine.base}/pay`));
+  const told = async () => (await mine.page()).includes("A payment to you was recorded: £12.34");
+  assert.ok(!(await mine.page()).includes("A payment to you"), "the one recorded while pay was hidden isn't news");
+  const { id: extra } = await expect(201, me.call, "POST", me.api("money/payouts"), { model_id: model, amount: 1_234, paid_on: day() });
+  assert.ok(await told());
+  await expect(200, me.call, "DELETE", me.api(`money/payouts/${extra}`));
+  assert.ok(!(await told()), "a payment entered by mistake");
+  await expect(201, me.call, "POST", me.api("money/payouts"), { model_id: model, amount: 1_234, paid_on: day() });
+  await show(false);
+  assert.ok(!(await told()), "hidden with the rest of their pay");
+  await show(true);
+  sql("DELETE FROM money_payouts WHERE model_id = ? AND amount = 1234", model);
   const csv = await mine.send(200, "GET", "pay");
   assert.ok(csv.includes("Work,Coat day,Test client,1000,200,800,Not yet") && /Paid to you,Bank transfer,,,,'?-300/.test(csv), csv);
   await show(false);

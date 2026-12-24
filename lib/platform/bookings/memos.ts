@@ -2,6 +2,7 @@ import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
 import { getCore } from "../core";
 import { type Input, text, whole } from "../input";
+import { tellModel } from "../me/news";
 import type { Visit } from "../me/visit";
 import { getSettings } from "../money/settings";
 import { newId } from "../secrets";
@@ -60,6 +61,7 @@ export async function sendMemo(member: Member, jobId: string, input: Input) {
     statements: [
       env.DB.prepare("UPDATE deal_memos SET withdrawn_at = ? WHERE job_id = ? AND model_id = ? AND org_id = ? AND withdrawn_at IS NULL AND answer IS NULL").bind(Date.now(), job.id, model_id, org.id),
       env.DB.prepare("INSERT INTO deal_memos (id, org_id, job_id, model_id, body, sent_at, sent_by) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, org.id, job.id, model_id, JSON.stringify(memo), Date.now(), user.name),
+      tellModel(org.id, model_id, `A deal memo to answer: ${memo.title}`, `work#memo-${id}`),
     ],
   });
   return id;

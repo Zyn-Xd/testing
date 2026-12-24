@@ -8,6 +8,7 @@ import { newId } from "../secrets";
 import { notify } from "../team/notify";
 import type { Member } from "../types";
 import { type Consent, consentKinds } from "./consent-words";
+import { tellModel } from "../me/news";
 import type { Visit } from "../me/visit";
 
 /* Asking a model before their image is copied or changed. Each request names what is paid for it, so staff need the `money` permission. */
@@ -32,6 +33,7 @@ export async function askConsent(member: Member, modelId: string, input: Input) 
   await env.DB.batch([
     env.DB.prepare("INSERT INTO model_consents (id, org_id, model_id, kind, who, what, pay, from_on, until, asked_at, asked_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, org.id, model.id, kind, ...values, from_on, until, Date.now(), user.name),
     logged(member, "asked for permission to use the image of", model.name, model.id),
+    tellModel(org.id, model.id, "Your agency asks about a use of your image", `work#consent-${id}`),
   ]);
   return id;
 }

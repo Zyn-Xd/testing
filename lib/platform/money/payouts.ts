@@ -2,6 +2,9 @@ import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
 import { getCore } from "../core";
 import { day, type Input, text, whole } from "../input";
+import { getAccess } from "../me/access";
+import { tellModel, untell } from "../me/news";
+import { moneyText } from "../money";
 import { logged } from "../orgs";
 import { newId } from "../secrets";
 import type { Member } from "../types";
@@ -48,9 +51,12 @@ export async function addPayout(member: Member, input: Input) {
   const paidOn = day(input.paid_on, "The date");
   if (paidOn && paidOn > todayFor(member.org)) throw new Refuse(400, "The date is in the future. Record money once it has moved.");
   const id = newId();
+  const { pay } = await getAccess(member.org.id);
   await change([
     env.DB.prepare("INSERT INTO money_payouts (id, org_id, model_id, model_name, amount, paid_on, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, member.org.id, model.id, model.name, whole(input.amount, "The amount (in pence)", 1, 100_000_000_000), paidOn, text(input.note, "The note", 200, false), Date.now()),
     logged(member, "recorded a payment to a model", model.name, model.id),
+    // The amount is only news for a model who can see their pay.
+    ...(pay ? [tellModel(member.org.id, model.id, `A payment to you was recorded: ${moneyText(input.amount as number, member.org.currency)}`, "pay", id)] : []),
   ]);
   return id;
 }
@@ -59,6 +65,7 @@ export async function deletePayout(member: Member, id: string) {
   if (!found) throw new Refuse(404, "That payment doesn’t exist.");
   await change([
     env.DB.prepare("DELETE FROM money_payouts WHERE id = ? AND org_id = ?").bind(id, member.org.id),
+    untell(member.org.id, id),
     logged(member, "deleted a payment to a model entered by mistake", found.model_name, found.model_id ?? undefined),
   ]);
 }

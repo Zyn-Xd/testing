@@ -36,6 +36,7 @@ test("a model is invited, makes an account, and sees and answers only their own 
   // Being in the team isn't enough to open a model's own area either.
   assert.equal((await me.call("GET", `/me/${ada}`)).status, 404);
   assert.equal((await visitor()("POST", `/api/studio/me/${ada}/answer`, {})).status, 401);
+  await mine.send(200, "POST", "seen", {});
   const card = (await me.call("GET", me.page(`models/${ada}`))).data;
   assert.ok(card.includes(mine.email) && card.includes("Last looked"));
 });

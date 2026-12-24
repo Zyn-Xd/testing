@@ -1,6 +1,7 @@
 import { env, type Statement } from "@/lib/server/env";
 import { Refuse } from "@/lib/server/http";
 import { getCore } from "../core";
+import { tellAboutJob, tellJobGone } from "../me/news";
 import { logged } from "../orgs";
 import { newId } from "../secrets";
 import type { JobRow, Member } from "../types";
@@ -77,6 +78,7 @@ export async function saveChange({ member, job, action, detail = "", statements,
               FROM days JOIN job_models m ON m.job_id = ?1
               WHERE NOT EXISTS (SELECT 1 FROM booking_options e WHERE e.job_id = ?1 AND e.model_id = m.model_id AND e.day = days.day)`).bind(job.id, org.id, now),
             env.DB.prepare(`UPDATE booking_history SET action = CASE WHEN EXISTS (${sound}) THEN action END WHERE id = ?3`).bind(job.id, org.id, line),
+            tellAboutJob(org.id, job.id, datesText(becomes.starts_on, becomes.ends_on)),
           ]
         : []),
       env.DB.prepare("UPDATE jobs SET updated_at = ? WHERE id = ? AND org_id = ?").bind(now, job.id, org.id),
@@ -138,6 +140,7 @@ export async function deleteBooking(member: Member, job: JobRow) {
   try {
     await env.DB.batch([
       env.DB.prepare(movedUp(own)).bind(job.id, org.id, todayIn(org.timezone), user.id, Date.now()),
+      tellJobGone(org.id, job.id, todayIn(org.timezone)),
       env.DB.prepare("DELETE FROM jobs WHERE id = ? AND org_id = ?").bind(job.id, org.id),
       logged(member, "Deleted a booking", job.title, job.id),
     ]);

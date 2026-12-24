@@ -2,6 +2,7 @@ import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
 import { type About, aboutRecord, columnFor } from "../about";
 import { day, oneOf } from "../input";
+import { tellModel, untell } from "../me/news";
 import { logged } from "../orgs";
 import { can } from "../permissions";
 import { newId } from "../secrets";
@@ -86,9 +87,13 @@ export async function shareFile(member: Member, id: string, on: boolean) {
   const file = await findFile(member, id);
   const done = await env.DB.prepare("UPDATE files SET shared = ? WHERE id = ? AND org_id = ? AND model_id IS NOT NULL RETURNING id").bind(on ? 1 : 0, id, member.org.id).first();
   if (!done) throw new Refuse(400, "Only a model’s own files can be shown to them.");
-  await logged(member, on ? "shared a file with" : "stopped sharing a file with", file.record, file.record_id).run();
+  await env.DB.batch([
+    logged(member, on ? "shared a file with" : "stopped sharing a file with", file.record, file.record_id),
+    untell(member.org.id, id),
+    ...(on ? [tellModel(member.org.id, file.record_id, `A file for you: ${file.name}`, "files", id)] : []),
+  ]);
 }
 export async function removeFile(member: Member, id: string) {
   const file = await findFile(member, id);
-  await env.DB.batch([env.DB.prepare("DELETE FROM files WHERE id = ? AND org_id = ?").bind(id, member.org.id), logged(member, "deleted a file of", file.record, file.record_id)]);
+  await env.DB.batch([env.DB.prepare("DELETE FROM files WHERE id = ? AND org_id = ?").bind(id, member.org.id), untell(member.org.id, id), logged(member, "deleted a file of", file.record, file.record_id)]);
 }
