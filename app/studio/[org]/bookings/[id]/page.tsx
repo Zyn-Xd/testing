@@ -58,6 +58,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
       <PageHead title={booking.title} note={datesText(booking.starts_on, booking.ends_on)}>
         <ButtonLink look="quiet" href={`${base}/${booking.id}/sheet`}>Call sheet</ButtonLink>
         {booking.starts_on && <ButtonLink look="quiet" icon="calendar" href={`/api/studio/${path}/calendar`}>Calendar file</ButtonLink>}
+        {can(role, "money") && booking.models.length > 0 && <ButtonLink look="quiet" href={`${base}/${booking.id}/memos`}>Deal memos</ButtonLink>}
         {canWrite && <ButtonLink look="quiet" href={`/studio/${org.handle}/messages/write?job=${booking.id}`}>Write a message</ButtonLink>}
         {canWrite && <CopyBooking handle={org.handle} id={booking.id} schedule={booking.schedule.length > 0} />}
         {canWrite && <ButtonLink href={`${base}/${booking.id}/edit`}>Edit</ButtonLink>}

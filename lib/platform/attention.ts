@@ -14,6 +14,7 @@ const OPTION_DAYS = 3;
 const SIGNING_DAYS = 7;
 const ENDING_DAYS = 30;
 const CASTING_DAYS = 5;
+const MEMO_DAYS = 7;
 
 type Row = { id: string; name: string; note: string | null; day: string | null; day_to: string | null; client_id: string | null; number: number | null };
 type Rule = { key: string; needs: Permission; title: string; why: string; sql: string; until?: number; read: (row: Row, today: string) => Waiting };
@@ -39,6 +40,13 @@ const rules: Rule[] = [
     key: "options", needs: "read", title: "Options running out", why: `They end within ${OPTION_DAYS} days, or already have. Confirm, extend or cancel.`, until: OPTION_DAYS,
     sql: `SELECT ${columns({ ...job, day: "d.option_until" })} ${jobs} JOIN booking_details d ON d.job_id = j.id AND d.org_id = j.org_id WHERE j.org_id = ?1 AND j.status = 'option' AND d.option_until <= ?3 ORDER BY d.option_until, j.id`,
     read: (row, today) => ({ id: row.id, name: row.name, note: about(row, `${row.day! < today ? "ended" : "ends"} ${shortDay(row.day!)}`), path: `bookings/${row.id}`, late: row.day! < today }),
+  },
+  {
+    key: "memos", needs: "money", title: "Deal memos without a yes", why: `The job starts within ${MEMO_DAYS} days, and the model hasn’t answered or turned it down.`, until: MEMO_DAYS,
+    sql: `SELECT ${columns({ id: "x.id", name: "j.title", note: "m.name", day: "j.starts_on", client_id: "j.id", number: "x.answer IS NOT NULL" })} FROM deal_memos x JOIN jobs j ON j.id = x.job_id AND j.org_id = x.org_id JOIN job_models f ON f.job_id = x.job_id AND f.model_id = x.model_id JOIN models m ON m.id = x.model_id
+      WHERE x.org_id = ?1 AND x.withdrawn_at IS NULL AND x.answer IS NOT 'yes' AND j.status IN ('enquiry', 'option', 'confirmed') AND j.starts_on BETWEEN ?2 AND ?3
+      AND NOT EXISTS (SELECT 1 FROM deal_memos n WHERE n.job_id = x.job_id AND n.model_id = x.model_id AND n.withdrawn_at IS NULL AND n.rowid > x.rowid) ORDER BY j.starts_on, m.name`,
+    read: (row) => ({ id: row.id, name: row.name, note: about(row, `${row.number ? "turned down" : "no answer yet"}, starts ${shortDay(row.day!)}`), path: `bookings/${row.client_id}/memos`, late: Boolean(row.number) }),
   },
   {
     key: "castings", needs: "read", title: "Casting deadlines", why: `Open castings the client wants answers for within ${CASTING_DAYS} days, or that are late. Close them once they’re settled.`, until: CASTING_DAYS,

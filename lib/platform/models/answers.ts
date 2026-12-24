@@ -1,6 +1,7 @@
 import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
 import { datesText } from "../bookings/days";
+import { answerMemo } from "../bookings/memos";
 import { type Input, oneOf, text } from "../input";
 import { notify } from "../team/notify";
 import { needLink } from "./own-page";
@@ -37,4 +38,5 @@ async function answerCasting(token: string, input: Input) {
   if (casting) await notify(link.org_id, { kind: "answers", to: "write", text: `${link.name} ${answer === "yes" ? "can" : "can’t"} come to ${casting.title}${note && `: ${note}`}`, path: `castings/${casting.id}` }).run();
 }
 
-export const answerFromPage = (token: string, input: Input) => (input.about === "casting" ? answerCasting(token, input) : answerJob(token, input));
+export const answerFromPage = (token: string, input: Input) =>
+  input.about === "casting" ? answerCasting(token, input) : input.about === "memo" ? answerMemo(token, { ...input, ...readReply(input) }) : answerJob(token, input);

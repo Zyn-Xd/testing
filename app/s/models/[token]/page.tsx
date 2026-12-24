@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { MemoView } from "@/components/studio/bookings/memo-view";
 import { OwnAnswer } from "@/components/studio/models/own-answer";
 import { OwnDates } from "@/components/studio/models/own-dates";
 import { Badge, Card } from "@/components/studio/ui";
@@ -20,6 +21,12 @@ export default async function Page({ params }: { params: Promise<{ token: string
         <h1 className="text-[38px] wrap-anywhere">{page.name}</h1>
         <p className="mt-1 text-soft">Your work with {page.org}. This page is private and works until {shortDay(page.until)}, so don’t pass the link on.</p>
       </header>
+      {page.memos.length > 0 && (
+        <Card title="Deal memos">
+          <p className="mb-5 text-soft">What each job is and what you’ll be paid. Ask your agency about anything that isn’t clear before you say yes. Your answer can’t be changed afterwards.</p>
+          <ul className="grid gap-7">{page.memos.map(({ id, memo, state, note }) => <li key={id} className="border-t border-line pt-5 first:border-0 first:pt-0"><MemoView memo={memo} /><OwnAnswer token={token} about="memo" id={id} what={memo.title} question="Do you agree to this job?" given={state === "yes" || state === "no" ? { answer: state, note } : null} final /></li>)}</ul>
+        </Card>
+      )}
       <Card title="Coming up">
         {page.jobs.length ? <ul className="grid gap-6">{page.jobs.map((job) => <Job key={job.id} token={token} job={job} />)}</ul> : <p className="text-soft">Nothing booked yet.</p>}
       </Card>
