@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Castings, Consents, Jobs, Memos, Plans } from "@/components/me/work";
 import { OwnDates } from "@/components/studio/models/own-dates";
-import { Card, PageHead } from "@/components/studio/ui";
+import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { pageModel } from "@/lib/platform/me/visit";
 import { loadOwnWork } from "@/lib/platform/models/own-page";
 
@@ -13,7 +13,7 @@ export default async function Page({ params }: { params: Promise<{ model: string
   const all = { path: `studio/me/${visit.model_id}`, work };
   return (
     <>
-      <PageHead title="Work" note={`What’s coming up with ${visit.org}`} />
+      <PageHead title="Work" note={`What’s coming up with ${visit.org}`}><ButtonLink href={`/me/${visit.model_id}/work/past`} look="quiet">Earlier work</ButtonLink></PageHead>
       <div className="grid gap-5">
         <Memos {...all} />
         <Jobs {...all} />

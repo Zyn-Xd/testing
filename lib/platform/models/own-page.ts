@@ -66,7 +66,7 @@ export async function needLink(token: unknown) {
 
 export type OwnJob = { id: string; title: string; status: "option" | "confirmed"; starts_on: string; ends_on: string | null; client: string | null; location: string; call_time: string; sheet_notes: string; schedule: { day: string; time: string; what: string; place: string }[]; travel: Travel[]; reply: Reply | null };
 /** A casting they were invited to. The client and the full brief stay with the agency. */
-export type OwnCasting = { id: string; title: string; role: string; needs: string; location: string; shoot_from: string | null; shoot_to: string | null; slot: string | null; reply: Reply | null };
+export type OwnCasting = { id: string; title: string; role: string; needs: string; location: string; shoot_from: string | null; shoot_to: string | null; slot: string | null; slot_day: string | null; slot_time: string; slot_place: string; reply: Reply | null };
 /** `note` is only there on dates the model wrote themselves. */
 export type OwnDate = Omit<ModelDate, "note"> & { note: string | null; mine: boolean };
 
@@ -103,9 +103,10 @@ export async function loadOwnWork(link: Visit) {
     today, memos, consents, stays, tests, appointments, currency: link.currency,
     // An option isn't work yet, so it shows its dates without the plans for the day.
     jobs: (jobs.results as (Omit<OwnJob, "schedule" | "travel" | "reply"> & Answered)[]).map(withReply).map((job): OwnJob => (job.status === "option" ? { ...job, location: "", call_time: "", sheet_notes: "", schedule: [], travel: [] } : { ...job, schedule: plans.filter((p) => p.job_id === job.id).map(({ day, time, what, place }) => ({ day, time, what, place })), travel: trips.filter((trip) => trip.job_id === job.id) })),
-    castings: (castings.results as (Omit<OwnCasting, "reply"> & Answered)[]).map(({ slot, ...row }): OwnCasting => {
-      const [day, starts, place] = slot?.split("|") ?? [];
-      return { ...withReply(row), slot: day ? `${shortDay(day)} at ${timeText(Number(starts))}${place && `, ${place}`}` : null };
+    castings: (castings.results as (Omit<OwnCasting, "reply" | "slot_day" | "slot_time" | "slot_place"> & Answered)[]).map(({ slot, ...row }): OwnCasting => {
+      const [day = null, starts, place = ""] = slot?.split("|") ?? [];
+      const time = day ? timeText(Number(starts)) : "";
+      return { ...withReply(row), slot: day && `${shortDay(day)} at ${time}${place && `, ${place}`}`, slot_day: day, slot_time: time, slot_place: place };
     }),
     dates: (dates.results as (Omit<OwnDate, "mine"> & { mine: number })[]).map((date): OwnDate => ({ ...date, mine: date.mine === 1 })),
   };
