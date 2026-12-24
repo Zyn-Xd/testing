@@ -64,7 +64,7 @@ export async function eraseClient(member: Member, id: string) {
   if (unpaid) throw new Refuse(409, "An invoice for this client isn’t settled. Record the payment, credit it or void it first.");
   await erase(member, "clients", id, [
     env.DB.prepare(`UPDATE activity SET subject = ?3, subject_id = NULL WHERE org_id = ?1 AND subject_id IN ${same}`).bind(orgId, id, GONE.clients),
-    env.DB.prepare("DELETE FROM team_notices WHERE org_id = ?1 AND path = 'clients/' || ?2").bind(orgId, id),
+    env.DB.prepare("DELETE FROM team_notices WHERE org_id = ?1 AND path IN ('clients/' || ?2, 'clients/asks?client=' || ?2)").bind(orgId, id),
     env.DB.prepare(`DELETE FROM site_messages WHERE org_id = ?1 AND id IN (SELECT message_id FROM site_enquiries WHERE org_id = ?1 AND client_id IN ${same})`).bind(orgId, id),
     env.DB.prepare(`UPDATE activity SET action = 'merged a client into' WHERE org_id = ?1 AND subject_id IS NULL AND subject = ?3 AND action LIKE 'merged % into' AND ?2 = ?2`).bind(orgId, id, GONE.clients),
     env.DB.prepare("DELETE FROM clients WHERE org_id = ?1 AND id IN (SELECT from_id FROM client_merges WHERE org_id = ?1 AND into_id = ?2)").bind(orgId, id),

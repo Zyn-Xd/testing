@@ -74,6 +74,18 @@ See `development.md`. These only add tables, indexes and triggers.
 
 See `model-accounts.md`. 0134 also adds columns to files and accounts. None changes or removes saved data.
 
+## Added in the seventh round
+
+| Area | What | Migration |
+| --- | --- | --- |
+| Clients | Their own login by invite, with their options and bookings | 0138 |
+| Castings | Showing a package in a client's account, with each person's own answers | 0138 |
+| Money | Quotes to accept, invoices and a statement in a client's account, for the people the agency chooses | none |
+| Contracts | Contracts to read in a client's account | none |
+| Clients | Asking for a booking, and asking to confirm or let go of held dates | 0139 |
+
+See `client-accounts.md`. These add tables, triggers and one column on `packages`. None changes or removes saved data.
+
 ## Left out, and why
 
 - **Sending email, taking card payments, reminders at a set time.** They need an account with another company, or something that runs by itself. Until then links are copied, and what's due shows on To do.

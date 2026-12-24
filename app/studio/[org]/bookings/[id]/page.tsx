@@ -26,6 +26,7 @@ import { listCore } from "@/lib/platform/core";
 import { talkAbout } from "@/lib/platform/comments";
 import { listFiles } from "@/lib/platform/files/files";
 import { facesOf } from "@/lib/platform/models/faces";
+import { askOn } from "@/lib/platform/clients/asks";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 import { recordTitle } from "@/lib/platform/tab";
@@ -41,6 +42,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const nobody: Busy = { away: [], booked: [] };
   const [travel, busy, faces, talk, files] = await Promise.all([travelOf(org.id, booking.id), booking.starts_on && booking.status !== "cancelled" ? busyOn(member, booking.id, booking.starts_on, booking.ends_on ?? booking.starts_on) : nobody, facesOf(org, booking.models.map((m) => m.model_id)), talkAbout(member, "job", booking.id), canWrite ? listFiles(member, "job", booking.id) : []]);
   const today = todayIn(org.timezone);
+  const asked = canWrite && booking.status === "option" ? await askOn(member, booking.id) : null;
   const base = `/studio/${org.handle}/bookings`;
   const path = `${org.handle}/bookings/${booking.id}`;
   const away = busy.away.filter((dates) => booking.models.some((m) => m.model_id === dates.model_id));
@@ -66,6 +68,12 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
       </PageHead>
       <div className="mb-6 grid gap-4">
         <p><StatusBadge status={booking.status} expired={booking.status === "option" && booking.option_until !== null && booking.option_until < today} /></p>
+        {asked && (
+          <div className="rounded-[10px] border border-line bg-field p-4">
+            <p className="font-semibold wrap-anywhere">{`${asked.asked_by} at ${asked.client} ${asked.kind === "confirm" ? "asks you to confirm this booking." : "doesn’t need these dates any more."}`}</p>
+            <p className="text-soft">{asked.kind === "confirm" ? "Confirming it answers them." : "Cancelling it answers them."} <Link href={`/studio/${org.handle}/clients/asks`} className="underline underline-offset-4">Or turn it down</Link></p>
+          </div>
+        )}
         {booking.clashes.length > 0 && (
           <div className="rounded-[10px] border border-error p-4">
             <p className="font-semibold text-error">These dates clash with a confirmed booking</p>

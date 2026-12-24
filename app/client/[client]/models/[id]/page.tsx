@@ -20,7 +20,7 @@ export default async function Page({ params }: { params: Promise<{ client: strin
   const path = `studio/as/${client}/packages/${id}`;
   return (
     <>
-      <PageHead title={pack.title} note={`From ${visit.org}. They see your answers and comments.`}><ButtonLink href={`/client/${client}/models`} look="quiet">All sets</ButtonLink></PageHead>
+      <PageHead title={pack.title} note={`From ${visit.org}. They see your answers and comments.`}><ButtonLink href={`/client/${client}/requests?set=${id}`}>Ask to book</ButtonLink><ButtonLink href={`/client/${client}/models`} look="quiet">All sets</ButtonLink></PageHead>
       {pack.intro && <p className="mb-6 whitespace-pre-line wrap-anywhere">{pack.intro}</p>}
       <ol className="grid gap-5">
         {pack.models.map((model, i) => (

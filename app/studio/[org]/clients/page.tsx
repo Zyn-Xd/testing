@@ -28,6 +28,7 @@ export default async function Page({ params, searchParams }: Props) {
       <PageHead title="Clients">
         {canWrite && <ButtonLink look="red" href={`${base}/new`}>Add a client</ButtonLink>}
         <ButtonLink look="quiet" href={`${base}/tasks`}>Follow-ups</ButtonLink>
+        {canWrite && <ButtonLink look="quiet" href={`${base}/asks`}>Asked by clients</ButtonLink>}
       </PageHead>
       <form method="get" className="mb-4 grid items-end gap-3.5 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
         <Input label="Search" name="q" type="search" defaultValue={query.q} maxLength={100} />

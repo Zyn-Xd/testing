@@ -132,6 +132,11 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: "site/messages", late: false }),
   },
   {
+    key: "asks", needs: "write", title: "Asked by clients", why: "They want a booking, or held dates confirmed or let go.",
+    sql: `SELECT ${columns({ id: "x.id", name: "c.name", note: "x.title", day: "x.starts_on" })} FROM client_asks x JOIN clients c ON c.id = x.client_id WHERE x.org_id = ?1 AND x.state = 'waiting' ORDER BY x.created_at, x.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: row.day ? about(row, shortDay(row.day)) : (row.note ?? ""), path: "clients/asks", late: false }),
+  },
+  {
     key: "sent", needs: "write", title: "Sent by models", why: "New photos, details or measurements from their accounts. Nothing changes until you say yes.",
     sql: `SELECT ${columns({ id: "m.id", name: "m.name", number: "count(*)" })} FROM (SELECT model_id, created_at FROM model_offers WHERE org_id = ?1 UNION ALL SELECT model_id, created_at FROM model_updates WHERE org_id = ?1) x JOIN models m ON m.id = x.model_id GROUP BY m.id, m.name ORDER BY min(x.created_at), m.id`,
     read: (row) => ({ id: row.id, name: row.name, note: row.number === 1 ? "1 thing to look at" : `${row.number} things to look at`, path: "models/updates", late: false }),

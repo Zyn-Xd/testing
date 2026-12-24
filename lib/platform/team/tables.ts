@@ -1,7 +1,7 @@
 /** Everything that belongs to a workspace, in an order that reads from people to paperwork. A test checks that no new table is forgotten. */
 export const backedUp = [
   "members", "branches", "models", "model_details", "model_measurements", "model_labels", "model_dates", "model_photos", "model_about", "model_credits", "model_checks", "model_accounts", "model_access", "model_offers", "model_updates", "model_searches", "applications", "application_settings", "files", "comments",
-  "clients", "client_details", "client_billing", "client_tags", "client_contacts", "client_log", "client_tasks", "client_merges", "client_accounts", "client_apart",
+  "clients", "client_details", "client_billing", "client_tags", "client_contacts", "client_log", "client_tasks", "client_merges", "client_accounts", "client_asks", "client_apart",
   "jobs", "job_models", "job_replies", "booking_details", "booking_schedule", "booking_travel", "booking_contacts", "booking_items", "booking_options", "booking_history", "deal_memos", "model_consents", "job_hours", "job_hour_rules",
   "appointments", "apartments", "apartment_stays", "scouted", "scouted_log", "creatives", "test_shoots", "test_shoot_models", "test_shoot_creatives",
   "castings", "casting_roles", "casting_people", "casting_scores", "casting_invites", "casting_calls", "casting_notes", "casting_slots", "packages", "package_models", "package_answers",
