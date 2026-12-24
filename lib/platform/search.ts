@@ -36,6 +36,7 @@ export async function searchEverything(member: Member, value: unknown): Promise<
       sql: `SELECT c.id, c.name, coalesce((SELECT k.name FROM client_contacts k WHERE k.client_id = c.id AND k.org_id = c.org_id AND ${has("k.name", "k.email")} LIMIT 1), c.email) AS note FROM clients c
         WHERE c.org_id = ?1 AND (${has("c.name", "c.email")} OR EXISTS (SELECT 1 FROM client_contacts k WHERE k.client_id = c.id AND k.org_id = c.org_id AND ${has("k.name", "k.email")})) ${first("c.name")}`,
     },
+    ...(write ? [{ name: "Scouting", path: "scouting/", sql: `SELECT id, name, city AS note FROM scouted WHERE org_id = ?1 AND model_id IS NULL AND ${has("name", "city", "email", "social")} ${first("name")}` }] : []),
     { name: "Castings", path: "castings/", sql: `SELECT id, title AS name, location AS note FROM castings WHERE org_id = ?1 AND ${has("title", "location")} ${first("title")}` },
     { name: "Packages", path: "castings/packages/", sql: `SELECT id, title AS name, '' AS note FROM packages WHERE org_id = ?1 AND ${has("title")} ${first("title")}` },
     // Someone who can't see fees gets neither the name nor a way to guess it.

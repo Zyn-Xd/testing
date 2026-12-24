@@ -127,6 +127,11 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: "models/applications", late: false }),
   },
   {
+    key: "scouted", needs: "write", title: "Scouting to follow up", why: "The next step you wrote down is due.",
+    sql: `SELECT ${columns({ id: "id", name: "name", note: "nullif(next_what, '')", day: "next_on" })} FROM scouted WHERE org_id = ?1 AND model_id IS NULL AND next_on <= ?2 ORDER BY next_on, id`,
+    read: (row, today) => ({ id: row.id, name: row.name, note: about(row, `due ${shortDay(row.day!)}`), path: `scouting/${row.id}`, late: row.day! < today }),
+  },
+  {
     key: "meetings", needs: "write", title: "People to meet", why: "Meetings agreed for the next 7 days, and past ones still without an answer.", until: 7,
     sql: `SELECT ${columns({ id: "id", name: "name", note: "meet_at", day: "meet_on" })} FROM applications WHERE org_id = ?1 AND status = 'new' AND stage = 'meeting' AND meet_on <= ?3 ORDER BY meet_on, meet_at, id`,
     read: (row, today) => ({ id: row.id, name: row.name, note: `${shortDay(row.day!)}${row.note ? ` at ${row.note}` : ""}`, path: "models/applications?stage=meeting", late: row.day! < today }),
