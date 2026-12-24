@@ -45,7 +45,7 @@ const sizeOf = (value = "") => {
   return found ? Number(found[1].replace(",", ".")) : value;
 };
 /** Spreadsheets like to turn 2001-04-30 into 30/04/2001. Day first, as in the UK; a date that could be read both ways is fine because only this way is used. */
-const dayOf = (value = "") => {
+export const dayOf = (value = "") => {
   const found = value.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);
   return found ? `${found[3]}-${found[2].padStart(2, "0")}-${found[1].padStart(2, "0")}` : value;
 };
@@ -53,8 +53,8 @@ const dayOf = (value = "") => {
 type Ready = { id: string; status: ModelStatus; details: Details; measurements: DatedMeasurements | null; like: string | null };
 
 /** Reads the file and checks every row, without saving anything. */
-async function check({ org }: Member, file: unknown) {
-  const table = readTable(file, headings, columns, "model");
+async function check({ org }: Member, file: unknown, matched?: unknown) {
+  const table = readTable(file, headings, columns, "model", { matched });
   const today = todayIn(org.timezone);
   const { results } = await env.DB.prepare("SELECT name, email FROM models WHERE org_id = ?").bind(org.id).all<{ name: string; email: string }>();
   const known = new Map<string, string>();
@@ -85,14 +85,14 @@ async function check({ org }: Member, file: unknown) {
     ready.push({ id: newId(), status, details, measurements, like });
     return { ...shown, like };
   });
-  return { preview: { rows, ignored: table.ignored, noMoney: false } satisfies Preview, ready };
+  return { preview: { rows, ignored: table.ignored, noMoney: false, ...table.matching } satisfies Preview, ready };
 }
 
-export const previewModels = async (member: Member, file: unknown) => (await check(member, file)).preview;
+export const previewModels = async (member: Member, file: unknown, matched?: unknown) => (await check(member, file, matched)).preview;
 
 /** Adds every row without a problem. Rows that look like someone already here are only added when asked. */
-export async function importModels(member: Member, file: unknown, withLikely: boolean) {
-  const { preview, ready } = await check(member, file);
+export async function importModels(member: Member, file: unknown, withLikely: boolean, matched?: unknown) {
+  const { preview, ready } = await check(member, file, matched);
   const rows = ready.filter((row) => withLikely || !row.like);
   if (!rows.length) throw new Refuse(400, "There is nothing to add in this file.");
   const { org } = member;

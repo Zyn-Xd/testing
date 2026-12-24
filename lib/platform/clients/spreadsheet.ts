@@ -55,9 +55,9 @@ export async function exportCsv({ org, role }: Member, filters?: Omit<Filters, "
 type Row = { client: ClientInput; status: ClientStatus; contact: ContactInput | null; billing: Billing | null };
 
 /** Reads the file and checks every row, without saving anything. */
-async function check({ org, role }: Member, file: unknown) {
-  const table = readTable(file, headings, columns, "client");
+async function check({ org, role }: Member, file: unknown, matched?: unknown) {
   const mayMoney = can(role, "money");
+  const table = readTable(file, headings, columns, "client", { matched, hidden: mayMoney ? [] : money });
 
   // Existing clients and earlier rows, by each thing that could show they are the same.
   const known = new Map<string, string>();
@@ -96,15 +96,15 @@ async function check({ org, role }: Member, file: unknown) {
     ready.push({ client, status, contact, billing, like: why });
     return { ...shown, like: why };
   });
-  const preview: Preview = { rows, ignored: table.ignored, noMoney: !mayMoney && money.some((key) => table.found.includes(key)) };
+  const preview: Preview = { rows, ignored: table.ignored, noMoney: !mayMoney && money.some((key) => table.found.includes(key)), ...table.matching };
   return { preview, ready };
 }
 
-export const previewImport = async (member: Member, file: unknown) => (await check(member, file)).preview;
+export const previewImport = async (member: Member, file: unknown, matched?: unknown) => (await check(member, file, matched)).preview;
 
 /** Adds every row without a problem. Rows that look like someone already here are only added when asked. */
-export async function importCsv(member: Member, file: unknown, withLikely: boolean) {
-  const { preview, ready } = await check(member, file);
+export async function importCsv(member: Member, file: unknown, withLikely: boolean, matched?: unknown) {
+  const { preview, ready } = await check(member, file, matched);
   const rows = ready.filter((row) => withLikely || !row.like).map((row) => ({ ...row, id: newId(), contactId: newId() }));
   if (!rows.length) throw new Refuse(400, "There is nothing to add in this file.");
   const { org } = member;
