@@ -13,7 +13,7 @@ You need Node 22.13 or newer. On Windows, keep this folder somewhere with a shor
 3. `npm run db:local` (answer yes)
 4. `npm run dev`, then open the address it shows. Make an account at `/join` to start a workspace. The sample site's private page is at `/admin`.
 
-`npm run types` checks the code. `npm test` checks the server while `npm run dev` is running.
+`npm run typecheck` checks the code, and `npm run test:quick` runs the tests that need no running site, in seconds. `npm run types` also remakes the types for the database. `npm test` checks the server while `npm run dev` is running.
 It clears the test data on your computer first, never the data online.
 `npm run test:platform` checks the platform. If a test says the database is locked, run that file again on its own.
 

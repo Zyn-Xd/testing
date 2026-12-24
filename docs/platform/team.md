@@ -11,6 +11,7 @@ People, invites, roles, settings, history, announcements and notifications for a
 | `.../team/branches` | Owners and managers | Offices of one agency, with this year’s figures for each. See `lib/platform/branches.ts` |
 | `.../team/notices` | Everyone | Your own notifications |
 | `.../team/history` | Owners and managers | The `activity` table, with filters and pages. Its lines can mention money, so others can't see it |
+| `.../team/links` | Owners and managers | Every private link that still works, from every module (`links.ts`). Add a new kind of link there |
 | `.../team/settings` | Owners and managers | Name, currency, timezone, address. Handing over and deleting are for owners |
 | `/s/team/<token>` | Anyone with the link | Accept an invite, or make an account to accept it |
 | `/account` | Anyone signed in | Name, email, password, devices, data, deleting the account |
@@ -52,7 +53,5 @@ await env.DB.batch([
 ## Not done
 
 - A branch is a label for filtering and figures. It doesn’t limit what anyone can see.
-
-- No email: invite links are copied by hand, email changes aren't confirmed, and there's no "forgot password".
-- A device has no name until it opens `/account` once, because sessions are made without one.
+- No email: invite links are copied by hand, email changes aren't confirmed, and a forgotten password needs a recovery code.
 - Someone's name stays in history lines about them after they delete their account.

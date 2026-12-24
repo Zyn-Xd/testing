@@ -23,6 +23,22 @@ Files, comments and team tasks; To do; applications from the website; models' ow
 
 All of these only add tables, columns, indexes and one replaced trigger (0118). None changes or removes saved data.
 
+## Added in the third round
+
+| Area | What | Migration |
+| --- | --- | --- |
+| Saving | Bookings, clients and models refuse to save over someone else's newer change. Forms ask before you leave with unsaved changes | none |
+| Bookings | Put an option first by hand, the list as a spreadsheet, the board for one model or branch | none |
+| Castings | Copying, a running order to print, giving out free times, a calendar file, shortlisting a client's yeses, deadlines on To do, people as a spreadsheet | none |
+| Contracts | Change who a draft is about, the list as a spreadsheet, a template from another one | none |
+| Models | Photos chosen for the comp card, earlier work, turning 18 on To do, order of the roster, exporting a search | 0120 |
+| Clients | Exporting a search | none |
+| Money | Who owes what by lateness, reminders to send yourself, expenses by category | none |
+| Team | A list of every open private link, a new link for an open invite, devices named at sign-in, a nudge about recovery codes | none |
+| Website | Finding a model by name, sitemaps in `robots.txt`, structured data for news and breadcrumbs | none |
+| Everywhere | Tab titles that name the record, error pages for visitors, a skip link, `/api/health` | none |
+| Tests | Who may use every address, form checks, the migrations run on an empty database, `npm run test:quick` | none |
+
 ## Left out, and why
 
 - **Sending email, taking card payments, reminders at a set time.** They need an account with another company, or something that runs by itself. Until then links are copied, and what's due shows on To do.

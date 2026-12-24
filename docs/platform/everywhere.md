@@ -11,6 +11,12 @@ These read from every module, so they are the first to break when a table change
 | Backup | `lib/platform/team/backup.ts` | Every table in `tables.ts`. Owners only |
 | Help, `/help` | `app/studio/[org]/help/page.tsx` | Nothing. Change its answers when you change how something works |
 
+## Shared pieces for pages
+
+- `components/studio/pick.tsx`: the menu for every form. `components/studio/pages.tsx`: links to the pages either side of a list.
+- `recordTitle` in `lib/platform/tab.ts`: the tab's title for a page about one record.
+- `/api/health`: 200 while the site and its database answer, 503 when they don't.
+
 ## Adding to them
 
 - **Search:** add a group with its SQL. Leave out anything the member can't see, instead of hiding the result: a result that is missing still tells someone their guess was right.

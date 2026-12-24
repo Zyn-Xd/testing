@@ -60,6 +60,7 @@ In a list for picking a client, leave out archived ones. That leaves out merged 
 - The preview saves nothing. Rows with a problem are always left out. Rows that look like someone already here, or an earlier row, are left out unless asked for.
 - Billing columns are skipped for people without `money`, and the preview says so. They are left out of their exports too.
 - Export puts an apostrophe before text a spreadsheet would run as a formula. Import takes it off again.
+- With a search or filters on, only what they find is exported.
 - Only the main contact is exported. Other contacts, the log and follow-ups are not.
 
 ## Limits

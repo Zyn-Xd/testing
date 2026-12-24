@@ -19,6 +19,8 @@ It lives in `lib/platform/money/sums.ts`, and the database checks it too. Quanti
 - A payment can't be more than is owed, and refunds can't be more than was paid. One entered by mistake can be deleted, which is noted in the history.
 - Commission comes out of the model's fee. Their share counts from the day the invoice is issued, before tax and after credits. Payments to a model can't be more than they're owed, so advances can't be recorded.
 - A client's statement (`client-statement.ts`) lists issued invoices, credit notes, payments and refunds with a running balance, one for each currency. It includes clients merged into this one. Void invoices are left out.
+- Who owes what (`/money/owed`) adds up issued invoices by client and by how late they are.
+- A late invoice offers a reminder (`reminder.ts`) to change and send from your own mail app. It gets firmer after 30 days, and never mentions charges or the law.
 - An expense to charge on can be on one live invoice, and is fixed while it's there.
 - An issued invoice can repeat (`repeats.ts`). Nothing runs by itself: on the day it shows in To do, and one press makes the next draft. Costs charged on are left out of copies, because each can be charged once.
 - Private links are kept only as a hash, end after 7 to 365 days, and can be cancelled. A quote can be answered once.
@@ -31,7 +33,7 @@ Triggers keep the rules that two requests at once could break. Their messages be
 
 ## Addresses
 
-Pages under `/studio/<handle>/money`: overview, `invoices`, `quotes`, `documents/<id>`, `expenses`, `models`, `models/<id>`, `settings`. Shared documents are at `/s/money/<token>`.
+Pages under `/studio/<handle>/money`: overview, `invoices`, `quotes`, `documents/<id>`, `expenses`, `owed`, `models`, `models/<id>`, `settings`. Shared documents are at `/s/money/<token>`.
 
 API under `/api/studio/<handle>/money`:
 
@@ -52,7 +54,7 @@ A client answers a quote with `POST /api/s/money/<token>`.
 ## Not done
 
 - **Card payments.** They'd need an account with a payment company, its secret key on the server, a page of theirs for typing card details (never ours), and an address where they report payments. That address must check their signature, ignore repeats, and match amounts to invoices. Refunds would go through them too.
-- Sending by email, and reminders for late invoices.
+- Sending by email. Reminders are written for you, but you send them.
 - Discounts or lines below zero, a starting number other than 1, and receipt pictures.
 - Tax on the model's own share, and tax reports.
 - More than one currency. Documents keep the currency they were made in, but the overview and models’ statements add everything together, so a workspace shouldn't change currency once it has invoices.

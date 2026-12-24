@@ -47,6 +47,8 @@ The primary key of `site_enquiries` is what makes a message become an enquiry on
 
 `site_models.board` groups models for visitors, such as Women or New faces. With two or more boards in a section, links above it filter the list (`?board=`). It is not the team's own tags, which stay private.
 
+A section with 12 models or more has a box to find one by name (`?find=`). It is a plain form, so it works without JavaScript.
+
 `site_models.page` is a separate choice, off for everyone until staff turn it on. It gives the model a page at `/m/<handle>/model/<id>` and makes all their portfolio photos public, including ones added later. Digitals never are. Measurements show there only with `sizes`. Only models with a page are linked, are next to each other on those pages, and are in the sitemap. Without a portfolio photo there is no page.
 
 ## Styles
@@ -63,4 +65,3 @@ An opening with words only, on a page that also has a models section with at lea
 
 - No custom domains, and no email when a message arrives.
 - `<html lang>` comes from the shared layout and follows the visitor's browser. The site sets the right language on its own content.
-- `robots.txt` doesn't list these sitemaps, so each workspace has to give its own to search engines.

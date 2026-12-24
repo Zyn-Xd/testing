@@ -15,6 +15,7 @@ Castings run from a client's brief to a booking. Packages show a client some mod
 - **Booking**: everyone chosen becomes one `jobs` enquiry with `job_models`, and the casting closes. This happens once. If the booking is later deleted, the casting can be opened and booked again. Fees start at 0.
 - **Copying**: a copy is a draft with the same client, brief and roles. Dates, people, notes and appointments stay behind.
 - **Packages**: up to 60 models in order. The title, message and notes are written for the client and shown to them. Each package has up to 20 private links, which last 1 to 90 days. Each link has its own answers.
+- **As a spreadsheet** (`export.ts`, `/<id>/export`): who is up for each role, their answer, score and appointment. Notes are left out.
 
 ## Private links
 
