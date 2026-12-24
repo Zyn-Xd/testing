@@ -54,6 +54,11 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: about(row, `ends ${shortDay(row.day!)}`), path: `models/${row.client_id}/consents`, late: false }),
   },
   {
+    key: "stays", needs: "money", title: "Stays without the price told", why: "They begin within 7 days. Tell the model what a night costs before they arrive, then note the day.", until: 7,
+    sql: `SELECT ${columns({ id: "s.id", name: "m.name", note: "a.name", day: "s.from_on", client_id: "a.id" })} FROM apartment_stays s JOIN apartments a ON a.id = s.apartment_id JOIN models m ON m.id = s.model_id WHERE s.org_id = ?1 AND s.told_on IS NULL AND s.night_price > 0 AND s.from_on BETWEEN ?2 AND ?3 ORDER BY s.from_on, m.name`,
+    read: (row) => ({ id: row.id, name: row.name, note: about(row, `from ${shortDay(row.day!)}`), path: `apartments/${row.client_id}`, late: false }),
+  },
+  {
     key: "castings", needs: "read", title: "Casting deadlines", why: `Open castings the client wants answers for within ${CASTING_DAYS} days, or that are late. Close them once they’re settled.`, until: CASTING_DAYS,
     sql: `SELECT ${columns({ id: "k.id", name: "k.title", note: "c.name", day: "k.deadline" })} FROM castings k LEFT JOIN clients c ON c.id = k.client_id AND c.org_id = k.org_id WHERE k.org_id = ?1 AND k.status = 'open' AND k.deadline <= ?3 ORDER BY k.deadline, k.id`,
     read: (row, today) => ({ id: row.id, name: row.name, note: about(row, `${row.day! < today ? "was due" : "due"} ${shortDay(row.day!)}`), path: `castings/${row.id}`, late: row.day! < today }),

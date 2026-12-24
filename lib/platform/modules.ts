@@ -1,6 +1,6 @@
 import type { Permission } from "./permissions";
 
-export type ModuleIcon = "home" | "todo" | "calendar" | "people" | "model" | "casting" | "money" | "contract" | "report" | "site" | "team" | "help";
+export type ModuleIcon = "home" | "todo" | "calendar" | "people" | "model" | "casting" | "money" | "contract" | "report" | "site" | "team" | "help" | "bed" | "search" | "camera" | "clock";
 export type Module = { path: string; name: string; needs: Permission; ready: boolean; group: "" | "Work" | "Business" | "Workspace"; icon: ModuleIcon };
 
 /** Every part of the studio, in menu order. `ready` turns on the menu link once its page exists. */
@@ -11,6 +11,7 @@ export const modules: Module[] = [
   { path: "castings", name: "Castings", needs: "read", ready: true, group: "Work", icon: "casting" },
   { path: "models", name: "Models", needs: "read", ready: true, group: "Work", icon: "model" },
   { path: "clients", name: "Clients", needs: "read", ready: true, group: "Work", icon: "people" },
+  { path: "apartments", name: "Apartments", needs: "read", ready: true, group: "Work", icon: "bed" },
   { path: "money", name: "Money", needs: "money", ready: true, group: "Business", icon: "money" },
   { path: "contracts", name: "Contracts", needs: "read", ready: true, group: "Business", icon: "contract" },
   { path: "reports", name: "Reports", needs: "money", ready: true, group: "Business", icon: "report" },
