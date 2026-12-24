@@ -2,6 +2,7 @@
 export const places = [
   { path: "", name: "Home" },
   { path: "work", name: "Work" },
+  { path: "messages", name: "Messages" },
   { path: "calendar", name: "Calendar" },
   { path: "pay", name: "Pay" },
   { path: "profile", name: "Profile" },

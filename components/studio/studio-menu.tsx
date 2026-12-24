@@ -8,9 +8,12 @@ import { MenuIcon } from "./menu-icon";
 import { SearchButton, StudioSearch } from "./search";
 import { useSend } from "./use-send";
 
-type Links = Pick<Module, "path" | "name" | "group" | "icon">[];
-type Props = { name: string; handle: string; person: string; links: Links };
+type LinkTo = Pick<Module, "path" | "name" | "group" | "icon"> & { count?: number };
+type Props = { name: string; handle: string; person: string; links: LinkTo[] };
 const row = "flex min-h-11 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left font-semibold text-soft transition-colors hover:bg-ink/6 hover:text-ink lg:min-h-9";
+
+/** How many are new. Read out as words, since a bare number says little. */
+const Count = ({ n }: { n: number }) => <span className="ml-auto rounded-full bg-ink px-2 text-sm text-page"><span aria-hidden>{n > 99 ? "99+" : n}</span><span className="sr-only">{`, ${n} new`}</span></span>;
 
 /** Down the side on a computer, behind a Menu button on a phone. */
 export function StudioMenu(props: Props) {
@@ -48,7 +51,7 @@ function Links({ handle, person, links, path }: Props & { path: string }) {
             {group && <p className="px-2.5 pb-1 text-sm text-soft">{group}</p>}
             <ul>
               {links.filter((link) => link.group === group).map((link) => (
-                <li key={link.path}><Link href={link.path ? `${base}/${link.path}` : base} aria-current={isOpen(link.path) ? "page" : undefined} className={`${row} aria-[current]:bg-field aria-[current]:text-ink aria-[current]:shadow-[0_1px_2px_#0002]`}><MenuIcon name={link.icon} />{link.name}</Link></li>
+                <li key={link.path}><Link href={link.path ? `${base}/${link.path}` : base} aria-current={isOpen(link.path) ? "page" : undefined} className={`${row} aria-[current]:bg-field aria-[current]:text-ink aria-[current]:shadow-[0_1px_2px_#0002]`}><MenuIcon name={link.icon} />{link.name}{Boolean(link.count) && <Count n={link.count!} />}</Link></li>
               ))}
             </ul>
           </div>

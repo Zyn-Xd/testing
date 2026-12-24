@@ -83,8 +83,9 @@ See `model-accounts.md`. 0134 also adds columns to files and accounts. None chan
 | Money | Quotes to accept, invoices and a statement in a client's account, for the people the agency chooses | none |
 | Contracts | Contracts to read in a client's account | none |
 | Clients | Asking for a booking, and asking to confirm or let go of held dates | 0139 |
+| Inbox | Messages with models and clients who have an account, one at a time or to a whole booking | 0140 |
 
-See `client-accounts.md`. These add tables, triggers and one column on `packages`. None changes or removes saved data.
+See `client-accounts.md` and `talks.md`. These add tables, triggers and one column on `packages`. None changes or removes saved data.
 
 ## Left out, and why
 

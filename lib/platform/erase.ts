@@ -45,6 +45,7 @@ export async function eraseModel(member: Member, id: string) {
        AND (job_id IN (SELECT job_id FROM job_models WHERE org_id = ?1 AND model_id = ?2) OR job_id IN (SELECT job_id FROM booking_options WHERE org_id = ?1 AND model_id = ?2))`,
     ).bind(orgId, id, GONE.models, model.name),
     env.DB.prepare("DELETE FROM team_notices WHERE org_id = ?1 AND announcement_id IS NULL AND (path = 'models/' || ?2 OR substr(text, 1, length(?3) + 1) = ?3 || ' ')").bind(orgId, id, model.name),
+    env.DB.prepare("DELETE FROM team_notices WHERE org_id = ?1 AND path IN (SELECT 'inbox/' || id FROM talks WHERE org_id = ?1 AND model_id = ?2)").bind(orgId, id),
     env.DB.prepare("DELETE FROM package_answers WHERE org_id = ? AND model_id = ?").bind(orgId, id),
     env.DB.prepare("DELETE FROM applications WHERE org_id = ? AND model_id = ?").bind(orgId, id),
   ]);
@@ -65,6 +66,7 @@ export async function eraseClient(member: Member, id: string) {
   await erase(member, "clients", id, [
     env.DB.prepare(`UPDATE activity SET subject = ?3, subject_id = NULL WHERE org_id = ?1 AND subject_id IN ${same}`).bind(orgId, id, GONE.clients),
     env.DB.prepare("DELETE FROM team_notices WHERE org_id = ?1 AND path IN ('clients/' || ?2, 'clients/asks?client=' || ?2)").bind(orgId, id),
+    env.DB.prepare("DELETE FROM team_notices WHERE org_id = ?1 AND path IN (SELECT 'inbox/' || id FROM talks WHERE org_id = ?1 AND client_id = ?2)").bind(orgId, id),
     env.DB.prepare(`DELETE FROM site_messages WHERE org_id = ?1 AND id IN (SELECT message_id FROM site_enquiries WHERE org_id = ?1 AND client_id IN ${same})`).bind(orgId, id),
     env.DB.prepare(`UPDATE activity SET action = 'merged a client into' WHERE org_id = ?1 AND subject_id IS NULL AND subject = ?3 AND action LIKE 'merged % into' AND ?2 = ?2`).bind(orgId, id, GONE.clients),
     env.DB.prepare("DELETE FROM clients WHERE org_id = ?1 AND id IN (SELECT from_id FROM client_merges WHERE org_id = ?1 AND into_id = ?2)").bind(orgId, id),

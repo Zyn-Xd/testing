@@ -7,10 +7,10 @@ import { Pick } from "../pick";
 import { Area, Button, ButtonLink, Input, Problem } from "../ui";
 import { useSend } from "../use-send";
 
-type Props = { handle: string; today: string; writing: Writing; templates: Template[] };
+type Props = { handle: string; today: string; writing: Writing; templates: Template[]; /** Who can read a message in their own account, as "model:<id>" or "client:<id>". */ inAccount: string[] };
 
-/** Fills a template for one person, then hands it to the reader's own mail app. We send nothing. */
-export function Writer({ handle, today, writing, templates }: Props) {
+/** Fills a template for one person, then hands it to the reader's own mail app, or sends it to an account here. We send no email. */
+export function Writer({ handle, today, writing, templates, inAccount }: Props) {
   const { send, busy, problem } = useSend();
   const [to, setTo] = useState(writing.people[0]?.key ?? "");
   const [chosen, setChosen] = useState("");
@@ -39,6 +39,13 @@ export function Writer({ handle, today, writing, templates }: Props) {
   const left = [...new Set([...fill(subject, {}).empty, ...fill(body, {}).empty])];
   const link = person && mailLink(person.email, subject, body);
   const copy = () => navigator.clipboard.writeText(`${subject}\n\n${body}`).then(() => setSaid("Copied."), () => setSaid("Copying didn’t work. Select the words and copy them yourself."));
+  // A contact at a client reads messages in the client's account.
+  const account = person && inAccount.find((one) => one === (/^(client|contact):/.test(person.key) ? `client:${writing.client_id}` : person.key));
+  const sendThere = async () => {
+    const [kind, id] = account!.split(":");
+    const made = await send<{ id: string }>("POST", `${handle}/inbox`, { [`${kind}s`]: [id], subject, body, job_id: writing.about === "job" ? writing.id : null }, false);
+    if (made) location.assign(`/studio/${handle}/inbox/${made.id}`);
+  };
   const note = async () => {
     if (await send("POST", `${handle}/clients/${writing.client_id}/log`, { kind: "email", day: today, summary: `${person ? `To ${person.name}: ` : ""}${subject}\n\n${body}`.slice(0, 4000) })) setSaid("Noted on the client’s page.");
   };
@@ -56,11 +63,12 @@ export function Writer({ handle, today, writing, templates }: Props) {
       <Problem>{problem}</Problem>
       <div className="flex flex-wrap items-center gap-2.5">
         {link && <ButtonLink look="red" href={link}>Open in your mail app</ButtonLink>}
+        {account && <Button disabled={busy || !subject.trim() || !body.trim()} onClick={sendThere}>Send in their account</Button>}
         <Button look="quiet" icon="copy" onClick={copy}>Copy</Button>
         {writing.client_id && <Button look="quiet" disabled={busy || !body.trim()} onClick={note}>Note it on the client’s page</Button>}
         <span role="status">{said}</span>
       </div>
-      <p className="text-soft">Nothing is sent from here. Your mail app sends it, from your own address.</p>
+      <p className="text-soft">{account ? "“Send in their account” puts it in your Inbox and in theirs. Email isn’t sent from here: your mail app does that, from your own address." : "Nothing is sent from here. Your mail app sends it, from your own address."}</p>
     </div>
   );
 }

@@ -132,6 +132,11 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: "site/messages", late: false }),
   },
   {
+    key: "talks", needs: "write", title: "Messages to answer", why: "They wrote last. Answer, or put the conversation away.",
+    sql: `SELECT ${columns({ id: "t.id", name: "coalesce(m.name, c.name)", note: "t.subject" })} FROM talks t LEFT JOIN models m ON m.id = t.model_id LEFT JOIN clients c ON c.id = t.client_id WHERE t.org_id = ?1 AND t.closed_at IS NULL AND t.last_side = 'them' AND t.money <= ?4 ORDER BY t.last_at, t.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: `inbox/${row.id}`, late: false }),
+  },
+  {
     key: "asks", needs: "write", title: "Asked by clients", why: "They want a booking, or held dates confirmed or let go.",
     sql: `SELECT ${columns({ id: "x.id", name: "c.name", note: "x.title", day: "x.starts_on" })} FROM client_asks x JOIN clients c ON c.id = x.client_id WHERE x.org_id = ?1 AND x.state = 'waiting' ORDER BY x.created_at, x.id`,
     read: (row) => ({ id: row.id, name: row.name, note: row.day ? about(row, shortDay(row.day)) : (row.note ?? ""), path: "clients/asks", late: false }),

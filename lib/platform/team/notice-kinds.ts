@@ -8,6 +8,7 @@ export const noticeKinds = {
   answers: { name: "Answers from models", words: "When a model says whether they can do a job or come to a casting.", needs: "write" },
   dates: { name: "Models’ dates", words: "When a model adds or takes off days on their own page.", needs: "write" },
   applications: { name: "Applications", words: "When someone applies to join from your website.", needs: "write" },
+  talks: { name: "Messages", words: "When a model or client writes to you from their account.", needs: "write" },
   joins: { name: "New people in the team", words: "When someone you invited joins.", needs: "manage" },
 } as const satisfies Record<string, { name: string; words: string; needs: Permission }>;
 export type NoticeKind = keyof typeof noticeKinds;

@@ -7,7 +7,7 @@ import { tab } from "./ui";
 import { useSend } from "./use-send";
 
 /** The top of every page in a model's or a client's own area. The tabs scroll sideways on a phone. */
-export function AreaTop({ base, name, org, several, places }: { base: string; name: string; org: string; several: boolean; places: { path: string; name: string }[] }) {
+export function AreaTop({ base, name, org, several, places }: { base: string; name: string; org: string; several: boolean; places: { path: string; name: string; count?: number }[] }) {
   const path = usePathname();
   const { send } = useSend();
   const tabs = useRef<HTMLElement>(null);
@@ -33,7 +33,7 @@ export function AreaTop({ base, name, org, several, places }: { base: string; na
           {places.map((place) => {
             const to = place.path ? `${base}/${place.path}` : base;
             const open = place.path ? path === to || path.startsWith(`${to}/`) : path === base;
-            return <Link key={place.path} href={to} aria-current={open ? "page" : undefined} className={`${tab} flex-none`}>{place.name}</Link>;
+            return <Link key={place.path} href={to} aria-current={open ? "page" : undefined} className={`${tab} flex-none`}>{place.name}{Boolean(place.count) && <span className="rounded-full bg-ink px-2 text-sm text-page"><span aria-hidden>{place.count}</span><span className="sr-only">{`, ${place.count} new`}</span></span>}</Link>;
           })}
         </nav>
       </div>

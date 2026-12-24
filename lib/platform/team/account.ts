@@ -72,17 +72,18 @@ const HISTORY = 5000;
 export async function myData(user: User) {
   const all = async (sql: string, ...values: unknown[]) => (await env.DB.prepare(sql).bind(user.id, ...values).all()).results;
   const time = (rows: Record<string, unknown>[]) => rows.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, key.endsWith("_at") && typeof value === "number" ? new Date(value).toISOString() : value])));
-  const [account, workspaces, models, clients, asks, devices, notifications, announcements, invites, history] = await Promise.all([
+  const [account, workspaces, models, clients, asks, written, devices, notifications, announcements, invites, history] = await Promise.all([
     all("SELECT name, email, created_at FROM users WHERE id = ?"),
     all("SELECT o.name, o.handle, m.role, m.created_at AS joined_at FROM members m JOIN orgs o ON o.id = m.org_id WHERE m.user_id = ?"),
     all("SELECT o.name AS agency, m.name AS model, a.who, a.created_at AS opened_at, a.seen_at FROM model_accounts a JOIN orgs o ON o.id = a.org_id JOIN models m ON m.id = a.model_id WHERE a.user_id = ?"),
     all("SELECT o.name AS agency, c.name AS client, a.created_at AS opened_at, a.seen_at FROM client_accounts a JOIN orgs o ON o.id = a.org_id JOIN clients c ON c.id = a.client_id WHERE a.user_id = ?"),
     all("SELECT o.name AS agency, x.kind, x.title, x.starts_on, x.ends_on, x.place, x.details, x.budget, x.state, x.reply, x.created_at FROM client_asks x JOIN orgs o ON o.id = x.org_id WHERE x.user_id = ?"),
+    all("SELECT o.name AS agency, t.subject, l.body, l.created_at FROM talk_lines l JOIN talks t ON t.id = l.talk_id JOIN orgs o ON o.id = l.org_id WHERE l.user_id = ? AND l.side = 'them' ORDER BY l.created_at"),
     all("SELECT d.name, d.seen_at, s.expires_at FROM user_sessions s LEFT JOIN account_devices d ON d.hash = s.hash WHERE s.user_id = ?"),
     all("SELECT o.name AS workspace, n.text, n.created_at, n.read_at FROM team_notices n JOIN orgs o ON o.id = n.org_id WHERE n.user_id = ? ORDER BY n.created_at"),
     all("SELECT o.name AS workspace, a.title, a.body, a.created_at FROM team_announcements a JOIN orgs o ON o.id = a.org_id JOIN members m ON m.org_id = o.id AND m.user_id = a.user_id WHERE a.user_id = ? ORDER BY a.created_at"),
     all("SELECT o.name AS workspace, i.email, i.role, i.created_at, i.expires_at FROM team_invites i JOIN orgs o ON o.id = i.org_id JOIN members m ON m.org_id = o.id AND m.user_id = i.created_by WHERE i.created_by = ? ORDER BY i.created_at"),
     all("SELECT o.name AS workspace, a.action, a.subject, a.created_at FROM activity a JOIN orgs o ON o.id = a.org_id JOIN members m ON m.org_id = o.id AND m.user_id = a.user_id WHERE a.user_id = ? ORDER BY a.created_at DESC LIMIT ?", HISTORY),
   ]);
-  return { made_at: new Date().toISOString(), account: time(account)[0], workspaces: time(workspaces), model_accounts: time(models), client_accounts: time(clients), client_requests: time(asks), devices: time(devices), notifications: time(notifications), announcements: time(announcements), invites: time(invites), history: time(history), history_note: `The newest ${HISTORY} lines, from workspaces you’re still in.` };
+  return { made_at: new Date().toISOString(), account: time(account)[0], workspaces: time(workspaces), model_accounts: time(models), client_accounts: time(clients), client_requests: time(asks), messages: time(written), devices: time(devices), notifications: time(notifications), announcements: time(announcements), invites: time(invites), history: time(history), history_note: `The newest ${HISTORY} lines, from workspaces you’re still in.` };
 }
