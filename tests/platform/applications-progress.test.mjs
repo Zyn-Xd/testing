@@ -41,4 +41,6 @@ test("an application is shortlisted, given a meeting and accepted with the team'
   await save(200, { stage: "meeting", meet_on: addDays(today, 40) }, booker.call, me, max);
   await save(200, { stage: "shortlist" }, booker.call, me, max);
   assert.equal(sql("SELECT meet_on FROM applications WHERE id = ?", max)[0].meet_on, null, "leaving the step forgets the meeting");
+  await save(200, { stage: "" }, booker.call, me, max);
+  assert.equal(sql("SELECT stage FROM applications WHERE id = ?", max)[0].stage, "", "someone can go back to no step");
 });
