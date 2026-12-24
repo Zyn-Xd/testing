@@ -2,12 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Figures } from "@/components/studio/money/parts";
 import { ChargeForm, DeleteCharge } from "@/components/studio/money/charge-form";
+import { BankCard } from "@/components/studio/money/bank-card";
 import { DeletePayout, PayoutForm } from "@/components/studio/money/payout-form";
 import { PrintStyle } from "@/components/studio/money/print";
 import { PrintButton } from "@/components/studio/print-button";
-import { Card, Empty, PageHead, Table } from "@/components/studio/ui";
+import { ButtonLink, Card, Empty, PageHead, Table } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
 import { chargeNames } from "@/lib/platform/money/charge-kinds";
+import { maskedBank } from "@/lib/platform/money/bank";
 import { getStatement, readyToPay, STATEMENT_ROWS, stillOwed } from "@/lib/platform/money/payouts";
 import { getSettings, sellerFrom, todayFor } from "@/lib/platform/money/settings";
 import { hundredths, numberText } from "@/lib/platform/money/sums";
@@ -28,9 +30,10 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const seller = sellerFrom(org, await getSettings(org.id));
   return (
     <>
-      <PageHead title={model.name}><PrintButton quiet small /></PageHead>
+      <PageHead title={model.name}><ButtonLink href={`/studio/${org.handle}/money/models/${model.id}/year`} look="quiet" small>Year statement</ButtonLink><PrintButton quiet small /></PageHead>
       <PrintStyle />
       {owed > 0 && <Card title="Record a payment to them" className="mb-5"><PayoutForm handle={org.handle} modelId={model.id} suggested={ready || owed} today={today} /><p className="mt-4 text-soft">This only keeps a record. No money is moved from here.</p></Card>}
+      <BankCard name={model.name} bank={await maskedBank(org.id, model.id)} path={`${org.handle}/money/bank/${model.id}`} now={Date.now()} />
       <Card title="Advances and costs" className="mb-5"><p className="mb-4 max-w-[68ch] text-soft">Money you gave them early, or paid for them and agreed to take back. Only take off what your agreement with them allows. Adding it here doesn’t add it to your own expenses.</p><ChargeForm handle={org.handle} modelId={model.id} today={today} /></Card>
       <article id="paper" className="grid gap-5">
         <p className="font-semibold">Statement for {model.name} from {seller.name}, {dayName(today)}</p>

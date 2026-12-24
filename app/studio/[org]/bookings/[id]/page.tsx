@@ -13,6 +13,7 @@ import { StatusBadge } from "@/components/studio/bookings/status-badge";
 import { StatusMoves } from "@/components/studio/bookings/status-moves";
 import { Comments } from "@/components/studio/comments";
 import { Files } from "@/components/studio/files";
+import { WrapUp } from "@/components/studio/shoots/wrap-up";
 import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { addDays, datesText, optionRuns, rankName, todayIn } from "@/lib/platform/bookings/days";
 import { type Busy, busyOn } from "@/lib/platform/bookings/free";
@@ -24,11 +25,13 @@ import type { Booking } from "@/lib/platform/bookings/types";
 import { listBranches } from "@/lib/platform/branches";
 import { listCore } from "@/lib/platform/core";
 import { talkAbout } from "@/lib/platform/comments";
+import { bookingWarnings } from "@/lib/platform/money/credit-terms";
 import { listFiles } from "@/lib/platform/files/files";
 import { facesOf } from "@/lib/platform/models/faces";
 import { askOn } from "@/lib/platform/clients/asks";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
+import { wrapUp } from "@/lib/platform/shoots/wrap-up";
 import { recordTitle } from "@/lib/platform/tab";
 
 export const generateMetadata = recordTitle("jobs", "Booking");
@@ -42,7 +45,9 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
   const nobody: Busy = { away: [], booked: [] };
   const [travel, busy, faces, talk, files] = await Promise.all([travelOf(org.id, booking.id), booking.starts_on && booking.status !== "cancelled" ? busyOn(member, booking.id, booking.starts_on, booking.ends_on ?? booking.starts_on) : nobody, facesOf(org, booking.models.map((m) => m.model_id)), talkAbout(member, "job", booking.id), canWrite ? listFiles(member, "job", booking.id) : []]);
   const today = todayIn(org.timezone);
+  const credit = canWrite && (booking.status === "enquiry" || booking.status === "option") ? await bookingWarnings(member, booking.client_id) : [];
   const asked = canWrite && booking.status === "option" ? await askOn(member, booking.id) : null;
+  const missing = await wrapUp(member, booking, today);
   const base = `/studio/${org.handle}/bookings`;
   const path = `${org.handle}/bookings/${booking.id}`;
   const away = busy.away.filter((dates) => booking.models.some((m) => m.model_id === dates.model_id));
@@ -61,6 +66,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
         <ButtonLink look="quiet" href={`${base}/${booking.id}/sheet`}>Call sheet</ButtonLink>
         {booking.starts_on && <ButtonLink look="quiet" icon="calendar" href={`/api/studio/${path}/calendar`}>Calendar file</ButtonLink>}
         {can(role, "money") && booking.models.length > 0 && <ButtonLink look="quiet" href={`${base}/${booking.id}/memos`}>Deal memos</ButtonLink>}
+        {can(role, "money") && <ButtonLink look="quiet" href={`/studio/${org.handle}/money/bookings/${booking.id}`}>What it made</ButtonLink>}
         {booking.models.length > 0 && <ButtonLink look="quiet" href={`${base}/${booking.id}/hours`}>Hours</ButtonLink>}
         {canWrite && <ButtonLink look="quiet" href={`/studio/${org.handle}/messages/write?job=${booking.id}`}>Write a message</ButtonLink>}
         {canWrite && booking.models.length > 1 && <ButtonLink look="quiet" href={`/studio/${org.handle}/inbox/new?job=${booking.id}`}>Message everyone</ButtonLink>}
@@ -88,8 +94,9 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
           </div>
         )}
         {canWrite && branches.length > 0 && <BranchPick handle={org.handle} kind="jobs" id={booking.id} now={booking.branch_id} branches={branches} />}
-        {canWrite && <StatusMoves key={booking.status} path={path} status={booking.status} today={today} warnings={[...away.map(awayText), ...behind]} />}
+        {canWrite && <StatusMoves key={booking.status} path={path} status={booking.status} today={today} warnings={[...credit, ...away.map(awayText), ...behind]} />}
       </div>
+      {missing && <div className="mb-5"><WrapUp handle={org.handle} missing={missing} /></div>}
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <Details booking={booking} branch={branches.length ? (branches.find(({ id }) => id === booking.branch_id)?.name ?? "") : null} />
         <Card title="Models"><ModelsPart path={path} status={booking.status} today={today} currency={org.currency} canWrite={canWrite} canMoney={can(role, "money")} models={booking.models} faces={faces} options={booking.options} optionUntil={booking.option_until} others={others} /></Card>
@@ -103,7 +110,7 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
           </div>
         </Card>
         {canWrite && <Card title="Share the call sheet"><ShareLinks path={path} links={booking.shares} today={today} suggested={afterwards > today ? afterwards : addDays(today, 7)} /></Card>}
-        {canWrite && <Files handle={org.handle} about="job" record={booking.id} files={files} today={today} canMoney={can(role, "money")} />}
+        {canWrite && <div id="files" className="scroll-mt-6"><Files handle={org.handle} about="job" record={booking.id} files={files} today={today} canMoney={can(role, "money")} /></div>}
         <Comments {...talk} handle={org.handle} about="job" record={booking.id} me={member.user.id} timezone={org.timezone} canWrite={canWrite} canManage={can(role, "manage")} />
         <History booking={booking} timezone={org.timezone} />
       </div>

@@ -17,7 +17,7 @@ export async function mergeClients(member: Member, keep: Client, from: Client) {
     run("UPDATE client_contacts SET client_id = ?1 WHERE client_id = ?2 AND org_id = ?3"),
     run("UPDATE client_log SET client_id = ?1 WHERE client_id = ?2 AND org_id = ?3"),
     run("UPDATE client_tasks SET client_id = ?1 WHERE client_id = ?2 AND org_id = ?3"),
-    ...["jobs", "castings", "packages", "money_expenses", "contract_documents", "site_enquiries", "files", "comments", "client_asks", "talks"].map((table) => run(`UPDATE ${table} SET client_id = ?1 WHERE client_id = ?2 AND org_id = ?3`)),
+    ...["jobs", "castings", "packages", "money_expenses", "contract_documents", "site_enquiries", "files", "comments", "client_asks", "talks", "own_reports"].map((table) => run(`UPDATE ${table} SET client_id = ?1 WHERE client_id = ?2 AND org_id = ?3`)),
     // Issued invoices and quotes never change, so reports and statements find their client through client_merges.
     run("UPDATE money_documents SET client_id = ?1 WHERE client_id = ?2 AND org_id = ?3 AND state = 'draft'"),
     // Notices name the client in their address, which is also how they're found when a client is erased.
@@ -54,6 +54,9 @@ export async function mergeClients(member: Member, keep: Client, from: Client) {
         `UPDATE client_billing AS k SET address = CASE WHEN k.address = '' THEN f.address ELSE k.address END, tax_number = CASE WHEN k.tax_number = '' THEN f.tax_number ELSE k.tax_number END, terms_days = coalesce(k.terms_days, f.terms_days)
         FROM client_billing AS f WHERE k.client_id = ?1 AND k.org_id = ?3 AND f.client_id = ?2 AND f.org_id = ?3`,
       ),
+      // Being on stop carries over from either. A limit does too, unless the kept client has one.
+      run("INSERT INTO client_credit (client_id, org_id, credit_limit, on_stop, reason, updated_at) SELECT ?1, org_id, credit_limit, on_stop, reason, updated_at FROM client_credit WHERE client_id = ?2 AND org_id = ?3 ON CONFLICT (client_id) DO UPDATE SET credit_limit = coalesce(credit_limit, excluded.credit_limit), reason = CASE on_stop WHEN 1 THEN reason ELSE excluded.reason END, on_stop = max(on_stop, excluded.on_stop)"),
+      env.DB.prepare("DELETE FROM client_credit WHERE client_id = ? AND org_id = ?").bind(from.id, orgId),
       env.DB.prepare("UPDATE clients SET status = CASE WHEN id = ?2 THEN 'archived' ELSE status END, updated_at = ?4 WHERE id IN (?1, ?2) AND org_id = ?3").bind(keep.id, from.id, orgId, Date.now()),
       logged(member, `merged ${from.name} into`, keep.name, keep.id),
     ]);

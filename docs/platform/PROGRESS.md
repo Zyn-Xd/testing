@@ -87,12 +87,34 @@ See `model-accounts.md`. 0134 also adds columns to files and accounts. None chan
 
 See `client-accounts.md` and `talks.md`. These add tables, triggers and one column on `packages`. None changes or removes saved data.
 
+## Added in the eighth round
+
+| Area | What | Migration |
+| --- | --- | --- |
+| Shoots | Hours sent by models, counted once the agency agrees | 0141 |
+| Shoots | On my way, here and finished, with a page of today's shoots | 0142 |
+| Shoots | All travel in one place with warnings, itineraries for models, and what's missing after a booking | none |
+| Money | Paying several models at once, with their bank details, warnings about new ones, and a file for the bank | 0150 |
+| Money | Tax by quarter, a year statement for each model, and what each booking made | none |
+| Money | Credit limits and "on stop" for clients, money off a line, and a chosen first invoice number | 0151 |
+| Reports | Reports people put together themselves, goals, and a year in review | 0170, 0171 |
+| Connections | Keys that let other programs read the workspace, a guide for programmers, and a page of everything open to the outside | 0172 |
+| Imports | Bookings from a spreadsheet, and columns matched by hand | none |
+| Training | Guides with lessons, pictures, checklists and questions, or one of eight ready ones | 0180 |
+| Training | Giving guides to models by name, tag or board, or to everyone new, and seeing who has read what | 0181 |
+| Training | A plan for each model: goals, notes, levels over time, and feedback the agency can share | 0182 |
+| Website | Nine new kinds of section, a sliding photo row, and seven ready-made layouts whose placeholder words stop publishing | none |
+| Website | Drag, duplicate, hide, copy to another page, undo and redo, and a live preview at three widths | 0160 |
+| Website | Own colours with a contrast check, more styles, a shared photo for each page, and keeping a page out of search engines | none |
+| Website | Filters on public lists of models, using only what visitors can already see | none |
+
+See `site.md`, `shoots.md`, `pay-runs.md`, `connections.md` and `training.md`. None changes or removes saved data.
+
 ## Left out, and why
 
 - **Sending email, taking card payments, reminders at a set time.** They need an account with another company, or something that runs by itself. Until then links are copied, and what's due shows on To do.
 - **Roles set person by person.** There are four fixed roles. Mixed rights are easy to get wrong where fees and passports are involved.
 - **Hiding one branch's records from another.** A branch is a label for lists and figures.
 - **Restoring a backup.** The file can be downloaded, but can't be loaded back in yet.
-- **Discounts, and a starting number for invoices.** Both change rules the database checks on every invoice.
 
 Each module's own page has a "Not done" list with the smaller gaps.

@@ -10,6 +10,7 @@ import { ClientTasks } from "@/components/studio/clients/tasks";
 import { Erase } from "@/components/studio/erase";
 import { Comments } from "@/components/studio/comments";
 import { Files } from "@/components/studio/files";
+import { CreditCard } from "@/components/studio/money/credit-card";
 import { Badge, ButtonLink, Card, PageHead, Table } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
 import { billingOf, contactsOf, findClient, jobsOf, LOG_PAGE, logOf, mergedInto, pageNumber, peopleIn, tagsOf, tasksOf, todayIn } from "@/lib/platform/clients/queries";
@@ -72,6 +73,7 @@ export default async function Page({ params, searchParams }: Props) {
           <Card title="Contacts"><Contacts path={`${path}/contacts`} canWrite={canWrite} contacts={contacts} /></Card>
           {access && client.status !== "archived" && <ClientAccounts path={path} name={client.name} email={contacts.find((one) => one.main)?.email || client.email} canMoney={money} {...access} />}
           {money && <Card title="Billing"><BillingForm org={org.handle} id={id} billing={billing} /></Card>}
+          {money && <CreditCard org={org} id={id} />}
           <Card title="Bookings">
             {jobs.length ? (
               <Table label="Bookings" head={["Booking", "Starts", "Status"]}>

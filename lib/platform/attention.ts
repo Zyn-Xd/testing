@@ -32,6 +32,11 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: `${numberText("invoice", row.number)}, due ${shortDay(row.day!)}`, path: `money/documents/${row.id}`, late: true }),
   },
   {
+    key: "credit", needs: "money", title: "Clients over their credit limit", why: "They owe more than you agreed to let them. Chase it before you take on more.",
+    sql: `SELECT ${columns({ id: "k.client_id", name: "c.name" })} FROM client_credit k JOIN clients c ON c.id = k.client_id JOIN orgs o ON o.id = k.org_id WHERE k.org_id = ?1 AND c.status <> 'archived' AND k.credit_limit < (SELECT coalesce(sum(i.balance), 0) FROM money_invoices i WHERE i.org_id = ?1 AND i.state = 'issued' AND i.balance > 0 AND i.currency = o.currency AND (i.client_id = k.client_id OR i.client_id IN (SELECT from_id FROM client_merges WHERE into_id = k.client_id))) ORDER BY c.name, c.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: "", path: "money/credit", late: false }),
+  },
+  {
     key: "repeats", needs: "money", title: "Invoices to send again", why: "They repeat, and the next one is due. Open it to make the draft.",
     sql: `SELECT ${columns({ id: "d.id", name: "d.bill_name", day: "r.next_on", number: "d.number" })} FROM money_repeats r JOIN money_documents d ON d.id = r.invoice_id AND d.org_id = r.org_id WHERE r.org_id = ?1 AND r.next_on <= ?2 AND d.state = 'issued' ORDER BY r.next_on, d.number`,
     read: (row, today) => ({ id: row.id, name: row.name, note: `${numberText("invoice", row.number)}, due ${shortDay(row.day!)}`, path: `money/documents/${row.id}`, late: row.day! < today }),
@@ -137,6 +142,11 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: `inbox/${row.id}`, late: false }),
   },
   {
+    key: "training", needs: "write", title: "Guides past their day", why: "These models had a day to finish reading by. No rush: a reminder or a friendly word is enough.",
+    sql: `SELECT ${columns({ id: "x.id", name: "m.name", note: "g.title", day: "x.finish_by", client_id: "g.id" })} FROM training_given x JOIN models m ON m.id = x.model_id AND m.status <> 'archived' JOIN training_guides g ON g.id = x.guide_id AND g.state = 'published' WHERE x.org_id = ?1 AND x.finished_at IS NULL AND x.finish_by < ?2 AND EXISTS (SELECT 1 FROM model_accounts a WHERE a.model_id = m.id) ORDER BY x.finish_by, m.name, x.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: about(row, `by ${shortDay(row.day!)}`), path: `training/${row.client_id}/people`, late: false }),
+  },
+  {
     key: "asks", needs: "write", title: "Asked by clients", why: "They want a booking, or held dates confirmed or let go.",
     sql: `SELECT ${columns({ id: "x.id", name: "c.name", note: "x.title", day: "x.starts_on" })} FROM client_asks x JOIN clients c ON c.id = x.client_id WHERE x.org_id = ?1 AND x.state = 'waiting' ORDER BY x.created_at, x.id`,
     read: (row) => ({ id: row.id, name: row.name, note: row.day ? about(row, shortDay(row.day)) : (row.note ?? ""), path: "clients/asks", late: false }),
@@ -145,6 +155,11 @@ const rules: Rule[] = [
     key: "sent", needs: "write", title: "Sent by models", why: "New photos, details or measurements from their accounts. Nothing changes until you say yes.",
     sql: `SELECT ${columns({ id: "m.id", name: "m.name", number: "count(*)" })} FROM (SELECT model_id, created_at FROM model_offers WHERE org_id = ?1 UNION ALL SELECT model_id, created_at FROM model_updates WHERE org_id = ?1) x JOIN models m ON m.id = x.model_id GROUP BY m.id, m.name ORDER BY min(x.created_at), m.id`,
     read: (row) => ({ id: row.id, name: row.name, note: row.number === 1 ? "1 thing to look at" : `${row.number} things to look at`, path: "models/updates", late: false }),
+  },
+  {
+    key: "hours", needs: "write", title: "Hours to agree", why: "Models sent the hours they worked. They count once you agree.",
+    sql: `SELECT ${columns({ id: "x.id", name: "m.name", note: "j.title", day: "x.day" })} FROM sent_hours x JOIN models m ON m.id = x.model_id JOIN jobs j ON j.id = x.job_id WHERE x.org_id = ?1 AND x.state IN ('waiting', 'saving') ORDER BY x.day, m.name, x.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: about(row, shortDay(row.day!)), path: "bookings/hours", late: false }),
   },
   {
     key: "applications", needs: "write", title: "People who applied to join", why: "Sent from your website’s application form. Nobody has looked at them yet.",

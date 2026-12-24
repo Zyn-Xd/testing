@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SendPhotos } from "@/components/me/send-photos";
 import { SendSizes } from "@/components/me/send-sizes";
 import { Fold, Press, SaveForm } from "@/components/studio/save-form";
-import { Card, Input, PageHead } from "@/components/studio/ui";
+import { Card, Input, PageHead, TextLink } from "@/components/studio/ui";
 import { shortDay } from "@/lib/platform/bookings/days";
 import { MOST_OFFERS, type OwnField, ownFields, ownProfile } from "@/lib/platform/me/profile";
 import { pageModel } from "@/lib/platform/me/visit";
@@ -42,6 +42,7 @@ export default async function Page({ params }: { params: Promise<{ model: string
           </Fold>
           <p className="text-soft">For your name or date of birth, ask {org}. This doesn’t change the email you sign in with: that’s under Account.</p>
         </Card>
+        <Card title="Bank details"><p>Where {org} pays you. <TextLink href={`/${base}/bank`}>See or change them</TextLink></p></Card>
         <Card title="Your measurements">
           {measurements ? (
             <>

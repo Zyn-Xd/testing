@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ItineraryLinks } from "@/components/me/itinerary-links";
 import { Castings, Consents, Jobs, Memos, Plans } from "@/components/me/work";
 import { OwnDates } from "@/components/studio/models/own-dates";
 import { ButtonLink, Card, PageHead } from "@/components/studio/ui";
@@ -17,6 +18,7 @@ export default async function Page({ params }: { params: Promise<{ model: string
       <div className="grid gap-5">
         <Memos {...all} />
         <Jobs {...all} />
+        <ItineraryLinks base={`/me/${visit.model_id}`} jobs={work.jobs} />
         <Castings {...all} />
         <Consents {...all} />
         <Plans work={work} />

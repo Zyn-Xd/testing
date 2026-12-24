@@ -46,6 +46,7 @@ export async function eraseModel(member: Member, id: string) {
     ).bind(orgId, id, GONE.models, model.name),
     env.DB.prepare("DELETE FROM team_notices WHERE org_id = ?1 AND announcement_id IS NULL AND (path = 'models/' || ?2 OR substr(text, 1, length(?3) + 1) = ?3 || ' ')").bind(orgId, id, model.name),
     env.DB.prepare("DELETE FROM team_notices WHERE org_id = ?1 AND path IN (SELECT 'inbox/' || id FROM talks WHERE org_id = ?1 AND model_id = ?2)").bind(orgId, id),
+    env.DB.prepare("DELETE FROM team_notices WHERE org_id = ? AND path = 'training/models/' || ?").bind(orgId, id),
     env.DB.prepare("DELETE FROM package_answers WHERE org_id = ? AND model_id = ?").bind(orgId, id),
     env.DB.prepare("DELETE FROM applications WHERE org_id = ? AND model_id = ?").bind(orgId, id),
   ]);

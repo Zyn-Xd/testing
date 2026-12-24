@@ -41,6 +41,7 @@ A job made by another module may have no `booking_details` row; everything copes
 | `GET`, `POST` / | List with filters, add |
 | `GET` /calendar, `GET` /`<id>`/calendar | Calendar files |
 | `GET` /export | The filtered list as a spreadsheet |
+| `POST` /import | Bookings from a spreadsheet. See `connections.md` |
 | `GET`, `PUT`, `DELETE` /`<id>` | Read, edit, delete |
 | `POST` /`<id>`/status | Move to another status (`from`, `to`, `until`, `reason`) |
 | `POST` /`<id>`/models, `PUT`, `DELETE` /`<id>`/models/`<model>` | Add a model, set the fee, take off |
@@ -61,4 +62,3 @@ A job made by another module may have no `booking_details` row; everything copes
 - When an option runs out, the bookings behind move up but get no line in their history, because nothing runs at that moment.
 - Nothing is sent: links and calendar files are copied or downloaded by hand.
 - Extra hours are charged to the client. A model’s own agreement may price them differently, so check the invoice line before issuing it.
-- Models don’t type their own hours in.

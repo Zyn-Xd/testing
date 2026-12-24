@@ -36,8 +36,12 @@ export default async function Page({ params, searchParams }: Props) {
   return (
     <>
       <PageHead title="Bookings" note={`${total} ${total === 1 ? "booking" : "bookings"}${query.size ? " found" : ""}`}>
+        <ButtonLink look="quiet" href={`${base}/today`}>Today’s shoots</ButtonLink>
+        <ButtonLink look="quiet" href={`${base}/travel`}>Travel</ButtonLink>
         <ButtonLink look="quiet" icon="calendar" href={`/api/studio/${org.handle}/bookings/calendar?${query}`}>Calendar file</ButtonLink>
         {total > 0 && <ButtonLink look="quiet" href={`/api/studio/${org.handle}/bookings/export?${query}`}>Spreadsheet</ButtonLink>}
+        {!money && <ButtonLink look="quiet" href={`/studio/${org.handle}/reports/own`}>Reports</ButtonLink>}
+        {can(role, "write") && <ButtonLink look="quiet" href={`${base}/import`}>Import</ButtonLink>}
         {can(role, "write") && <ButtonLink look="red" href={`${base}/new`}>Add a booking</ButtonLink>}
       </PageHead>
       <Views base={base} now="List" />

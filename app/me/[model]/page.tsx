@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EntryLine } from "@/components/me/entries";
 import { Looked } from "@/components/me/looked";
+import { TodayCard } from "@/components/me/today-card";
 import { Badge, ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { agenda, unanswered } from "@/lib/platform/me/agenda";
 import { newsFor } from "@/lib/platform/me/news";
@@ -23,6 +24,7 @@ export default async function Page({ params }: { params: Promise<{ model: string
     <>
       <PageHead title={visit.who === "guardian" ? `${visit.name}’s work` : `Hello, ${visit.user.name.split(" ")[0]}`} note={shortDay(work.today)} />
       <Looked id={visit.model_id} />
+      <TodayCard visit={visit} />
       <div className="grid gap-5">
         <Card title={questions.length ? `Waiting for you (${questions.length})` : "Waiting for you"}>
           {questions.length ? (
