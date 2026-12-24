@@ -1,8 +1,13 @@
 # Model agency platform
 
-Modelling agencies run their work here: models, bookings, castings, clients, contracts, money and their own public website.
-There is also a sample portfolio site for one model, at `/demo`. Built with React, the Next.js App Router, TypeScript and Tailwind CSS.
-It runs on Cloudflare through [vinext](https://github.com/cloudflare/vinext), and saves to a Cloudflare D1 database.
+A place for modelling agencies to run their work, with a public website for each agency.
+
+- **For the agency:** models, bookings, castings, clients, contracts, training, invoices, pay runs and reports.
+- **For models:** their own account with their work, travel, hours and pay.
+- **For clients:** their own account with the models and bookings shared with them.
+- **For visitors:** each agency's own website, which the agency builds itself. There is also a sample site for one model, at `/demo`.
+
+Built with React, the Next.js App Router, TypeScript and Tailwind CSS, on [vinext](https://github.com/cloudflare/vinext). It runs on Vercel with a Turso database, or on Cloudflare with D1.
 
 ## Run it on your computer
 
@@ -13,9 +18,19 @@ You need Node 22.13 or newer. On Windows, keep this folder somewhere with a shor
 3. `npm run db:local` (answer yes)
 4. `npm run dev`, then open the address it shows. Make an account at `/join` to start a workspace. The sample site's private page is at `/admin`.
 
-`npm run typecheck` checks the code, and `npm run test:quick` runs the tests that need no running site, in seconds. `npm run types` also remakes the types for the database. `npm test` checks the server while `npm run dev` is running.
-It clears the test data on your computer first, never the data online.
-`npm run test:platform` checks the platform. If a test says the database is locked, run that file again on its own.
+After getting new code, run `npm run db:local` again, because it may need new tables. If pages stop loading, press Ctrl+C and run `npm run dev` again.
+
+## Check it
+
+| Command | What it does |
+| --- | --- |
+| `npm run typecheck` | Checks the code for mistakes |
+| `npm run test:quick` | The tests that need no running site, in seconds |
+| `npm run test:platform` | Checks the platform. Needs `npm run dev` running in another window |
+| `npm test` | Checks the sample site, also with `npm run dev` running. It clears the sample site's test data on your computer first, never the data online |
+| `npm run types` | Remakes the types for the database |
+
+If a test says the database is locked, run that file again on its own.
 
 ## Where things are
 
@@ -23,6 +38,7 @@ It clears the test data on your computer first, never the data online.
 | --- | --- |
 | `app/` | Pages and the server's addresses |
 | `components/studio/` | The agency's workspace |
+| `components/me/`, `components/client/` | Models' and clients' own accounts |
 | `components/site-builder/` | Agencies' own websites |
 | `components/site/`, `components/admin/` | The sample site and its private page |
 | `components/ui/` | Buttons, icons, form fields and motion |
@@ -30,7 +46,7 @@ It clears the test data on your computer first, never the data online.
 | `lib/` | The sample site's words, French, dates and photo spots |
 | `lib/server/` | Sign-in, saved data and checks on everything that comes in |
 | `migrations/` | The database's tables |
-| `docs/platform/` | How each module works. Start with `BUILDING.md`. `PROGRESS.md` says what was added and what is left |
+| `docs/platform/` | How each module works. Start with [BUILDING.md](docs/platform/BUILDING.md). [PROGRESS.md](docs/platform/PROGRESS.md) says what was added and what is left |
 
 ## Put it online on Vercel
 
