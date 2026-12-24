@@ -21,6 +21,12 @@ export const Thumb = ({ handle, image, className = "h-32" }: { handle: string; i
   <img src={`/m/${handle}/image/${image.id}-s`} alt={image.alt_en} width={image.width} height={image.height} loading="lazy" className={`${className} w-auto max-w-full rounded-[12px] bg-card object-cover`} />
 );
 
+/** The address of a photo in the library, or "" when there is none. */
+export function usePhoto(id: string) {
+  const { handle, images } = useLibrary();
+  return images.some((image) => image.id === id) ? `/m/${handle}/image/${id}-s` : "";
+}
+
 /** Opens the photo library in a window, to choose one or upload another. */
 export function ImagePicker({ label, value, onChange, clearable = true }: { label: string; value: string; onChange: (id: string) => void; clearable?: boolean }) {
   const { handle, images, add } = useLibrary();

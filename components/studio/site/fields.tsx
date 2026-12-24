@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import { ownPages } from "@/lib/platform/site/rules";
 import type { SiteButton } from "@/lib/platform/site/types";
 import type { Both } from "@/lib/types";
 import { Pick as Menu } from "../pick";
@@ -25,9 +26,9 @@ export const Tick = ({ label, on, onChange }: { label: string; on: boolean; onCh
 
 export type PageChoice = { id: string; name: string };
 export function ButtonFields({ value, onChange, pages }: { value: SiteButton; onChange: (value: SiteButton) => void; pages: PageChoice[] }) {
-  const kind = value.to.startsWith("page:") || !value.to ? value.to : value.to.startsWith("mailto:") ? "mailto:" : "https://";
+  const kind = /^(page|site):/.test(value.to) || !value.to ? value.to : value.to.startsWith("mailto:") ? "mailto:" : "https://";
   const known = !kind.startsWith("page:") || pages.some((p) => `page:${p.id}` === kind);
-  const options = [["", "Nowhere (no button)"], ...pages.map((p) => [`page:${p.id}`, `Page: ${p.name}`]), ["https://", "Another website"], ["mailto:", "An email address"], ...(known ? [] : [[kind, "A page that was deleted"]])] as [string, string][];
+  const options = [["", "Nowhere (no button)"], ...pages.map((p) => [`page:${p.id}`, `Page: ${p.name}`]), ...Object.entries(ownPages), ["https://", "Another website"], ["mailto:", "An email address"], ...(known ? [] : [[kind, "A page that was deleted"]])] as [string, string][];
   return (
     <fieldset className="grid gap-3">
       <legend className="mb-2 font-semibold">Button</legend>
