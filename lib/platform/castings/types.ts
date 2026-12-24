@@ -17,9 +17,9 @@ export type Slot = { id: string; person_id: string | null; person_name: string |
 export type CastingDetail = { casting: Casting; roles: Role[]; people: Person[]; notes: Note[]; slots: Slot[]; packages: { id: string; title: string }[] };
 
 export type PackageItem = { model_id: string; name: string; note: string };
-export type PackageRow = { id: string; title: string; intro: string; client_id: string | null; client_name: string | null; casting_id: string | null; casting_title: string | null };
+export type PackageRow = { shown_at: number | null; accounts: number; id: string; title: string; intro: string; client_id: string | null; client_name: string | null; casting_id: string | null; casting_title: string | null };
 export type PackageLine = { id: string; title: string; client_name: string | null; models: number; live_links: number; answered: number };
-export type PackageLink = { id: string; name: string; opens: number; expires_at: number; cancelled_at: number | null; created_at: number };
+export type PackageLink = { id: string; name: string; opens: number; expires_at: number; cancelled_at: number | null; created_at: number; account: 0 | 1 };
 export type PackageAnswer = { link_id: string; model_id: string; answer: Answer | null; comment: string };
 export type PackageDetail = { pack: PackageRow; items: PackageItem[]; links: PackageLink[]; answers: PackageAnswer[] };
 

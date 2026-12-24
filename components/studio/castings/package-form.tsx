@@ -9,7 +9,7 @@ import { useSend } from "../use-send";
 import { ModelPicker } from "./parts";
 import { Pick } from "../pick";
 
-type Start = Omit<PackageRow, "id" | "client_name" | "casting_title"> & { id?: string };
+type Start = Omit<PackageRow, "id" | "client_name" | "casting_title" | "shown_at" | "accounts"> & { id?: string };
 type Props = { handle: string; start: Start; items: PackageItem[]; models: Named[]; faces: Faces; clients: Named[]; castings: Named[]; answered?: string[] };
 
 export function PackageForm({ handle, start, items, models, faces, clients, castings, answered = [] }: Props) {

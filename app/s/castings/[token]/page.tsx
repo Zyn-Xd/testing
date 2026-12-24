@@ -24,8 +24,8 @@ export default async function Page({ params }: { params: Promise<{ token: string
           <li key={model.id} className="rounded-[28px] border-2 border-line p-5 sm:p-7">
             <h2 className="text-4xl wrap-anywhere">{i + 1}. {model.name}</h2>
             {model.note && <p className="mt-2 whitespace-pre-line wrap-anywhere">{model.note}</p>}
-            <ModelLook token={token} model={model}>
-              <ClientAnswer token={token} model={{ id: model.id, name: model.name, answer: model.answer, comment: model.comment }} />
+            <ModelLook path={`s/castings/${token}`} model={model}>
+              <ClientAnswer path={`s/castings/${token}`} model={{ id: model.id, name: model.name, answer: model.answer, comment: model.comment }} />
             </ModelLook>
           </li>
         ))}

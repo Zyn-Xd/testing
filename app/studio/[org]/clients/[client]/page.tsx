@@ -1,5 +1,6 @@
 import { Pages, toPage } from "@/components/studio/pages";
 import { notFound, redirect } from "next/navigation";
+import { ClientAccounts } from "@/components/studio/clients/accounts";
 import { BillingForm } from "@/components/studio/clients/billing-form";
 import { Contacts } from "@/components/studio/clients/contacts";
 import { Log } from "@/components/studio/clients/log";
@@ -13,6 +14,7 @@ import { Badge, ButtonLink, Card, PageHead, Table } from "@/components/studio/ui
 import { dayName } from "@/lib/format";
 import { billingOf, contactsOf, findClient, jobsOf, LOG_PAGE, logOf, mergedInto, pageNumber, peopleIn, tagsOf, tasksOf, todayIn } from "@/lib/platform/clients/queries";
 import { clientTypes } from "@/lib/platform/clients/types";
+import { listClientAccounts } from "@/lib/platform/client-area/accounts";
 import { talkAbout } from "@/lib/platform/comments";
 import { listFiles } from "@/lib/platform/files/files";
 import { can } from "@/lib/platform/permissions";
@@ -36,8 +38,8 @@ export default async function Page({ params, searchParams }: Props) {
   const canWrite = can(role, "write");
   const money = can(role, "money");
   const logPage = pageNumber((await searchParams).log);
-  const [tags, contacts, log, tasks, { jobs, total }, people, merged, billing, talk, files] = await Promise.all([
-    tagsOf(org.id, id), contactsOf(org.id, id), logOf(org.id, id, logPage), tasksOf(org.id, id), jobsOf(org.id, id), peopleIn(org.id), mergedInto(org.id, id, money), money ? billingOf(org.id, id) : null, talkAbout(member, "client", id), canWrite ? listFiles(member, "client", id) : [],
+  const [tags, contacts, log, tasks, { jobs, total }, people, merged, billing, talk, files, access] = await Promise.all([
+    tagsOf(org.id, id), contactsOf(org.id, id), logOf(org.id, id, logPage), tasksOf(org.id, id), jobsOf(org.id, id), peopleIn(org.id), mergedInto(org.id, id, money), money ? billingOf(org.id, id) : null, talkAbout(member, "client", id), canWrite ? listFiles(member, "client", id) : [], canWrite ? listClientAccounts(org.id, id) : null,
   ]);
   const today = todayIn(org);
   const path = `${org.handle}/clients/${id}`;
@@ -68,6 +70,7 @@ export default async function Page({ params, searchParams }: Props) {
         <div className="grid gap-5">
           <Comments {...talk} handle={org.handle} about="client" record={id} me={member.user.id} timezone={org.timezone} canWrite={canWrite} canManage={can(role, "manage")} />
           <Card title="Contacts"><Contacts path={`${path}/contacts`} canWrite={canWrite} contacts={contacts} /></Card>
+          {access && client.status !== "archived" && <ClientAccounts path={path} name={client.name} email={contacts.find((one) => one.main)?.email || client.email} canMoney={money} {...access} />}
           {money && <Card title="Billing"><BillingForm org={org.handle} id={id} billing={billing} /></Card>}
           <Card title="Bookings">
             {jobs.length ? (

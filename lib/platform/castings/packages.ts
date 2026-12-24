@@ -26,7 +26,7 @@ export async function listPackages(orgId: string, page: number) {
 
 async function getPackage(orgId: string, id: string): Promise<PackageRow> {
   const pack = await env.DB.prepare(
-    `SELECT p.id, p.title, p.intro, p.client_id, k.name AS client_name, p.casting_id, c.title AS casting_title
+    `SELECT p.id, p.title, p.intro, p.shown_at, p.client_id, k.name AS client_name, (SELECT count(*) FROM client_accounts a WHERE a.client_id = p.client_id) AS accounts, p.casting_id, c.title AS casting_title
     FROM packages p LEFT JOIN clients k ON k.id = p.client_id AND k.org_id = p.org_id LEFT JOIN castings c ON c.id = p.casting_id AND c.org_id = p.org_id WHERE p.id = ? AND p.org_id = ?`,
   ).bind(id, orgId).first<PackageRow>();
   if (!pack) throw new Refuse(404, "That package doesn’t exist.");
@@ -37,7 +37,7 @@ export async function packageDetail(orgId: string, id: string): Promise<PackageD
   const all = async <T>(sql: string) => (await env.DB.prepare(sql).bind(id, orgId).all<T>()).results;
   const [picked, links, answers] = await Promise.all([
     all<PackageItem>("SELECT p.model_id, m.name, p.note FROM package_models p JOIN models m ON m.id = p.model_id WHERE p.package_id = ? AND p.org_id = ? ORDER BY p.position"),
-    all<PackageLink>("SELECT id, name, opens, expires_at, cancelled_at, created_at FROM package_links WHERE package_id = ? AND org_id = ? ORDER BY created_at DESC, id"),
+    all<PackageLink>("SELECT id, name, opens, expires_at, cancelled_at, created_at, hash LIKE 'account:%' AS account FROM package_links WHERE package_id = ? AND org_id = ? ORDER BY created_at DESC, id"),
     all<PackageAnswer>("SELECT link_id, model_id, answer, comment FROM package_answers WHERE package_id = ? AND org_id = ? ORDER BY updated_at"),
   ]);
   return { pack, items: picked, links, answers };
@@ -82,9 +82,18 @@ export async function updatePackage(member: Member, id: string, input: Input) {
   await getPackage(member.org.id, id);
   const { pack, list } = await readPackage(member.org.id, input);
   await env.DB.batch([
-    env.DB.prepare("UPDATE packages SET client_id = ?, casting_id = ?, title = ?, intro = ?, updated_at = ? WHERE id = ? AND org_id = ?").bind(pack.client_id, pack.casting_id, pack.title, pack.intro, Date.now(), id, member.org.id),
+    env.DB.prepare("UPDATE packages SET shown_at = CASE WHEN client_id IS ?1 THEN shown_at END, client_id = ?1, casting_id = ?2, title = ?3, intro = ?4, updated_at = ?5 WHERE id = ?6 AND org_id = ?7").bind(pack.client_id, pack.casting_id, pack.title, pack.intro, Date.now(), id, member.org.id),
     loggedIfChanged(member, "Changed a package", pack.title, id),
     ...savePicked(member.org.id, id, list),
+  ]);
+}
+/** Puts a package in the client's account, or takes it back. Answers already given are kept either way. */
+export async function showPackage(member: Member, id: string, on: boolean) {
+  const pack = await getPackage(member.org.id, id);
+  if (on && !pack.client_id) throw new Refuse(409, "Choose a client for this package first.");
+  await env.DB.batch([
+    env.DB.prepare("UPDATE packages SET shown_at = ? WHERE id = ? AND org_id = ? AND client_id IS ? AND (shown_at IS NULL) = ?").bind(on ? Date.now() : null, id, member.org.id, pack.client_id, on ? 1 : 0),
+    loggedIfChanged(member, on ? "Showed a package to the client" : "Stopped showing a package to the client", pack.title, id),
   ]);
 }
 export async function deletePackage(member: Member, id: string) {
@@ -125,7 +134,7 @@ export async function createLink(member: Member, id: string, input: Input) {
   const [made] = await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO package_links (id, org_id, package_id, name, hash, expires_at, created_at) SELECT ?1, p.org_id, p.id, ?2, ?3, ?4, ?5 FROM packages p
-      WHERE p.id = ?6 AND p.org_id = ?7 AND (SELECT count(*) FROM package_links l WHERE l.package_id = p.id) < ?8 RETURNING id`,
+      WHERE p.id = ?6 AND p.org_id = ?7 AND (SELECT count(*) FROM package_links l WHERE l.package_id = p.id AND l.hash NOT LIKE 'account:%') < ?8 RETURNING id`,
     ).bind(newId(), name, await hashToken(token), now + days * DAY, now, id, member.org.id, MOST_LINKS),
     loggedIfChanged(member, `Made a private link for ${name}`, pack.title, id),
   ]);

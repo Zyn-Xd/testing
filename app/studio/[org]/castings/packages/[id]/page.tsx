@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DeletePackage } from "@/components/studio/castings/delete-package";
 import { PackageLinks } from "@/components/studio/castings/package-links";
 import { ShortlistYeses } from "@/components/studio/castings/shortlist-yeses";
+import { Press } from "@/components/studio/save-form";
 import { Badge, ButtonLink, Card, PageHead } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
 import { Face } from "@/components/studio/face";
@@ -66,7 +67,15 @@ export default async function Page({ params }: { params: Promise<{ org: string; 
             })}
           </ol>
         </Card>
-        <PackageLinks handle={org.handle} id={pack.id} canWrite={canWrite} links={links.map((link) => ({ id: link.id, name: link.name, opens: link.opens, state: linkState(link, now), ends: dayName(dayIn(org.timezone, link.expires_at), "en", "short") }))} />
+        <div className="grid gap-5">
+        {pack.client_id && (
+          <Card title="In their account">
+            <p>{pack.shown_at ? `${pack.client_name} can see this when they sign in, and answer there.` : pack.accounts ? `${pack.client_name} can’t see this yet.` : `Nobody at ${pack.client_name} has an account yet. You can invite them from the client’s page, or use a private link below.`}</p>
+            {canWrite && (pack.shown_at !== null || pack.accounts > 0) && <Press path={`${org.handle}/castings/packages/${pack.id}/show`} method="PUT" body={{ shown: pack.shown_at === null }}>{pack.shown_at ? "Stop showing it" : "Show it in their account"}</Press>}
+          </Card>
+        )}
+        <PackageLinks handle={org.handle} id={pack.id} canWrite={canWrite} links={links.filter((link) => !link.account).map((link) => ({ id: link.id, name: link.name, opens: link.opens, state: linkState(link, now), ends: dayName(dayIn(org.timezone, link.expires_at), "en", "short") }))} />
+        </div>
       </div>
     </>
   );

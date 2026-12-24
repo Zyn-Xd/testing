@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ButtonLink, Empty, PageHead } from "@/components/studio/ui";
+import { clientsOf } from "@/lib/platform/client-area/visit";
 import { modelsOf } from "@/lib/platform/me/visit";
 import { orgsOf } from "@/lib/platform/orgs";
 import { pageUser } from "@/lib/platform/session";
@@ -12,12 +13,12 @@ export const metadata: Metadata = { title: "Your agencies", robots: { index: fal
 export default async function Page() {
   const user = await pageUser();
   if (!user) redirect("/enter");
-  const [models, orgs] = await Promise.all([modelsOf(user.id), orgsOf(user.id)]);
-  if (models.length === 1 && !orgs.length) redirect(`/me/${models[0].id}`);
+  const [models, clients, orgs] = await Promise.all([modelsOf(user.id), clientsOf(user.id), orgsOf(user.id)]);
+  if (models.length === 1 && !orgs.length && !clients.length) redirect(`/me/${models[0].id}`);
   return (
     <main className="mx-auto max-w-[820px] px-[max(4vw,18px)] py-12">
       <PageHead title="Your agencies" note={`Signed in as ${user.email}`}>
-        {orgs.length > 0 && <ButtonLink href="/studio" look="quiet">Your workspaces</ButtonLink>}
+        {orgs.length + clients.length > 0 && <ButtonLink href="/studio" look="quiet">Everything you’re in</ButtonLink>}
         <ButtonLink href="/account" look="quiet">Your account</ButtonLink>
       </PageHead>
       {models.length ? (

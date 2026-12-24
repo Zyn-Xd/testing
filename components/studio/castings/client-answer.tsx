@@ -7,7 +7,7 @@ import type { Answer, SharedPackage } from "@/lib/platform/castings/types";
 import { Area, Button, Chip, Problem } from "../ui";
 
 /** One model on the client's page. Yes, maybe or no saves straight away; pressing it again takes it back. */
-export function ClientAnswer({ token, model }: { token: string; model: Pick<SharedPackage["models"][number], "id" | "name" | "answer" | "comment"> }) {
+export function ClientAnswer({ path, model }: { path: string; model: Pick<SharedPackage["models"][number], "id" | "name" | "answer" | "comment"> }) {
   const [answer, setAnswer] = useState(model.answer);
   const [comment, setComment] = useState(model.comment);
   const [saved, setSaved] = useState(model.comment);
@@ -19,7 +19,7 @@ export function ClientAnswer({ token, model }: { token: string; model: Pick<Shar
     setMessage("");
     setProblem("");
     try {
-      await call("PUT", `s/castings/${token}`, { model_id: model.id, answer: next, comment });
+      await call("PUT", path, { model_id: model.id, answer: next, comment });
       setAnswer(next);
       setSaved(comment);
       setMessage("Saved.");

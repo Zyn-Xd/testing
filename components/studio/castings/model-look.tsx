@@ -5,10 +5,10 @@ import { measurementFacts } from "@/lib/platform/models/facts";
 
 const FIRST = 5;
 
-/** What a client sees of one model: photos with the cover first, then measurements and whatever goes under them. */
-export function ModelLook({ token, model, children }: { token: string; model: PublicModel; children: ReactNode }) {
+/** `path` is where this package's photos come from. What a client sees of one model: photos with the cover first, then measurements and whatever goes under them. */
+export function ModelLook({ path, model, children }: { path: string; model: PublicModel; children: ReactNode }) {
   const { name, photos, measurements } = model;
-  const src = (id: string) => `/api/s/castings/${token}/photos/${id}`;
+  const src = (id: string) => `/api/${path}/photos/${id}`;
   const picture = ({ id }: PublicModel["photos"][number], index: number) => (
     <a key={id} href={src(id)} target="_blank" rel="noreferrer" className={cn("block", index === 0 && "col-span-full")}>
       <img src={src(id)} srcSet={`${src(id)}?size=small 480w, ${src(id)} 1400w`} sizes={index ? "(min-width: 1024px) 130px, 45vw" : "(min-width: 1024px) 540px, 90vw"} alt={`${name}, photo ${index + 1} of ${photos.length}. Opens larger in a new tab.`} loading="lazy" decoding="async" className="aspect-4/5 w-full rounded-[14px] bg-line object-cover object-[50%_20%]" />

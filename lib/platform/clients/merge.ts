@@ -20,6 +20,10 @@ export async function mergeClients(member: Member, keep: Client, from: Client) {
     ...["jobs", "castings", "packages", "money_expenses", "contract_documents", "site_enquiries", "files", "comments"].map((table) => run(`UPDATE ${table} SET client_id = ?1 WHERE client_id = ?2 AND org_id = ?3`)),
     // Issued invoices and quotes never change, so reports and statements find their client through client_merges.
     run("UPDATE money_documents SET client_id = ?1 WHERE client_id = ?2 AND org_id = ?3 AND state = 'draft'"),
+    // Nobody can have two accounts for one client, so a second one goes.
+    run("INSERT OR IGNORE INTO client_accounts (org_id, client_id, user_id, money, invited_as, created_at, seen_at) SELECT org_id, ?1, user_id, money, invited_as, created_at, seen_at FROM client_accounts WHERE client_id = ?2 AND org_id = ?3"),
+    env.DB.prepare("DELETE FROM client_accounts WHERE client_id = ? AND org_id = ?").bind(from.id, orgId),
+    env.DB.prepare("DELETE FROM client_invites WHERE client_id = ? AND org_id = ?").bind(from.id, orgId),
     run("UPDATE client_merges SET into_id = ?1 WHERE into_id = ?2 AND org_id = ?3"),
   ];
   try {
