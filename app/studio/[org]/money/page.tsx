@@ -10,7 +10,7 @@ import { pageMember } from "@/lib/platform/session";
 
 export const metadata = { title: "Money" };
 
-const sheets = [["invoices", "Invoices"], ["credits", "Credit notes"], ["payments", "Payments"], ["expenses", "Expenses"], ["payouts", "Payments to models"], ["charges", "Advances and costs"]];
+const sheets = [["invoices", "Invoices"], ["credits", "Credit notes"], ["payments", "Payments"], ["expenses", "Expenses"], ["payouts", "Payments to models"], ["charges", "Advances and costs"], ["mothers", "Payments to mother agencies"]];
 
 export default async function Page({ params }: { params: Promise<{ org: string }> }) {
   const { org } = await pageMember((await params).org, "money");
@@ -30,6 +30,7 @@ export default async function Page({ params }: { params: Promise<{ org: string }
           { name: "Clients still owe", value: money(notDue.owed + overdue) },
           { name: "Of that, overdue", value: money(overdue) },
           { name: "Owed to models", value: money(sums.owed_models) },
+          ...(sums.owed_mothers ? [{ name: "Owed to mother agencies", value: money(sums.owed_mothers) }] : []),
         ]} />
         {(sums.drafts > 0 || sums.to_rebill > 0 || sums.to_refund > 0) && (
           <Card title="To do">

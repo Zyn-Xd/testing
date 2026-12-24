@@ -40,6 +40,10 @@ const sheets: Record<string, { sql: string; columns: (today: string) => Column[]
     sql: "SELECT * FROM money_charges WHERE org_id = ?1 AND (?2 = '' OR substr(charged_on, 1, 4) = ?2) ORDER BY charged_on, created_at LIMIT ?3",
     columns: () => [["Date", plain("charged_on")], ["Model", plain("model_name")], ["Kind", (row) => chargeNames[row.kind as ChargeKind]], ["For", plain("what")], ["Amount", money("amount")]],
   },
+  mothers: {
+    sql: "SELECT p.*, a.name FROM mother_payouts p JOIN mother_agencies a ON a.id = p.agency_id WHERE p.org_id = ?1 AND (?2 = '' OR substr(p.paid_on, 1, 4) = ?2) ORDER BY p.paid_on, p.created_at LIMIT ?3",
+    columns: () => [["Date", plain("paid_on")], ["Mother agency", plain("name")], ["Amount", money("amount")], ["Note", plain("note")]],
+  },
 };
 
 /** One sheet as CSV. `cell` keeps text from running as a spreadsheet formula. Too many rows is a refusal, never a silent cut. */

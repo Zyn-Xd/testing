@@ -15,7 +15,7 @@ export type ModelLine = { id: string; name: string; bookings: number; days: numb
 export type Outcomes = { asked: number; won: number; lost: number; open: number };
 /** Castings added in the year, everyone put forward for them, and the people who asked to join from the website. */
 export type Finding = { castings: number; put_forward: number; chosen: number; applied: number; accepted: number };
-export type Report = { finding: Finding; year: number; months: MonthLine[]; clients: ClientLine[]; models: ModelLine[]; outcomes: Outcomes };
+export type Report = { finding: Finding; mothers: number; year: number; months: MonthLine[]; clients: ClientLine[]; models: ModelLine[]; outcomes: Outcomes };
 
 /** The years a report can cover: this one and the nine before. Anything else means this year. */
 export function reportYears(member: Member, asked?: unknown) {
@@ -34,7 +34,7 @@ export async function yearReport({ org }: Member, year: number): Promise<Report>
   const days = "CAST(julianday(min(coalesce(j.ends_on, j.starts_on), ?3)) - julianday(max(j.starts_on, ?2)) AS INTEGER) + 1";
   const signed = "CASE d.kind WHEN 'credit' THEN -d.net ELSE d.net END";
   const issued = "d.org_id = ?1 AND d.kind IN ('invoice', 'credit') AND d.state = 'issued' AND d.issued_on BETWEEN ?2 AND ?3";
-  const [months, clients, models, outcomes, finding] = await env.DB.batch<Record<string, unknown>>([
+  const [months, clients, models, outcomes, finding, mothers] = await env.DB.batch<Record<string, unknown>>([
     env.DB.prepare(
       `SELECT month, sum(bookings) AS bookings, sum(days) AS days, sum(invoiced) AS invoiced, sum(commission) AS commission FROM (
         SELECT substr(max(j.starts_on, ?2), 1, 7) AS month, 1 AS bookings, (${days}) * (SELECT count(*) FROM job_models w WHERE w.job_id = j.id AND w.org_id = j.org_id) AS days, 0 AS invoiced, 0 AS commission FROM jobs j WHERE j.org_id = ?1 AND ${worked}
@@ -63,6 +63,7 @@ export async function yearReport({ org }: Member, year: number): Promise<Report>
         asked AS (SELECT status FROM applications WHERE org_id = ?1 AND date(created_at / 1000, 'unixepoch') BETWEEN ?2 AND ?3)
        SELECT (SELECT count(*) FROM own) AS castings, (SELECT count(*) FROM forward) AS put_forward, (SELECT count(*) FROM forward WHERE stage = 'chosen') AS chosen, (SELECT count(*) FROM asked) AS applied, (SELECT count(*) FROM asked WHERE status = 'accepted') AS accepted`,
     ).bind(org.id, from, to),
+    env.DB.prepare("SELECT coalesce(sum(due), 0) AS due FROM mother_earnings WHERE org_id = ?1 AND issued_on BETWEEN ?2 AND ?3").bind(org.id, from, to),
   ]);
   const found = months.results as MonthLine[];
   return {
@@ -76,6 +77,8 @@ export async function yearReport({ org }: Member, year: number): Promise<Report>
     models: models.results as ModelLine[],
     outcomes: outcomes.results[0] as Outcomes,
     finding: finding.results[0] as Finding,
+    /** What mother agencies get out of the commission. */
+    mothers: (mothers.results[0] as { due: number }).due,
   };
 }
 

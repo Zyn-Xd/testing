@@ -23,6 +23,7 @@ export async function owedByClient(orgId: string, today: string): Promise<Owing[
   return results.map((row) => ({ client_id: row.client_id, name: row.name, total: row.total, owed: ages.map((_, n) => row[`late${n}`]) }));
 }
 
+/** What is owed is added up one by one, so an advance to one model never hides what another is owed. */
 export async function getOverview(orgId: string, today: string) {
   const { year, month } = addMonths(monthOf(today), -11);
   const from = isoDay(year, month, 1);
@@ -42,10 +43,13 @@ export async function getOverview(orgId: string, today: string) {
     ).bind(orgId, today).all<Age>(),
     env.DB.prepare(
       `SELECT coalesce((SELECT sum(-balance) FROM money_invoices WHERE org_id = ?1 AND state = 'issued' AND balance < 0), 0) AS to_refund,
-        coalesce((SELECT sum(share) FROM money_earnings WHERE org_id = ?1 AND model_id IS NOT NULL), 0) - coalesce((SELECT sum(amount) FROM money_payouts WHERE org_id = ?1 AND model_id IS NOT NULL), 0) - coalesce((SELECT sum(amount) FROM money_charges WHERE org_id = ?1 AND model_id IS NOT NULL), 0) AS owed_models,
+        coalesce((SELECT sum(max(owed, 0)) FROM (SELECT sum(amount) AS owed FROM (
+          SELECT model_id, share AS amount FROM money_earnings WHERE org_id = ?1 UNION ALL SELECT model_id, -amount FROM money_payouts WHERE org_id = ?1 AND model_id IS NOT NULL UNION ALL SELECT model_id, -amount FROM money_charges WHERE org_id = ?1 AND model_id IS NOT NULL
+        ) GROUP BY model_id)), 0) AS owed_models,
+        coalesce((SELECT sum(max(owed, 0)) FROM (SELECT sum(amount) AS owed FROM (SELECT agency_id, due AS amount FROM mother_earnings WHERE org_id = ?1 UNION ALL SELECT agency_id, -amount FROM mother_payouts WHERE org_id = ?1) GROUP BY agency_id)), 0) AS owed_mothers,
         coalesce((SELECT sum(e.amount) FROM money_expenses e WHERE e.org_id = ?1 AND e.rebill = 1 AND NOT EXISTS (SELECT 1 FROM money_lines l JOIN money_documents d ON d.id = l.document_id WHERE l.expense_id = e.id AND d.state <> 'void')), 0) AS to_rebill,
         (SELECT count(*) FROM money_documents WHERE org_id = ?1 AND kind = 'invoice' AND state = 'draft') AS drafts`,
-    ).bind(orgId).first<{ to_refund: number; owed_models: number; to_rebill: number; drafts: number }>(),
+    ).bind(orgId).first<{ to_refund: number; owed_models: number; owed_mothers: number; to_rebill: number; drafts: number }>(),
   ]);
   const empty = { invoiced: 0, received: 0, spent: 0, paid_out: 0 };
   return {
@@ -55,6 +59,6 @@ export async function getOverview(orgId: string, today: string) {
       return months.results.find((m) => m.month === name) ?? { month: name, ...empty };
     }).reverse(),
     ages: ages.map((_, late): Age => unpaid.results.find((a) => a.late === late) ?? { late, count: 0, owed: 0 }),
-    ...(other ?? { to_refund: 0, owed_models: 0, to_rebill: 0, drafts: 0 }),
+    ...(other ?? { to_refund: 0, owed_models: 0, owed_mothers: 0, to_rebill: 0, drafts: 0 }),
   };
 }

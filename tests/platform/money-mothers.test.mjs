@@ -27,11 +27,15 @@ test("a mother agency gets its share without touching the model's", async () => 
   assert.ok(money(await ok(200, me.call("GET", me.page(`money/models/${model}`)))).includes("£800.04"), "the model still gets 80%");
 
   const pay = (status, amount, id = paris) => ok(status, me.send("POST", `mothers/${id}/payouts`, { amount, paid_on: day(), note: "" }));
+  assert.match(await ok(200, me.call("GET", me.page("money"))), /Owed to mother agencies/);
+  assert.match(await ok(200, me.call("GET", me.page("reports"))), /Mother agencies get £100\.01/);
   await pay(409, 10_002);
   const both = await Promise.all([1, 2].map(() => me.send("POST", `mothers/${paris}/payouts`, { amount: 10_001, paid_on: day(), note: "" })));
   assert.deepEqual(both.map((b) => b.status).sort(), [201, 409], "two at once can't pay twice");
   await pay(409, 1, milan);
   await ok(409, me.send("DELETE", `mothers/${paris}`));
+
+  assert.ok((await ok(200, me.call("GET", me.api("money/export/mothers")))).includes("Paris First,100.01"));
 
   // Ending it keeps what was earned, and another can follow.
   const [row] = sql("SELECT id FROM mother_models WHERE agency_id = ?", paris);

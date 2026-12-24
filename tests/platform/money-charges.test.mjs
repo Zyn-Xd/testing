@@ -33,5 +33,10 @@ test("advances and costs come off what a model is owed", async () => {
   await ok(200, me.send("DELETE", `charges/${id}`));
   await ok(404, me.send("DELETE", `charges/${id}`));
   await pay(201, 10_000);
-  sql("UPDATE models SET status = 'archived' WHERE id = ?", model);
+
+  // Someone else's advance doesn't hide what this model is owed.
+  await me.issued("invoice", { lines: [me.line({ unit_price: 12_345, model_id: model, commission: 0 })] });
+  const [{ id: early }] = sql("INSERT INTO models (id, org_id, name, created_at, updated_at) VALUES (lower(hex(randomblob(16))), ?, 'Early', 0, 0) RETURNING id", me.ids.org);
+  await charge(201, { model_id: early, amount: 99_900 });
+  assert.ok((await ok(200, me.call("GET", me.page("money")))).includes("£123.45"));
 });

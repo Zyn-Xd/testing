@@ -16,7 +16,7 @@ export default async function Page({ params, searchParams }: Props) {
   const member = await pageMember((await params).org, "money");
   const { org } = member;
   const { years, year } = reportYears(member, (await searchParams).year);
-  const { months, clients, models, outcomes, finding } = await yearReport(member, year);
+  const { months, clients, models, outcomes, finding, mothers } = await yearReport(member, year);
   const base = `/studio/${org.handle}`;
   const money = (pence: number) => moneyText(pence, org.currency);
   const total = (key: "bookings" | "days" | "invoiced" | "commission") => months.reduce((sum, month) => sum + month[key], 0);
@@ -35,7 +35,7 @@ export default async function Page({ params, searchParams }: Props) {
       <div className="grid gap-8">
         <Card title="The year in short">
           <p className="max-w-[70ch] text-xl leading-snug">
-            {total("bookings")} confirmed {total("bookings") === 1 ? "booking" : "bookings"} and {total("days")} model {total("days") === 1 ? "day" : "days"}. You invoiced {money(total("invoiced"))} and earned {money(total("commission"))} of it in commission.
+            {total("bookings")} confirmed {total("bookings") === 1 ? "booking" : "bookings"} and {total("days")} model {total("days") === 1 ? "day" : "days"}. You invoiced {money(total("invoiced"))} and earned {money(total("commission"))} of it in commission.{mothers > 0 && ` Mother agencies get ${money(mothers)}, which comes out of that.`}
           </p>
           <p className="mt-3 max-w-[70ch] text-soft">
             {outcomes.asked === 0 ? "No enquiries were added this year." : `Of ${outcomes.asked} ${outcomes.asked === 1 ? "enquiry" : "enquiries"} added this year, ${outcomes.won} went ahead, ${outcomes.lost} ${outcomes.lost === 1 ? "was" : "were"} cancelled and ${outcomes.open} ${outcomes.open === 1 ? "is" : "are"} still open.${decided ? ` That is ${Math.round((outcomes.won / decided) * 100)}% of those decided.` : ""}`}
