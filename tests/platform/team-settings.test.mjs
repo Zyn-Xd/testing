@@ -78,5 +78,5 @@ test("deleting a workspace", async () => {
   assert.equal((await remove({ handle: me.handle, password })).status, 200);
   assert.equal((await me.call("GET", me.page())).status, 404);
   assert.deepEqual((await booker.call("GET", "/api/studio/workspaces")).data.workspaces, []);
-  assert.equal((await visitor()("GET", booker.link)).status, 200);
+  assert.equal((await visitor()("GET", booker.link)).status, 404, "their invite ends with it");
 });
