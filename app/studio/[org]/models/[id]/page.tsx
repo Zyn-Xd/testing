@@ -23,8 +23,9 @@ import { modelChecks } from "@/lib/platform/models/checks";
 import { modelLinks } from "@/lib/platform/models/own-page";
 import { todayIn } from "@/lib/platform/models/rules";
 import { loadModel } from "./load";
+import { recordTitle } from "@/lib/platform/tab";
 
-export const metadata = { title: "Model" };
+export const generateMetadata = recordTitle("models", "Model");
 
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { member, model } = await loadModel(params);

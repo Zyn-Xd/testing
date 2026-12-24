@@ -1,5 +1,4 @@
 import { Pages, toPage } from "@/components/studio/pages";
-import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BillingForm } from "@/components/studio/clients/billing-form";
 import { Contacts } from "@/components/studio/clients/contacts";
@@ -19,8 +18,9 @@ import { listFiles } from "@/lib/platform/files/files";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 import type { JobStatus } from "@/lib/platform/types";
+import { recordTitle } from "@/lib/platform/tab";
 
-export const metadata: Metadata = { title: "Client" };
+export const generateMetadata = recordTitle("clients", "Client");
 const jobNames: Record<JobStatus, string> = { enquiry: "Enquiry", option: "Option", confirmed: "Confirmed", done: "Done", cancelled: "Cancelled" };
 type Props = { params: Promise<{ org: string; client: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 

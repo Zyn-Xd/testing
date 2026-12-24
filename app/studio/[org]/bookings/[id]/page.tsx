@@ -28,8 +28,9 @@ import { listFiles } from "@/lib/platform/files/files";
 import { facesOf } from "@/lib/platform/models/faces";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
+import { recordTitle } from "@/lib/platform/tab";
 
-export const metadata = { title: "Booking" };
+export const generateMetadata = recordTitle("jobs", "Booking");
 
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { org: handle, id } = await params;

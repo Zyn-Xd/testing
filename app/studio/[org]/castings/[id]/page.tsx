@@ -15,8 +15,9 @@ import { facesOf } from "@/lib/platform/models/faces";
 import { can } from "@/lib/platform/permissions";
 import { pageMember } from "@/lib/platform/session";
 import { loadLiveSite } from "@/lib/platform/site/public";
+import { recordTitle } from "@/lib/platform/tab";
 
-export const metadata = { title: "Casting" };
+export const generateMetadata = recordTitle("castings", "Casting");
 
 export default async function Page({ params }: { params: Promise<{ org: string; id: string }> }) {
   const { org: handle, id } = await params;
