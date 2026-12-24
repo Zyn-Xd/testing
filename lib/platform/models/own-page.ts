@@ -10,6 +10,7 @@ import { getCore } from "../core";
 import { isToken, type MadeLink, readUntil } from "../links";
 import { logged } from "../orgs";
 import { hashToken, newId, newToken } from "../secrets";
+import { ownShoots } from "../tests/shoots";
 import { notify } from "../team/notify";
 import type { Member } from "../types";
 import { ownConsents } from "./consents";
@@ -93,10 +94,10 @@ export async function loadOwnPage(token: string) {
        WHERE i.org_id = ?1 AND p.model_id = ?2 AND p.stage <> 'passed' AND c.status = 'open' ORDER BY i.invited_at DESC LIMIT 50`,
     ).bind(...given),
   ]);
-  const [trips, memos, consents, stays] = await Promise.all([ownTravel(link.org_id, link.model_id, today), ownMemos(link.org_id, link.model_id, today), ownConsents(link.org_id, link.model_id, today), ownStays(link.org_id, link.model_id, today)]);
+  const [trips, memos, consents, stays, tests] = await Promise.all([ownTravel(link.org_id, link.model_id, today), ownMemos(link.org_id, link.model_id, today), ownConsents(link.org_id, link.model_id, today), ownStays(link.org_id, link.model_id, today), ownShoots(link.org_id, link.model_id, today)]);
   const plans = schedule.results as (OwnJob["schedule"][number] & { job_id: string })[];
   return {
-    name: link.name, org: link.org, until: link.expires_on, today, memos, consents, stays, currency: link.currency,
+    name: link.name, org: link.org, until: link.expires_on, today, memos, consents, stays, tests, currency: link.currency,
     // An option isn't work yet, so it shows its dates without the plans for the day.
     jobs: (jobs.results as (Omit<OwnJob, "schedule" | "travel" | "reply"> & Answered)[]).map(withReply).map((job): OwnJob => (job.status === "option" ? { ...job, location: "", call_time: "", sheet_notes: "", schedule: [], travel: [] } : { ...job, schedule: plans.filter((p) => p.job_id === job.id).map(({ day, time, what, place }) => ({ day, time, what, place })), travel: trips.filter((trip) => trip.job_id === job.id) })),
     castings: (castings.results as (Omit<OwnCasting, "reply"> & Answered)[]).map(({ slot, ...row }): OwnCasting => {

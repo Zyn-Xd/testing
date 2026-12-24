@@ -127,6 +127,16 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: "models/applications", late: false }),
   },
   {
+    key: "tests", needs: "write", title: "Test shoots to settle", why: "They’re within 7 days and something is missing: who takes the pictures, or how they can be used.", until: 7,
+    sql: `SELECT ${columns({ id: "s.id", name: "s.title", day: "s.day" })} FROM test_shoots s WHERE s.org_id = ?1 AND s.status = 'planned' AND s.day BETWEEN ?2 AND ?3 AND (s.use_agreed = '' OR NOT EXISTS (SELECT 1 FROM test_shoot_creatives t WHERE t.shoot_id = s.id)) ORDER BY s.day, s.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: shortDay(row.day!), path: `tests/${row.id}`, late: false }),
+  },
+  {
+    key: "pictures", needs: "write", title: "Test pictures still to come", why: "The day they were due has passed.",
+    sql: `SELECT ${columns({ id: "s.id", name: "s.title", day: "s.pictures_due" })} FROM test_shoots s WHERE s.org_id = ?1 AND s.status <> 'cancelled' AND s.pictures_in IS NULL AND s.pictures_due < ?2 ORDER BY s.pictures_due, s.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: `due ${shortDay(row.day!)}`, path: `tests/${row.id}`, late: true }),
+  },
+  {
     key: "scouted", needs: "write", title: "Scouting to follow up", why: "The next step you wrote down is due.",
     sql: `SELECT ${columns({ id: "id", name: "name", note: "nullif(next_what, '')", day: "next_on" })} FROM scouted WHERE org_id = ?1 AND model_id IS NULL AND next_on <= ?2 ORDER BY next_on, id`,
     read: (row, today) => ({ id: row.id, name: row.name, note: about(row, `due ${shortDay(row.day!)}`), path: `scouting/${row.id}`, late: row.day! < today }),

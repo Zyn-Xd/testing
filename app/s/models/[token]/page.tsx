@@ -40,6 +40,11 @@ export default async function Page({ params }: { params: Promise<{ token: string
           <ul className="grid gap-6">{page.consents.map((c) => <li key={c.id} className="border-t border-line pt-5 first:border-0 first:pt-0"><h3 className="text-xl">{consentAsks[c.kind]}</h3><Facts facts={[["Who", c.who], ["What for", c.what], ["Pay", c.pay], ["When", datesText(c.from_on, c.until)]]} /><OwnAnswer token={token} about="consent" id={c.id} what={consentAsks[c.kind].toLowerCase()} question="Do you agree to this?" given={c.answer && { answer: c.answer, note: c.note }} final={c.answer === "no"} /></li>)}</ul>
         </Card>
       )}
+      {page.tests.length > 0 && (
+        <Card title="Test shoots">
+          <ul className="grid gap-6">{page.tests.map((test) => <li key={test.id} className="border-t border-line pt-5 first:border-0 first:pt-0"><h3 className="text-xl wrap-anywhere">{test.title}</h3><Facts facts={[["When", `${shortDay(test.day)}${test.call_time && ` at ${test.call_time}`}`], ["Where", test.place], ["With", test.people], ["Going with you", test.chaperone], ["The pictures", test.use_agreed || "Ask your agency how these can be used"], ["Good to know", test.for_models]]} /></li>)}</ul>
+        </Card>
+      )}
       {page.stays.length > 0 && (
         <Card title="Where you’re staying">
           <ul className="grid gap-6">{page.stays.map((stay) => <li key={stay.id} className="border-t border-line pt-5 first:border-0 first:pt-0"><h3 className="text-xl wrap-anywhere">{stay.place}</h3><Facts facts={[["When", stayText(stay)], ["Address", stay.address], ["Getting in", stay.arriving], ["Price", stay.night_price ? `${moneyText(stay.night_price, page.currency)} a night, ${moneyText(stay.night_price * nights(stay), page.currency)} in all` : "Free"]]} /></li>)}</ul>

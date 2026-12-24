@@ -12,6 +12,7 @@ export const modules: Module[] = [
   { path: "models", name: "Models", needs: "read", ready: true, group: "Work", icon: "model" },
   { path: "clients", name: "Clients", needs: "read", ready: true, group: "Work", icon: "people" },
   { path: "scouting", name: "Scouting", needs: "write", ready: true, group: "Work", icon: "search" },
+  { path: "tests", name: "Test shoots", needs: "read", ready: true, group: "Work", icon: "camera" },
   { path: "apartments", name: "Apartments", needs: "read", ready: true, group: "Work", icon: "bed" },
   { path: "money", name: "Money", needs: "money", ready: true, group: "Business", icon: "money" },
   { path: "contracts", name: "Contracts", needs: "read", ready: true, group: "Business", icon: "contract" },
