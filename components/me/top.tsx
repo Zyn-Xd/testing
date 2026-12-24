@@ -7,7 +7,7 @@ import { useSend } from "@/components/studio/use-send";
 import { places } from "@/lib/platform/me/places";
 
 /** The top of every page in a model's own area. The tabs scroll sideways on a phone. */
-export function Top({ id, name, org, several }: { id: string; name: string; org: string; several: boolean }) {
+export function Top({ id, name, org, several, pay }: { id: string; name: string; org: string; several: boolean; pay: boolean }) {
   const path = usePathname();
   const { send } = useSend();
   const base = `/me/${id}`;
@@ -24,7 +24,7 @@ export function Top({ id, name, org, several }: { id: string; name: string; org:
           </div>
         </div>
         <nav aria-label="Your pages" className="-mx-2 flex gap-1 overflow-x-auto px-2 pt-1 pb-3">
-          {places.map((place) => {
+          {places.filter(({ path: at }) => pay || at !== "pay").map((place) => {
             const to = place.path ? `${base}/${place.path}` : base;
             const open = place.path ? path === to || path.startsWith(`${to}/`) : path === base;
             return <Link key={place.path} href={to} aria-current={open ? "page" : undefined} className={`${tab} flex-none`}>{place.name}</Link>;

@@ -1,6 +1,7 @@
-/** The pages of a model's own area, in the order they show. */
+/** The pages of a model's own area, in the order they show. Pay is only there when the agency shows it. */
 export const places = [
   { path: "", name: "Home" },
   { path: "work", name: "Work" },
   { path: "calendar", name: "Calendar" },
+  { path: "pay", name: "Pay" },
 ] as const;
