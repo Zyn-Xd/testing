@@ -17,7 +17,7 @@ export function email(value: unknown, what = "The email address", required = tru
 }
 export function oneOf<T extends string>(value: unknown, options: readonly T[], what: string): T {
   const found = options.find((option) => option === value);
-  if (!found) throw new Refuse(400, `${what} isn’t one of the choices.`);
+  if (found === undefined) throw new Refuse(400, `${what} isn’t one of the choices.`);
   return found;
 }
 export function whole(value: unknown, what: string, min: number, max: number) {

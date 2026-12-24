@@ -49,6 +49,17 @@ All of these only add tables, columns, indexes and one replaced trigger (0118). 
 
 These add tables, indexes, a view and triggers. 0123 replaces one trigger so that payments to a model count advances and costs. None changes or removes saved data.
 
+## Added in the fifth round
+
+| Area | What | Migration |
+| --- | --- | --- |
+| Apartments | Beds, stays, and charging a stay to someone who knew the price | 0127 |
+| Scouting | People noticed, from first sight to signing | 0128 |
+| Test shoots | Planning them, and a list of photographers and others | 0129 |
+| Appointments | Go-sees, fittings and meetings, with clashes pointed out | 0130 |
+
+See `development.md`. These only add tables, indexes and triggers.
+
 ## Left out, and why
 
 - **Sending email, taking card payments, reminders at a set time.** They need an account with another company, or something that runs by itself. Until then links are copied, and what's due shows on To do.

@@ -127,6 +127,11 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: "models/applications", late: false }),
   },
   {
+    key: "outcomes", needs: "write", title: "Appointments to follow up", why: "They were in the last two weeks, and nobody has noted how they went.",
+    sql: `SELECT ${columns({ id: "a.id", name: "m.name", note: "c.name", day: "a.day" })} FROM appointments a JOIN models m ON m.id = a.model_id LEFT JOIN clients c ON c.id = a.client_id WHERE a.org_id = ?1 AND a.result = '' AND a.day < ?2 AND a.day >= date(?2, '-14 days') ORDER BY a.day, a.starts, a.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: about(row, shortDay(row.day!)), path: `appointments?from=${row.day}`, late: false }),
+  },
+  {
     key: "tests", needs: "write", title: "Test shoots to settle", why: "They’re within 7 days and something is missing: who takes the pictures, or how they can be used.", until: 7,
     sql: `SELECT ${columns({ id: "s.id", name: "s.title", day: "s.day" })} FROM test_shoots s WHERE s.org_id = ?1 AND s.status = 'planned' AND s.day BETWEEN ?2 AND ?3 AND (s.use_agreed = '' OR NOT EXISTS (SELECT 1 FROM test_shoot_creatives t WHERE t.shoot_id = s.id)) ORDER BY s.day, s.id`,
     read: (row) => ({ id: row.id, name: row.name, note: shortDay(row.day!), path: `tests/${row.id}`, late: false }),

@@ -4,6 +4,7 @@ import { MemoView } from "@/components/studio/bookings/memo-view";
 import { OwnAnswer } from "@/components/studio/models/own-answer";
 import { OwnDates } from "@/components/studio/models/own-dates";
 import { Badge, Card } from "@/components/studio/ui";
+import { kindNames } from "@/lib/platform/appointments/clashes";
 import { nights, stayText } from "@/lib/platform/apartments/nights";
 import { datesText, shortDay } from "@/lib/platform/bookings/days";
 import { travelNames, travelPlaces, travelTimes } from "@/lib/platform/bookings/travel-words";
@@ -38,6 +39,11 @@ export default async function Page({ params }: { params: Promise<{ token: string
         <Card title="Uses of your image">
           <p className="mb-5 text-soft">Nobody should do these without your yes. You can change a yes to a no here later. A no stays a no unless your agency asks again.</p>
           <ul className="grid gap-6">{page.consents.map((c) => <li key={c.id} className="border-t border-line pt-5 first:border-0 first:pt-0"><h3 className="text-xl">{consentAsks[c.kind]}</h3><Facts facts={[["Who", c.who], ["What for", c.what], ["Pay", c.pay], ["When", datesText(c.from_on, c.until)]]} /><OwnAnswer token={token} about="consent" id={c.id} what={consentAsks[c.kind].toLowerCase()} question="Do you agree to this?" given={c.answer && { answer: c.answer, note: c.note }} final={c.answer === "no"} /></li>)}</ul>
+        </Card>
+      )}
+      {page.appointments.length > 0 && (
+        <Card title="Go-sees and appointments">
+          <ul className="grid gap-6">{page.appointments.map((item) => <li key={item.id} className="border-t border-line pt-5 first:border-0 first:pt-0"><h3 className="text-xl wrap-anywhere">{kindNames[item.kind]}{item.client && ` with ${item.client}`}</h3><Facts facts={[["When", `${shortDay(item.day)}, ${item.starts}${item.ends && ` to ${item.ends}`}`], ["Where", item.place], ["Ask for", item.meet], ["Good to know", item.for_model]]} /></li>)}</ul>
         </Card>
       )}
       {page.tests.length > 0 && (
