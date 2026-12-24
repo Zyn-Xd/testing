@@ -38,7 +38,7 @@ export async function readPaper(orgId: string, id: string) {
   const [invoice, other, lines] = await Promise.all([
     env.DB.prepare(`SELECT ${columns}, paid, credited, balance FROM money_invoices WHERE id = ? AND org_id = ?`).bind(id, orgId).first<SharedDocument>(),
     env.DB.prepare(`SELECT ${columns} FROM money_documents WHERE id = ? AND org_id = ? AND kind <> 'invoice'`).bind(id, orgId).first<SharedDocument>(),
-    env.DB.prepare("SELECT id, description, quantity, unit_price, tax_rate, net, tax FROM money_lines WHERE document_id = ? AND org_id = ? ORDER BY position").bind(id, orgId).all<PaperLine>(),
+    env.DB.prepare("SELECT id, description, quantity, unit_price, tax_rate, net, tax, discount, full_price FROM money_lines WHERE document_id = ? AND org_id = ? ORDER BY position").bind(id, orgId).all<PaperLine>(),
   ]);
   const doc = invoice ?? other;
   return doc && { doc, lines: lines.results };

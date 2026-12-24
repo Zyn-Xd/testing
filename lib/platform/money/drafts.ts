@@ -8,19 +8,24 @@ import type { Member } from "../types";
 import { change } from "./change";
 import { getDocument, getLines } from "./documents";
 import { getSettings } from "./settings";
-import { lineSums, totals } from "./sums";
+import { afterDiscount, lineSums, totals } from "./sums";
 import type { DraftLine, Kind } from "./types";
 
 const MOST_LINES = 100;
 type Draft = { client_id: string | null; job_id: string | null; bill_name: string; bill_details: string; reference: string; due_on: string | null; notes: string; terms: string; lines: DraftLine[] };
 
+/** The editor sends the price before any money off. */
 function readLine(value: unknown, kind: Kind): DraftLine {
   const line = object(value);
   const model_id = text(line.model_id, "The model", 60, false) || null;
+  const price = whole(line.unit_price, "A price (in pence)", 0, 1_000_000_000);
+  const discount = whole(line.discount ?? 0, "Money off (in hundredths of a percent)", 0, 10_000);
   return {
     description: text(line.description, "A line’s description", 300),
     quantity: whole(line.quantity, "A quantity (in hundredths)", 1, 1_000_000),
-    unit_price: whole(line.unit_price, "A price (in pence)", 0, 1_000_000_000),
+    unit_price: afterDiscount(price, discount),
+    discount,
+    full_price: discount ? price : null,
     tax_rate: whole(line.tax_rate, "A tax rate (in hundredths of a percent)", 0, 10_000),
     model_id,
     commission: model_id ? whole(line.commission, "A commission (in hundredths of a percent)", 0, 10_000) : 0,
@@ -60,8 +65,8 @@ async function readDraft(orgId: string, kind: Kind, input: Input): Promise<Draft
 /** One statement however many lines there are. */
 const insertLines = (orgId: string, documentId: string, lines: DraftLine[]) =>
   env.DB.prepare(
-    `INSERT INTO money_lines (id, org_id, document_id, position, description, quantity, unit_price, tax_rate, net, tax, model_id, commission, expense_id)
-     SELECT value ->> 'id', ?1, ?2, key, value ->> 'description', value ->> 'quantity', value ->> 'unit_price', value ->> 'tax_rate', value ->> 'net', value ->> 'tax', value ->> 'model_id', value ->> 'commission', value ->> 'expense_id' FROM json_each(?3)`,
+    `INSERT INTO money_lines (id, org_id, document_id, position, description, quantity, unit_price, tax_rate, net, tax, model_id, commission, expense_id, discount, full_price)
+     SELECT value ->> 'id', ?1, ?2, key, value ->> 'description', value ->> 'quantity', value ->> 'unit_price', value ->> 'tax_rate', value ->> 'net', value ->> 'tax', value ->> 'model_id', value ->> 'commission', value ->> 'expense_id', coalesce(value ->> 'discount', 0), value ->> 'full_price' FROM json_each(?3)`,
   ).bind(orgId, documentId, JSON.stringify(lines.map((line) => ({ ...line, ...lineSums(line), id: newId() }))));
 
 /** `also` is saved in the same batch, for whatever has to be true of the document it came from. */

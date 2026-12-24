@@ -19,7 +19,7 @@ export type ModelTotals = { id: string; name: string; earned: number; ready: num
 export const stillOwed = ({ earned, paid_out, charged }: ModelTotals) => earned - paid_out - charged;
 /** How much of that can be paid from money clients have already sent. */
 export const readyToPay = ({ earned, ready, paid_out, charged }: ModelTotals) => Math.max(Math.min(ready, earned) - paid_out - charged, 0);
-const totalsOf = `SELECT m.id, m.name,
+export const totalsOf = `SELECT m.id, m.name,
   coalesce((SELECT sum(e.share) FROM money_earnings e WHERE e.org_id = m.org_id AND e.model_id = m.id), 0) AS earned,
   coalesce((SELECT sum(e.share) FROM money_earnings e JOIN money_invoices i ON i.id = e.document_id WHERE e.org_id = m.org_id AND e.model_id = m.id AND i.balance <= 0), 0) AS ready,
   coalesce((SELECT sum(p.amount) FROM money_payouts p WHERE p.org_id = m.org_id AND p.model_id = m.id), 0) AS paid_out,

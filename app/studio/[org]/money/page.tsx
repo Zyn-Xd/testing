@@ -10,6 +10,7 @@ import { pageMember } from "@/lib/platform/session";
 
 export const metadata = { title: "Money" };
 
+const closer = [["runs", "Pay several models at once"], ["bookings", "What each booking made"], ["tax", "Tax summary"], ["credit", "Clients’ credit"]];
 const sheets = [["invoices", "Invoices"], ["credits", "Credit notes"], ["payments", "Payments"], ["expenses", "Expenses"], ["payouts", "Payments to models"], ["charges", "Advances and costs"], ["mothers", "Payments to mother agencies"]];
 
 export default async function Page({ params }: { params: Promise<{ org: string }> }) {
@@ -53,6 +54,11 @@ export default async function Page({ params }: { params: Promise<{ org: string }
           </Table>
           <p className="mt-3 text-soft">Amounts include tax. Invoiced has credit notes taken off, and received has refunds taken off.</p>
         </section>
+        <Card title="Look closer">
+          <ul className="grid gap-x-6 sm:grid-cols-2">
+            {closer.map(([path, name]) => <li key={path}><Link href={`/studio/${org.handle}/money/${path}`} className={linkStyle}>{name}</Link></li>)}
+          </ul>
+        </Card>
         <Card title="Download for a spreadsheet">
           <form className="flex flex-wrap items-end gap-3" method="get">
             <Pick label="Year" name="year" empty="All years" options={[0, 1, 2, 3, 4, 5].map((n) => [String(year - n), String(year - n)] as const)} />

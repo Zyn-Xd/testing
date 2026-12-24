@@ -1,4 +1,5 @@
 import { listCore } from "@/lib/platform/core";
+import { listCredit } from "@/lib/platform/money/credit-terms";
 import { listRebills } from "@/lib/platform/money/expenses";
 import { listRates } from "@/lib/platform/money/rates";
 import { getSettings } from "@/lib/platform/money/settings";
@@ -8,7 +9,7 @@ import { type DraftFields, Editor } from "./editor";
 
 /** Loads what the editor chooses from. Without a document it starts a new one, with an expense on it if one was asked for. */
 export async function EditorFor({ org, kind, doc, lines = [], expense }: { org: Org; kind: "quote" | "invoice"; doc?: DocumentRow; lines?: DraftLine[]; expense?: string }) {
-  const [clients, jobs, models, rebills, settings, rates] = await Promise.all([listCore("clients", org.id), listCore("jobs", org.id), listCore("models", org.id), kind === "invoice" ? listRebills(org.id) : [], getSettings(org.id), listRates(org.id)]);
+  const [clients, jobs, models, rebills, settings, rates, credit] = await Promise.all([listCore("clients", org.id), listCore("jobs", org.id), listCore("models", org.id), kind === "invoice" ? listRebills(org.id) : [], getSettings(org.id), listRates(org.id), listCredit(org)]);
   const used = new Set(lines.map((line) => line.model_id));
   const first = rebills.find((e) => e.id === expense);
   const start: DraftFields = doc
@@ -28,6 +29,7 @@ export async function EditorFor({ org, kind, doc, lines = [], expense }: { org: 
       jobs={jobs.filter((j) => j.status !== "cancelled" || j.id === start.job_id).map((j) => ({ value: j.id, name: j.title, client: j.client_id }))}
       models={models.filter((m) => m.status !== "archived" || used.has(m.id)).map((m) => ({ value: m.id, name: m.name }))}
       rates={rates}
+      credit={(doc?.currency ?? org.currency) === org.currency ? credit : []}
       expenses={rebills.map(({ id, client_id, description, amount }) => ({ id, client_id, description, amount }))}
     />
   );

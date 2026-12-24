@@ -16,9 +16,9 @@ export type DocumentRow = {
   // Only invoices have these.
   paid?: number; credited?: number; balance?: number;
 };
-export type LineRow = { id: string; description: string; quantity: number; unit_price: number; tax_rate: number; net: number; tax: number; model_id: string | null; commission: number; expense_id: string | null };
-/** A line as the editor sends it. Its sums are always worked out again on the server. */
-export type DraftLine = Omit<LineRow, "id" | "net" | "tax">;
+export type LineRow = { id: string; description: string; quantity: number; unit_price: number; tax_rate: number; net: number; tax: number; model_id: string | null; commission: number; expense_id: string | null; discount: number; full_price: number | null };
+/** A line of a draft. Its sums are always worked out again on the server. `unit_price` has the discount taken off, and `full_price` is what it was, or null without one. */
+export type DraftLine = Omit<LineRow, "id" | "net" | "tax" | "discount" | "full_price"> & Partial<Pick<LineRow, "discount" | "full_price">>;
 export type PaymentRow = { id: string; kind: "payment" | "refund"; amount: number; paid_on: string; method: string; note: string };
 export type LinkRow = { id: string; expires_at: number; cancelled_at: number | null; created_at: number };
 export type ExpenseRow = { id: string; spent_on: string; category: string; supplier: string; description: string; amount: number; rebill: number; client_id: string | null; job_id: string | null; client_name: string | null; document_id: string | null; document_number: number | null };

@@ -1,6 +1,7 @@
 # Money
 
 Quotes, invoices, credit notes, payments, expenses, and what models are owed. Everything here needs the `money` permission.
+Pay runs, bank details, credit terms, money off and the money reports are in `pay-runs.md`.
 It keeps records. It doesn't move money, send email or give tax advice: rates and wording are whatever the workspace types in.
 
 ## The rounding rule
@@ -12,7 +13,7 @@ It lives in `lib/platform/money/sums.ts`, and the database checks it too. Quanti
 ## How it behaves
 
 - Drafts can be changed or deleted. Issuing gives the next number and fixes the document, with a copy of the business details as they were.
-- Quotes, invoices and credit notes each count from 1 in each workspace, with no gaps. The number is worked out in the same SQL statement that issues.
+- Quotes, invoices and credit notes each count from 1 in each workspace, with no gaps. The first invoice's number can be chosen until one is issued. The number is worked out in the same SQL statement that issues.
 - An issued invoice can be voided if nothing has been paid or credited. Otherwise use a credit note. Credit notes are final.
 - A booking or an accepted quote can have one invoice at a time. Voiding it, or deleting the draft, allows another.
 - Status comes from the sums and the day: draft, issued, part paid, paid, overdue, void. An invoice credited in full is called "credited".
@@ -63,6 +64,6 @@ A client answers a quote with `POST /api/s/money/<token>`.
 
 - **Card payments.** They'd need an account with a payment company, its secret key on the server, a page of theirs for typing card details (never ours), and an address where they report payments. That address must check their signature, ignore repeats, and match amounts to invoices. Refunds would go through them too.
 - Sending by email. Reminders are written for you, but you send them.
-- Discounts or lines below zero, a starting number other than 1, and receipt pictures.
-- Tax on the model's own share, and tax reports.
+- Lines below zero, and receipt pictures on expenses.
+- Tax on the model's own share.
 - More than one currency. Documents keep the currency they were made in, but the overview and models’ statements add everything together, so a workspace shouldn't change currency once it has invoices.

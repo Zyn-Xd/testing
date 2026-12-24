@@ -16,6 +16,9 @@ export function portion(amount: number, of: number, outOf: number) {
 export const percent = (amount: number, rate: number) => portion(amount, rate, 10_000);
 
 export type Priced = { quantity: number; unit_price: number; tax_rate: number };
+/** The price each after money off. It is rounded once, so the paper’s price times its quantity is still the line’s amount. */
+export const afterDiscount = (price: number, discount: number) => price - percent(price, discount);
+
 export type Sum = { net: number; tax: number };
 
 export function lineSums({ quantity, unit_price, tax_rate }: Priced): Sum {

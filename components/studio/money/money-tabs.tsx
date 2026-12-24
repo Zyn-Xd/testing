@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { tab } from "../ui";
 
-const tabs = [["", "Overview"], ["invoices", "Invoices"], ["quotes", "Quotes"], ["expenses", "Expenses"], ["claims", "Models’ costs"], ["models", "Models"], ["mothers", "Mother agencies"], ["rates", "Rates"], ["settings", "Settings"]];
+const tabs = [["", "Overview"], ["invoices", "Invoices"], ["quotes", "Quotes"], ["expenses", "Expenses"], ["claims", "Models’ costs"], ["models", "Models"], ["runs", "Pay runs"], ["mothers", "Mother agencies"], ["rates", "Rates"], ["settings", "Settings"]];
 
 export function MoneyTabs({ base }: { base: string }) {
   const path = usePathname();

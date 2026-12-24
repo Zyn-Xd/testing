@@ -1,5 +1,6 @@
 /** Money is kept as whole pence or cents, so sums are exact. */
-export const moneyText = (amount: number, currency: string) => new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(amount / 100);
+// Adding 0 turns minus zero, which would show as "-£0.00", into plain zero.
+export const moneyText = (amount: number, currency: string) => new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(amount / 100 + 0);
 /** Reads "1,250.50" as 125050. Null when it isn't an amount. */
 export function readMoney(text: string) {
   const clean = text.replace(/[,\s£$€]/g, "");

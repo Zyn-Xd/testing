@@ -23,6 +23,8 @@ export default async function Page({ params }: { params: Promise<{ model: string
   return (
     <>
       <PageHead title="Pay" note={`From ${visit.org}. If something looks wrong, ask them.`}>
+        <ButtonLink href={`/me/${visit.model_id}/bank`} look="quiet" small>Bank details</ButtonLink>
+        <ButtonLink href={`/me/${visit.model_id}/pay/year`} look="quiet" small>Year statement</ButtonLink>
         <PrintButton quiet small />
         <ButtonLink href={`/api/studio/me/${visit.model_id}/pay`} download look="quiet" small>Spreadsheet</ButtonLink>
       </PageHead>

@@ -11,7 +11,8 @@ import { addDays, creditTax, totals } from "./sums";
 import { kindNames, paymentMethods } from "./types";
 
 /** The next number, worked out inside the change that uses it, so two at once can't share one and none is skipped. */
-const nextNumber = "(SELECT coalesce(max(n.number), 0) + 1 FROM money_documents n WHERE n.org_id = money_documents.org_id AND n.kind = money_documents.kind)";
+const nextNumber = `coalesce((SELECT max(n.number) + 1 FROM money_documents n WHERE n.org_id = money_documents.org_id AND n.kind = money_documents.kind),
+  (SELECT s.first_invoice FROM money_numbers s WHERE s.org_id = money_documents.org_id AND money_documents.kind = 'invoice'), 1)`;
 
 export async function issue(member: Member, id: string, input: Input) {
   const doc = await getDocument(member.org.id, id);

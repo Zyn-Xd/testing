@@ -1,8 +1,9 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { hundredths, lineSums, totals } from "@/lib/platform/money/sums";
+import { afterDiscount, hundredths, lineSums, totals } from "@/lib/platform/money/sums";
 import { lineFromRate, type Rate, rateText } from "@/lib/platform/money/rate-lines";
+import { type Credit, creditWarnings } from "@/lib/platform/money/credit-words";
 import type { DocumentRow, DraftLine, ExpenseRow } from "@/lib/platform/money/types";
 import { moneyText, readMoney } from "@/lib/platform/money";
 import { Area, Button, Card, Input, Problem, TextButton } from "../ui";
@@ -11,26 +12,28 @@ import { type Named, Pick } from "../pick";
 
 export type DraftFields = Pick<DocumentRow, "client_id" | "job_id" | "bill_name" | "bill_details" | "reference" | "due_on" | "notes" | "terms">;
 type Defaults = { tax_rate: number; commission: number; due_days: number };
-type Line = { key: number; description: string; quantity: string; price: string; tax: string; model_id: string; commission: string; expense_id: string | null };
+type Line = { key: number; description: string; quantity: string; price: string; off: string; tax: string; model_id: string; commission: string; expense_id: string | null };
 type Props = {
   handle: string; currency: string; kind: "quote" | "invoice"; id?: string; version?: number; start: DraftFields; lines: DraftLine[]; defaults: Defaults;
-  clients: Named[]; jobs: (Named & { client: string | null })[]; models: Named[]; expenses: Pick<ExpenseRow, "id" | "client_id" | "description" | "amount">[]; rates: Rate[];
+  clients: Named[]; jobs: (Named & { client: string | null })[]; models: Named[]; expenses: Pick<ExpenseRow, "id" | "client_id" | "description" | "amount">[]; rates: Rate[]; credit?: Credit[];
 };
 
-const toLine = (line: DraftLine, key: number): Line => ({ key, description: line.description, quantity: hundredths(line.quantity), price: (line.unit_price / 100).toFixed(2), tax: hundredths(line.tax_rate), model_id: line.model_id ?? "", commission: hundredths(line.commission), expense_id: line.expense_id });
+const toLine = (line: DraftLine, key: number): Line => ({ key, description: line.description, quantity: hundredths(line.quantity), price: ((line.full_price ?? line.unit_price) / 100).toFixed(2), off: line.discount ? hundredths(line.discount) : "", tax: hundredths(line.tax_rate), model_id: line.model_id ?? "", commission: hundredths(line.commission), expense_id: line.expense_id });
 /** What the server needs, or null where something isn't a number yet. Quantities and percentages are read the same way as pounds and pence. */
 function fromLine(line: Line) {
-  const [quantity, unit_price, tax_rate, commission] = [line.quantity, line.price, line.tax || "0", line.model_id ? line.commission || "0" : "0"].map(readMoney);
-  return quantity === null || unit_price === null || tax_rate === null || commission === null ? null : { description: line.description, quantity, unit_price, tax_rate, commission, model_id: line.model_id || null, expense_id: line.expense_id };
+  const [quantity, unit_price, tax_rate, commission, discount] = [line.quantity, line.price, line.tax || "0", line.model_id ? line.commission || "0" : "0", line.off || "0"].map(readMoney);
+  return quantity === null || unit_price === null || tax_rate === null || commission === null || discount === null || discount > 10_000 ? null : { description: line.description, quantity, unit_price, discount, tax_rate, commission, model_id: line.model_id || null, expense_id: line.expense_id };
 }
 
+const sumsOf = (line: NonNullable<ReturnType<typeof fromLine>>) => lineSums({ ...line, unit_price: afterDiscount(line.unit_price, line.discount) });
+
 /** Writes and changes a draft quote or invoice. */
-export function Editor({ handle, currency, kind, id, version: startVersion = 1, start, lines: startLines, defaults, clients, jobs, models, expenses, rates }: Props) {
+export function Editor({ handle, currency, kind, id, version: startVersion = 1, start, lines: startLines, defaults, clients, jobs, models, expenses, rates, credit = [] }: Props) {
   const { send, busy, problem, setProblem } = useSend();
   const [version, setVersion] = useState(startVersion);
   const [fields, setFields] = useState(start);
   const [nextKey, setNextKey] = useState(startLines.length + 1);
-  const blank = (key: number): Line => ({ key, description: "", quantity: "1", price: "", tax: hundredths(defaults.tax_rate), model_id: "", commission: hundredths(defaults.commission), expense_id: null });
+  const blank = (key: number): Line => ({ key, description: "", quantity: "1", price: "", off: "", tax: hundredths(defaults.tax_rate), model_id: "", commission: hundredths(defaults.commission), expense_id: null });
   const [lines, setLines] = useState<Line[]>(() => (startLines.length ? startLines.map(toLine) : [blank(0)]));
   const [saved, setSaved] = useState(false);
 
@@ -49,10 +52,12 @@ export function Editor({ handle, currency, kind, id, version: startVersion = 1, 
   };
 
   const read = lines.map(fromLine);
-  const sums = totals(read.flatMap((line) => (line ? [lineSums(line)] : [])));
+  const sums = totals(read.flatMap((line) => (line ? [sumsOf(line)] : [])));
   const money = (amount: number) => moneyText(amount, currency);
   const rebills = expenses.filter((e) => e.client_id === fields.client_id && !lines.some((line) => line.expense_id === e.id));
   const word = kind === "quote" ? "quote" : "invoice";
+  // A quote adds nothing to what they owe, so only being on stop or over already counts.
+  const warnings = creditWarnings(credit.find((c) => c.client_id === fields.client_id) ?? null, currency, kind === "invoice" ? sums.total : 0);
 
   async function save() {
     const bad = read.findIndex((line) => !line);
@@ -71,7 +76,7 @@ export function Editor({ handle, currency, kind, id, version: startVersion = 1, 
   }
   const submit = (event: FormEvent) => { event.preventDefault(); void save(); };
   async function issue() {
-    if (!confirm(`Issue this ${word}? It gets its number, and can’t be changed afterwards.`)) return;
+    if (!confirm(`${warnings.map((warning) => `${warning}\n\n`).join("")}Issue this ${word}? It gets its number, and can’t be changed afterwards.`)) return;
     const at = await save();
     if (at && (await send("POST", `${handle}/money/documents/${id}/issue`, { version: at }, false))) location.reload();
   }
@@ -94,20 +99,22 @@ export function Editor({ handle, currency, kind, id, version: startVersion = 1, 
           <Area label="Billing address (optional)" rows={3} maxLength={500} value={fields.bill_details} onChange={(e) => set({ bill_details: e.target.value })} />
           <Input label={kind === "quote" ? "Open until (optional)" : `Pay by (empty means ${defaults.due_days} days after it’s issued)`} type="date" value={fields.due_on ?? ""} onChange={(e) => set({ due_on: e.target.value || null })} />
         </div>
+        {warnings.length > 0 && <ul role="status" className="mt-4 grid gap-1 rounded-[10px] border border-error p-4 font-semibold wrap-anywhere">{warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
         {!clients.length && <p className="mt-4">You have no clients yet. Add one under Clients first.</p>}
       </Card>
 
       <Card title="Lines">
         <ol className="grid gap-5">
           {lines.map((line, i) => {
-            const sum = read[i] && lineSums(read[i]);
+            const sum = read[i] && sumsOf(read[i]);
             return (
               <li key={line.key} className="grid gap-3 border-b-2 border-line pb-5">
-                <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_110px_140px_110px]">
+                <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_90px_130px_90px_90px]">
                   <legend className="sr-only">Line {i + 1}</legend>
                   <Input label="Description" className="col-span-2 sm:col-span-1" required maxLength={300} value={line.description} onChange={(e) => setLine(line.key, { description: e.target.value })} />
                   <Input label="Quantity" inputMode="decimal" required value={line.quantity} onChange={(e) => setLine(line.key, { quantity: e.target.value })} />
                   <Input label="Price each" inputMode="decimal" required placeholder="0.00" value={line.price} onChange={(e) => setLine(line.key, { price: e.target.value })} />
+                  <Input label="% off" inputMode="decimal" value={line.off} onChange={(e) => setLine(line.key, { off: e.target.value })} />
                   <Input label="Tax %" inputMode="decimal" value={line.tax} onChange={(e) => setLine(line.key, { tax: e.target.value })} />
                   {models.length > 0 && !line.expense_id && <Pick label="Model this fee is for" className="col-span-2 sm:col-span-1" empty="None" options={models} value={line.model_id} onChange={(e) => setLine(line.key, { model_id: e.target.value })} />}
                   {line.model_id && <Input label="Your commission %" className="col-span-2" inputMode="decimal" value={line.commission} onChange={(e) => setLine(line.key, { commission: e.target.value })} />}

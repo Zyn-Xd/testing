@@ -11,7 +11,7 @@ export async function getDocument(orgId: string, id: unknown): Promise<DocumentR
 }
 
 export const getLines = async (orgId: string, documentId: string) =>
-  (await env.DB.prepare("SELECT id, description, quantity, unit_price, tax_rate, net, tax, model_id, commission, expense_id FROM money_lines WHERE document_id = ? AND org_id = ? ORDER BY position").bind(documentId, orgId).all<LineRow>()).results;
+  (await env.DB.prepare("SELECT id, description, quantity, unit_price, tax_rate, net, tax, model_id, commission, expense_id, discount, full_price FROM money_lines WHERE document_id = ? AND org_id = ? ORDER BY position").bind(documentId, orgId).all<LineRow>()).results;
 
 export type Credited = { line_id: string; net: number; tax: number };
 /** How much of each of an invoice's lines has been credited so far. */

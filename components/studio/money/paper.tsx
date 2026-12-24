@@ -38,7 +38,7 @@ export function Paper({ doc, lines, credits }: { doc: SharedDocument; lines: Pap
             <thead className="text-soft"><tr><th scope="col">Description</th><th scope="col" className="text-right">Quantity</th><th scope="col" className="text-right">Price</th>{taxed && <th scope="col" className="text-right">Tax</th>}<th scope="col" className="text-right">Amount</th></tr></thead>
             <tbody>
               {lines.map((line) => (
-                <tr key={line.id}><td className="min-w-40 break-words">{line.description}</td><td className="text-right tabular-nums">{hundredths(line.quantity)}</td><td className="text-right tabular-nums">{money(line.unit_price)}</td>{taxed && <td className="text-right tabular-nums">{hundredths(line.tax_rate)}%</td>}<td className="text-right tabular-nums">{money(line.net)}</td></tr>
+                <tr key={line.id}><td className="min-w-40 break-words">{line.description}</td><td className="text-right tabular-nums">{hundredths(line.quantity)}</td><td className="text-right tabular-nums">{money(line.unit_price)}{line.discount > 0 && line.full_price !== null && <span className="block text-sm text-soft">{`${hundredths(line.discount)}% off ${money(line.full_price)}`}</span>}</td>{taxed && <td className="text-right tabular-nums">{hundredths(line.tax_rate)}%</td>}<td className="text-right tabular-nums">{money(line.net)}</td></tr>
               ))}
             </tbody>
           </table>
