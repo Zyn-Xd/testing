@@ -1,4 +1,4 @@
-import { env } from "../../server/env";
+import { env, type Statement } from "../../server/env";
 import { Refuse } from "../../server/http";
 import { getCore } from "../core";
 import { day, type Input, items, object, text, whole } from "../input";
@@ -64,7 +64,8 @@ const insertLines = (orgId: string, documentId: string, lines: DraftLine[]) =>
      SELECT value ->> 'id', ?1, ?2, key, value ->> 'description', value ->> 'quantity', value ->> 'unit_price', value ->> 'tax_rate', value ->> 'net', value ->> 'tax', value ->> 'model_id', value ->> 'commission', value ->> 'expense_id' FROM json_each(?3)`,
   ).bind(orgId, documentId, JSON.stringify(lines.map((line) => ({ ...line, ...lineSums(line), id: newId() }))));
 
-export async function addDraft(member: Member, kind: Kind, draft: Draft, from: { job?: string; quote?: string } = {}) {
+/** `also` is saved in the same batch, for whatever has to be true of the document it came from. */
+export async function addDraft(member: Member, kind: Kind, draft: Draft, from: { job?: string; quote?: string } = {}, also: (id: string) => Statement[] = () => []) {
   const id = newId();
   const now = Date.now();
   const { net, tax, total } = totals(draft.lines.map(lineSums));
@@ -75,6 +76,7 @@ export async function addDraft(member: Member, kind: Kind, draft: Draft, from: {
     ).bind(id, member.org.id, kind, member.org.currency, draft.client_id, draft.job_id, from.job ?? null, from.quote ?? null, draft.bill_name, draft.bill_details, draft.reference, draft.due_on, draft.notes, draft.terms, net, tax, total, now, now),
     insertLines(member.org.id, id, draft.lines),
     logged(member, `started ${kind === "quote" ? "a quote" : "an invoice"}`, draft.bill_name, id),
+    ...also(id),
   ]);
   return id;
 }
