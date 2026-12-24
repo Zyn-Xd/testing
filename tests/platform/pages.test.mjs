@@ -50,3 +50,11 @@ test("a tab names the record it shows, but only to people who can open it", asyn
     }
   }
 });
+
+test("every page the help answers point to exists", async () => {
+  const me = await workspace();
+  const help = (await me.call("GET", me.page("help"))).data;
+  const links = [...new Set([...help.matchAll(/href="(\/studio\/[^"#?]+)"/g)].map((found) => found[1]))];
+  assert.ok(links.length > 25 && links.includes(me.page("money/owed")) && links.includes(me.page("team/links")), `${links.length} links`);
+  for (const link of links) assert.equal((await me.call("GET", link)).status, 200, link);
+});
