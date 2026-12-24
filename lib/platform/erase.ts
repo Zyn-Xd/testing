@@ -32,9 +32,10 @@ export async function eraseModel(member: Member, id: string) {
   const model = await getCore("models", orgId, id);
   if (model.status !== "archived") throw new Refuse(409, "Archive this model first.");
   const owed = await env.DB.prepare(
-    "SELECT coalesce((SELECT sum(share) FROM money_earnings WHERE org_id = ?1 AND model_id = ?2), 0) - coalesce((SELECT sum(amount) FROM money_payouts WHERE org_id = ?1 AND model_id = ?2), 0) AS owed",
+    "SELECT coalesce((SELECT sum(share) FROM money_earnings WHERE org_id = ?1 AND model_id = ?2), 0) - coalesce((SELECT sum(amount) FROM money_payouts WHERE org_id = ?1 AND model_id = ?2), 0) - coalesce((SELECT sum(amount) FROM money_charges WHERE org_id = ?1 AND model_id = ?2), 0) AS owed",
   ).bind(orgId, id).first<{ owed: number }>();
-  if (owed?.owed) throw new Refuse(409, "Money is still owed to this model. Record paying them first.");
+  if (owed && owed.owed > 0) throw new Refuse(409, "Money is still owed to this model. Record paying them first.");
+  if (owed && owed.owed < 0) throw new Refuse(409, "This model has had more than they earned. Settle that first: delete the advance or cost once they’ve paid it back.");
   await erase(member, "models", id, [
     // A booking's history names the model at the start of a line.
     env.DB.prepare(

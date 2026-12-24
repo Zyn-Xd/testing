@@ -6,19 +6,25 @@ import { logged } from "../orgs";
 import { newId } from "../secrets";
 import type { Member } from "../types";
 import { change } from "./change";
+import { chargesOf } from "./charges";
 import { PAGE } from "./documents";
 import { todayFor } from "./settings";
 
 /** `ready` is the model's share of invoices the client has settled in full. */
-export type ModelTotals = { id: string; name: string; earned: number; ready: number; paid_out: number };
+export type ModelTotals = { id: string; name: string; earned: number; ready: number; paid_out: number; charged: number };
+/** What is still theirs. Below zero, they have had more than they earned so far. */
+export const stillOwed = ({ earned, paid_out, charged }: ModelTotals) => earned - paid_out - charged;
+/** How much of that can be paid from money clients have already sent. */
+export const readyToPay = ({ earned, ready, paid_out, charged }: ModelTotals) => Math.max(Math.min(ready, earned) - paid_out - charged, 0);
 const totalsOf = `SELECT m.id, m.name,
   coalesce((SELECT sum(e.share) FROM money_earnings e WHERE e.org_id = m.org_id AND e.model_id = m.id), 0) AS earned,
   coalesce((SELECT sum(e.share) FROM money_earnings e JOIN money_invoices i ON i.id = e.document_id WHERE e.org_id = m.org_id AND e.model_id = m.id AND i.balance <= 0), 0) AS ready,
-  coalesce((SELECT sum(p.amount) FROM money_payouts p WHERE p.org_id = m.org_id AND p.model_id = m.id), 0) AS paid_out
+  coalesce((SELECT sum(p.amount) FROM money_payouts p WHERE p.org_id = m.org_id AND p.model_id = m.id), 0) AS paid_out,
+  coalesce((SELECT sum(x.amount) FROM money_charges x WHERE x.org_id = m.org_id AND x.model_id = m.id), 0) AS charged
   FROM models m WHERE m.org_id = ?`;
 
 export async function listModelTotals(orgId: string, page: number) {
-  const { results } = await env.DB.prepare(`SELECT * FROM (${totalsOf}) WHERE earned <> 0 OR paid_out <> 0 ORDER BY name, id LIMIT ? OFFSET ?`).bind(orgId, PAGE + 1, (page - 1) * PAGE).all<ModelTotals>();
+  const { results } = await env.DB.prepare(`SELECT * FROM (${totalsOf}) WHERE earned <> 0 OR paid_out <> 0 OR charged <> 0 ORDER BY name, id LIMIT ? OFFSET ?`).bind(orgId, PAGE + 1, (page - 1) * PAGE).all<ModelTotals>();
   return { rows: results.slice(0, PAGE), more: results.length > PAGE };
 }
 
@@ -28,12 +34,13 @@ export const STATEMENT_ROWS = 500;
 
 export async function getStatement(orgId: string, modelId: string) {
   const model = await getCore("models", orgId, modelId);
-  const [sums, earnings, payouts] = await Promise.all([
+  const [sums, earnings, payouts, charges] = await Promise.all([
     env.DB.prepare(`${totalsOf} AND m.id = ?`).bind(orgId, model.id).first<ModelTotals>(),
     env.DB.prepare("SELECT e.id, e.document_id, e.number, e.issued_on, e.bill_name, e.description, e.net, e.commission, e.fee, e.share, i.balance <= 0 AS settled FROM money_earnings e JOIN money_invoices i ON i.id = e.document_id WHERE e.org_id = ? AND e.model_id = ? ORDER BY e.issued_on DESC, e.number DESC, e.position LIMIT ?").bind(orgId, model.id, STATEMENT_ROWS).all<Earning>(),
     env.DB.prepare("SELECT id, amount, paid_on, note FROM money_payouts WHERE org_id = ? AND model_id = ? ORDER BY paid_on DESC, created_at DESC LIMIT ?").bind(orgId, model.id, STATEMENT_ROWS).all<Payout>(),
+    chargesOf(orgId, model.id, STATEMENT_ROWS),
   ]);
-  return { model, sums: sums ?? { id: model.id, name: model.name, earned: 0, ready: 0, paid_out: 0 }, earnings: earnings.results, payouts: payouts.results };
+  return { model, sums: sums ?? { id: model.id, name: model.name, earned: 0, ready: 0, paid_out: 0, charged: 0 }, earnings: earnings.results, payouts: payouts.results, charges };
 }
 
 export async function addPayout(member: Member, input: Input) {

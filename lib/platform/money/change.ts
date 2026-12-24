@@ -19,7 +19,7 @@ const reasons: Record<string, string> = {
   "money:over": "That is more than is still owed.",
   "money:refund": "That would refund more than was paid.",
   "money:billed": "This expense is on an invoice, so it can’t be changed. Take it off the invoice first.",
-  "money:owed": "That is more than the model is owed.",
+  "money:owed": "That is more than the model is owed, after advances and costs.",
   "job_hour_rules.claims": "The overtime on this booking already has an invoice.",
   "money_documents.from_job_id": "This booking already has an invoice.",
   "money_documents.from_quote_id": "This quote already has an invoice.",

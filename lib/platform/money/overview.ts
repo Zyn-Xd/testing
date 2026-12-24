@@ -33,6 +33,7 @@ export async function getOverview(orgId: string, today: string) {
         UNION ALL SELECT substr(paid_on, 1, 7), 0, CASE kind WHEN 'payment' THEN amount ELSE -amount END, 0, 0 FROM money_payments WHERE org_id = ?1 AND paid_on >= ?2
         UNION ALL SELECT substr(spent_on, 1, 7), 0, 0, amount, 0 FROM money_expenses WHERE org_id = ?1 AND spent_on >= ?2
         UNION ALL SELECT substr(paid_on, 1, 7), 0, 0, 0, amount FROM money_payouts WHERE org_id = ?1 AND paid_on >= ?2
+        UNION ALL SELECT substr(charged_on, 1, 7), 0, 0, 0, amount FROM money_charges WHERE org_id = ?1 AND kind = 'advance' AND charged_on >= ?2
       ) GROUP BY month`,
     ).bind(orgId, from).all<MonthSums>(),
     env.DB.prepare(
@@ -41,7 +42,7 @@ export async function getOverview(orgId: string, today: string) {
     ).bind(orgId, today).all<Age>(),
     env.DB.prepare(
       `SELECT coalesce((SELECT sum(-balance) FROM money_invoices WHERE org_id = ?1 AND state = 'issued' AND balance < 0), 0) AS to_refund,
-        coalesce((SELECT sum(share) FROM money_earnings WHERE org_id = ?1 AND model_id IS NOT NULL), 0) - coalesce((SELECT sum(amount) FROM money_payouts WHERE org_id = ?1 AND model_id IS NOT NULL), 0) AS owed_models,
+        coalesce((SELECT sum(share) FROM money_earnings WHERE org_id = ?1 AND model_id IS NOT NULL), 0) - coalesce((SELECT sum(amount) FROM money_payouts WHERE org_id = ?1 AND model_id IS NOT NULL), 0) - coalesce((SELECT sum(amount) FROM money_charges WHERE org_id = ?1 AND model_id IS NOT NULL), 0) AS owed_models,
         coalesce((SELECT sum(e.amount) FROM money_expenses e WHERE e.org_id = ?1 AND e.rebill = 1 AND NOT EXISTS (SELECT 1 FROM money_lines l JOIN money_documents d ON d.id = l.document_id WHERE l.expense_id = e.id AND d.state <> 'void')), 0) AS to_rebill,
         (SELECT count(*) FROM money_documents WHERE org_id = ?1 AND kind = 'invoice' AND state = 'draft') AS drafts`,
     ).bind(orgId).first<{ to_refund: number; owed_models: number; to_rebill: number; drafts: number }>(),

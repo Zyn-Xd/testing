@@ -1,6 +1,7 @@
 import { cell } from "../../admin/csv";
 import { env } from "../../server/env";
 import { Refuse } from "../../server/http";
+import { type ChargeKind, chargeNames } from "./charge-kinds";
 import { numberText, statusOf } from "./sums";
 import type { DocumentRow } from "./types";
 
@@ -34,6 +35,10 @@ const sheets: Record<string, { sql: string; columns: (today: string) => Column[]
   payouts: {
     sql: "SELECT * FROM money_payouts WHERE org_id = ?1 AND (?2 = '' OR substr(paid_on, 1, 4) = ?2) ORDER BY paid_on, created_at LIMIT ?3",
     columns: () => [["Date", plain("paid_on")], ["Model", plain("model_name")], ["Amount", money("amount")], ["Note", plain("note")]],
+  },
+  charges: {
+    sql: "SELECT * FROM money_charges WHERE org_id = ?1 AND (?2 = '' OR substr(charged_on, 1, 4) = ?2) ORDER BY charged_on, created_at LIMIT ?3",
+    columns: () => [["Date", plain("charged_on")], ["Model", plain("model_name")], ["Kind", (row) => chargeNames[row.kind as ChargeKind]], ["For", plain("what")], ["Amount", money("amount")]],
   },
 };
 

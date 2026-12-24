@@ -10,7 +10,7 @@ import { pageMember } from "@/lib/platform/session";
 
 export const metadata = { title: "Money" };
 
-const sheets = [["invoices", "Invoices"], ["credits", "Credit notes"], ["payments", "Payments"], ["expenses", "Expenses"], ["payouts", "Payments to models"]];
+const sheets = [["invoices", "Invoices"], ["credits", "Credit notes"], ["payments", "Payments"], ["expenses", "Expenses"], ["payouts", "Payments to models"], ["charges", "Advances and costs"]];
 
 export default async function Page({ params }: { params: Promise<{ org: string }> }) {
   const { org } = await pageMember((await params).org, "money");
