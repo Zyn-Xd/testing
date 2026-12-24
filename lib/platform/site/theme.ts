@@ -50,6 +50,31 @@ export const colourSets: Record<string, { name: string; alwaysDark?: true; light
     light: { page: "#ffe680", ink: "#241c00", soft: "#5c4e10", line: "#dcc25a", card: "#ffdc55", accent: "#241c00" },
     dark: { page: "#1a1603", ink: "#fff4c4", soft: "#c4b67c", line: "#443b16", card: "#272108", accent: "#ffd83d" },
   },
+  plum: {
+    name: "Plum",
+    light: { page: "#ffffff", ink: "#2a0b2e", soft: "#6b4b70", line: "#e0d2e2", card: "#f6eff7", accent: "#6d1f78" },
+    dark: { page: "#1c0720", ink: "#f8ecfa", soft: "#c5a8ca", line: "#48294d", card: "#2a1130", accent: "#e3a5ee" },
+  },
+  signal: {
+    name: "White and red",
+    light: { page: "#ffffff", ink: "#170303", soft: "#645050", line: "#e2d6d6", card: "#f5f1f1", accent: "#d4001a" },
+    dark: { page: "#140404", ink: "#fbf1f1", soft: "#c2acac", line: "#432b2b", card: "#211010", accent: "#ff6b6b" },
+  },
+  olive: {
+    name: "Olive",
+    light: { page: "#f3f4ea", ink: "#1d2010", soft: "#575c3f", line: "#d3d6bf", card: "#e7e9d6", accent: "#5a6420" },
+    dark: { page: "#14160b", ink: "#f1f3e2", soft: "#b4b99a", line: "#383c26", card: "#1f2213", accent: "#c8d470" },
+  },
+  silver: {
+    name: "Cool grey",
+    light: { page: "#eceef0", ink: "#15181b", soft: "#50575e", line: "#cbd0d5", card: "#dfe3e6", accent: "#15181b" },
+    dark: { page: "#15181b", ink: "#eef1f3", soft: "#a9b1b8", line: "#363d43", card: "#20252a", accent: "#eef1f3" },
+  },
+  lilac: {
+    name: "Lilac",
+    light: { page: "#e2d9f7", ink: "#1b1033", soft: "#54467a", line: "#c6b8e8", card: "#d5c9f1", accent: "#1b1033" },
+    dark: { page: "#140d26", ink: "#f0eaff", soft: "#b7aad8", line: "#382c59", card: "#1f1638", accent: "#c9b5ff" },
+  },
   clay: {
     name: "Clay",
     light: { page: "#fdf6f3", ink: "#32160c", soft: "#76503f", line: "#e8d0c5", card: "#f7e4db", accent: "#b0431b" },
@@ -58,7 +83,9 @@ export const colourSets: Record<string, { name: string; alwaysDark?: true; light
 };
 
 const hanken = '"Hanken Grotesk",system-ui,sans-serif';
-type Lettering = { name: string; family: string; file: string; weight: number; line: number; space: string; h1: [large: string, calm: string]; h2: [large: string, calm: string] };
+const instrument = '"Instrument Sans",system-ui,sans-serif';
+/** `text` is the font of ordinary words, when it isn’t Hanken Grotesk. */
+type Lettering = { name: string; family: string; file: string; text?: "instrument-sans"; caps?: true; weight: number; line: number; space: string; h1: [large: string, calm: string]; h2: [large: string, calm: string] };
 /** The headings a site can have. The fonts are set up in app/globals.css. */
 export const lettering: Record<Theme["type"], Lettering> = {
   display: { name: "Tall and heavy", family: '"Darker Grotesque","Arial Narrow",sans-serif', file: "darker-grotesque", weight: 800, line: 0.86, space: "-.02em", h1: ["clamp(60px,13vw,210px)", "clamp(60px,9vw,132px)"], h2: ["clamp(44px,7vw,96px)", "clamp(44px,5vw,68px)"] },
@@ -66,6 +93,15 @@ export const lettering: Record<Theme["type"], Lettering> = {
   classic: { name: "Fashion magazine", family: '"Bodoni Moda",Didot,serif', file: "bodoni-moda", weight: 400, line: 0.98, space: "-.03em", h1: ["clamp(58px,12vw,196px)", "clamp(54px,8.4vw,124px)"], h2: ["clamp(44px,6.6vw,92px)", "clamp(42px,4.8vw,66px)"] },
   art: { name: "Arty", family: 'Syne,"Arial Black",sans-serif', file: "syne", weight: 700, line: 0.98, space: "-.03em", h1: ["clamp(52px,11vw,178px)", "clamp(48px,7.6vw,112px)"], h2: ["clamp(40px,6vw,84px)", "clamp(38px,4.4vw,60px)"] },
   plain: { name: "Plain", family: hanken, file: "hanken-grotesk", weight: 600, line: 1.02, space: "-.035em", h1: ["clamp(42px,9vw,140px)", "clamp(42px,6vw,88px)"], h2: ["clamp(32px,5vw,68px)", "clamp(32px,3.6vw,48px)"] },
+  modern: { name: "Modern", family: instrument, file: "instrument-sans", text: "instrument-sans", weight: 500, line: 1, space: "-.045em", h1: ["clamp(44px,9.6vw,152px)", "clamp(42px,6.4vw,94px)"], h2: ["clamp(34px,5.2vw,72px)", "clamp(32px,3.8vw,50px)"] },
+  poster: { name: "Poster, all capitals", family: '"Darker Grotesque","Arial Narrow",sans-serif', file: "darker-grotesque", text: "instrument-sans", caps: true, weight: 800, line: 0.8, space: "-.025em", h1: ["clamp(64px,14vw,226px)", "clamp(60px,9.6vw,140px)"], h2: ["clamp(46px,7.4vw,104px)", "clamp(44px,5.2vw,72px)"] },
+  journal: { name: "Newspaper", family: '"Bodoni Moda",Didot,serif', file: "bodoni-moda", text: "instrument-sans", weight: 600, line: 1, space: "-.025em", h1: ["clamp(48px,9.4vw,150px)", "clamp(46px,6.6vw,100px)"], h2: ["clamp(38px,5.4vw,76px)", "clamp(36px,4vw,54px)"] },
+  studio: { name: "Wide, with plain text", family: '"Archivo Wide","Arial Black",sans-serif', file: "archivo-wide", text: "instrument-sans", weight: 500, line: 0.98, space: "-.045em", h1: ["clamp(42px,8.4vw,136px)", "clamp(40px,6vw,88px)"], h2: ["clamp(34px,4.8vw,68px)", "clamp(32px,3.6vw,48px)"] },
+};
+/** The font files a page opens with. */
+export const fontFiles = (type: Theme["type"]) => {
+  const { file, text = "hanken-grotesk" } = lettering[type] ?? lettering.display;
+  return [...new Set([text, file])];
 };
 
 const style = (name: string, colours: string, type: Theme["type"], size: Theme["size"], corners: Theme["corners"]) => ({ name, theme: { colours, accent: "", type, size, corners } satisfies Theme });
@@ -79,6 +115,11 @@ export const styles = [
   style("Pop", "butter", "art", "large", "round"),
   style("Clay", "clay", "art", "calm", "round"),
   style("Fresh", "leaf", "plain", "calm", "round"),
+  style("Contact sheet", "silver", "modern", "large", "square"),
+  style("Headline", "signal", "poster", "large", "square"),
+  style("Letters page", "olive", "journal", "large", "square"),
+  style("Evening", "plum", "studio", "calm", "square"),
+  style("Lilac", "lilac", "studio", "large", "round"),
 ];
 
 export const isColour = (value: unknown): value is string => typeof value === "string" && /^#[0-9a-f]{6}$/.test(value);
@@ -108,14 +149,38 @@ export function standOut(colour: string, page: string) {
   return wordsOn(page);
 }
 
-export function themeColours(theme: Pick<Theme, "colours" | "accent">): { light: Colours; dark: Colours } {
-  const set = colourSets[theme.colours] ?? colourSets.gallery;
+const mix = (from: string, to: string, part: number) => {
+  const [a, b] = [parts(from), parts(to)];
+  return `#${a.map((one, i) => Math.round(one + (b[i] - one) * part).toString(16).padStart(2, "0")).join("")}`;
+};
+const WORDS = 4.5;
+/** A full set from only a page and a word colour. The tint and the quieter words are kept as soft as they can be while still being easy to read. */
+function setFrom({ page, ink }: NonNullable<Theme["own"]>): Set {
+  const card = [0.07, 0.05, 0.03, 0.015, 0].map((part) => mix(page, ink, part)).find((colour) => contrast(ink, colour) >= WORDS) ?? page;
+  const soft = [0.35, 0.28, 0.2, 0.12, 0.06, 0].map((part) => mix(ink, page, part)).find((colour) => Math.min(contrast(colour, page), contrast(colour, card)) >= WORDS) ?? ink;
+  return { page, ink, soft, card, line: mix(page, ink, 0.2), accent: ink };
+}
+/** Why an agency’s own colours can’t be used, or "" when they can. */
+export function unreadable(own: NonNullable<Theme["own"]>) {
+  const found = contrast(own.page, own.ink);
+  return found >= WORDS ? "" : `Those colours are too close for words to be read: ${(Math.floor(found * 10) / 10).toFixed(1)} to 1, and at least 4.5 is needed. Make one of them darker or lighter.`;
+}
+
+export function themeColours(theme: Pick<Theme, "colours" | "accent" | "own">): { light: Colours; dark: Colours } {
+  const mine = theme.own && setFrom(theme.own);
+  const set = mine ? { light: mine, dark: mine } : (colourSets[theme.colours] ?? colourSets.gallery);
   const finish = (side: Set): Colours => {
     const accent = theme.accent ? standOut(theme.accent, side.page) : side.accent;
     return { ...side, accent, onAccent: wordsOn(accent) };
   };
   return { light: finish(set.light), dark: finish(set.dark) };
 }
+
+/** Whether every visitor sees the light or the dark side, whatever their device says. */
+export const oneSide = ({ own, mode, colours }: Theme) => (own ? "" : colourSets[colours]?.alwaysDark ? "dark" : mode && mode !== "auto" ? mode : "");
+const buttonCorners = { square: "0px", soft: "10px", round: "999px" };
+/** The empty space above and below each section. The middle one is what sections have by themselves. */
+const spaces = { close: "clamp(36px,5vw,72px)", airy: "clamp(80px,12vw,190px)" };
 
 /** The styles that turn a theme on. Every value comes from this file or has passed isColour. */
 export function themeCss(theme: Theme) {
@@ -125,9 +190,12 @@ export function themeCss(theme: Theme) {
   const large = theme.size === "large" ? 0 : 1;
   const heading =
     `${letters.family === hanken ? "--font-display:var(--font-sans)" : `--font-display:${letters.family}`};--head-weight:${letters.weight};--head-line:${letters.line};--head-space:${letters.space};` +
-    `--h1:${letters.h1[large]};--h2:${letters.h2[large]}`;
+    `--h1:${letters.h1[large]};--h2:${letters.h2[large]}${letters.caps ? ";--head-case:uppercase" : ""}${letters.text ? `;--font-sans:${instrument}` : ""}`;
+  const side = oneSide(theme);
+  // Your own colours aren’t the visitor’s light or dark ones, so form controls follow the page’s own brightness.
+  const scheme = theme.own ? (wordsOn(theme.own.page) === "#ffffff" ? "dark" : "light") : side;
   return (
     `:root{--page:${both("page")};--ink:${both("ink")};--soft:${both("soft")};--line:${both("line")};--card:${both("card")};--accent:${both("accent")};--on-accent:${both("onAccent")};` +
-    `--corner:${theme.corners === "round" ? "20px" : "0px"};--button-corner:${theme.corners === "round" ? "999px" : "0px"};${heading}${colourSets[theme.colours]?.alwaysDark ? ";color-scheme:dark" : ""}}`
+    `--corner:${theme.corners === "round" ? "20px" : "0px"};--button-corner:${buttonCorners[theme.buttons ?? theme.corners] ?? "0px"};${heading}${theme.spacing && theme.spacing !== "normal" ? `;--space-y:${spaces[theme.spacing]}` : ""}${scheme ? `;color-scheme:${scheme}` : ""}}`
   );
 }

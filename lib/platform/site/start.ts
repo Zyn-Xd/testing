@@ -19,6 +19,15 @@ export function newSection(type: SectionType, heading = both()): Section {
     case "quotes": return { ...base, type, tone: "plain", quotes: [] };
     case "contact": return { ...base, type, intro: both(), askCompany: true, askDay: true, thanks: both() };
     case "action": return { ...base, type, text: both(), tone: "strong", button: noButton() };
+    case "statement": return { ...base, type, tone: "plain", words: both(), align: "left" };
+    case "split": return { ...base, type, tone: "tinted", body: both(), image: "", side: "left", button: noButton() };
+    case "services": return { ...base, type, intro: both(), layout: "list", services: [] };
+    case "steps": return { ...base, type, tone: "plain", intro: both(), steps: [] };
+    case "team": return { ...base, type, intro: both(), people: [] };
+    case "clients": return { ...base, type, tone: "plain", intro: both(), clients: [] };
+    case "hours": return { ...base, type, tone: "plain", address: both(), days: [], note: both() };
+    case "news": return { ...base, type, intro: both(), count: 3 };
+    case "calls": return { ...base, type, intro: both(), count: 6 };
   }
 }
 
@@ -27,7 +36,8 @@ export function newPage(kind: PageKind, slug: string, name: Both): SitePage {
   const sections: Record<PageKind, () => Section[]> = {
     home: () => [newSection("opening", name)],
     about: () => [newSection("text", name)],
-    roster: () => [newSection("models", name)],
+    // The filters only show once the models’ public details differ.
+    roster: () => [{ ...newSection("models", name), filters: true } as Section],
     contact: () => [newSection("contact", name)],
     custom: () => [newSection("text", name)],
   };

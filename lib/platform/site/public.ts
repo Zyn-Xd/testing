@@ -5,6 +5,7 @@ import type { Measurements } from "../models/types";
 import type { Org, OrgKind } from "../types";
 import { findDraft, toDoc } from "./data";
 import { imageInfo } from "./image-info";
+import { shownDoc } from "./rules";
 import type { ModelShows, SiteDoc, SiteImage } from "./types";
 
 /** What a page of a public site is drawn from. */
@@ -14,7 +15,7 @@ type Row = { org_id: string; kind: OrgKind; timezone: string; doc: string; creat
 /** The version visitors see. Null when there is no such workspace or its site is off. Read once per visit. */
 export const loadLiveSite = cache(async (handle: string): Promise<PublicSite | null> => {
   const row = await env.DB.prepare("SELECT o.id AS org_id, o.kind, o.timezone, v.doc, v.created_at FROM orgs o JOIN sites s ON s.org_id = o.id JOIN site_versions v ON v.id = s.live_version AND v.org_id = o.id WHERE o.handle = ?").bind(handle).first<Row>();
-  return row && { orgId: row.org_id, kind: row.kind, handle, timezone: row.timezone, doc: JSON.parse(row.doc) as SiteDoc, publishedAt: row.created_at };
+  return row && { orgId: row.org_id, kind: row.kind, handle, timezone: row.timezone, doc: shownDoc(JSON.parse(row.doc) as SiteDoc), publishedAt: row.created_at };
 });
 
 /** Every website that is published, for search engines. */
@@ -32,10 +33,10 @@ export async function movedTo(site: PublicSite, slug: string): Promise<string | 
 export const loadPreview = cache(async ({ id: orgId, kind, handle, timezone }: Org, version: number | null): Promise<PublicSite | null> => {
   if (version === null) {
     const draft = await findDraft(orgId);
-    return draft && { orgId, kind, handle, timezone, doc: toDoc(draft.site.settings, draft.pages), publishedAt: 0 };
+    return draft && { orgId, kind, handle, timezone, doc: shownDoc(toDoc(draft.site.settings, draft.pages)), publishedAt: 0 };
   }
   const row = await env.DB.prepare("SELECT doc, created_at FROM site_versions WHERE org_id = ? AND number = ?").bind(orgId, version).first<Row>();
-  return row && { orgId, kind, handle, timezone, doc: JSON.parse(row.doc) as SiteDoc, publishedAt: row.created_at };
+  return row && { orgId, kind, handle, timezone, doc: shownDoc(JSON.parse(row.doc) as SiteDoc), publishedAt: row.created_at };
 });
 
 export const loadImages = cache(async (orgId: string, ids: string): Promise<Map<string, SiteImage>> => {

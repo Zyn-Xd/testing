@@ -1,26 +1,17 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { measurementFacts } from "@/lib/platform/models/facts";
+import { choices, matching } from "@/lib/platform/site/filter";
 import type { PublicModel } from "@/lib/platform/site/public";
 import { cardRows, FINDABLE, nameHas, pagePath } from "@/lib/platform/site/rules";
-import type { Section, SectionOf, SectionType, Tone } from "@/lib/platform/site/types";
+import type { Section, SectionOf } from "@/lib/platform/site/types";
 import { inLang, siteWords } from "@/lib/platform/site/words";
-import type { Both } from "@/lib/types";
 import { ContactForm } from "./contact-form";
-import { Heading, LinkButton, modelHref, modelPhotoPath, Photo } from "./parts";
+import { Filters } from "./filters";
+import { CallsSection, Clients, Hours, NewsSection, Services, Split, Statement, Steps, Team } from "./more-sections";
+import { Heading, lead, LinkButton, modelHref, modelPhotoPath, Photo, type SectionProps as Props, space, tones, Words } from "./parts";
+import { Slides } from "./slides";
 import type { View } from "./view";
-
-type Props<T extends SectionType> = { view: View; section: SectionOf<T>; main: boolean };
-const space = "wide-gutter py-[clamp(56px,8vw,120px)]";
-const tones: Record<Tone, string> = { plain: "", tinted: "bg-card", strong: "bg-(--accent) text-(--on-accent)" };
-
-/** Blank lines in the text start a new paragraph. */
-function Words({ view, text, className }: { view: View; text: Both; className?: string }) {
-  const { children, lang } = { lang: undefined, ...inLang(view.lang, text) };
-  if (!children) return null;
-  return <div lang={lang} className={cn("grid gap-[1em]", className)}>{children.split(/\n\s*\n/).map((part, i) => <p key={i} className="whitespace-pre-line">{part}</p>)}</div>;
-}
-const lead = "text-[clamp(19px,1.7vw,24px)] leading-[1.45]";
 
 /** The models the page lists, for an opening that has no photo of its own. */
 function openingModels(view: View) {
@@ -94,6 +85,23 @@ function TextSection({ view, section: s, main }: Props<"text">) {
 function Photos({ view, section: s, main }: Props<"photos">) {
   const photos = s.photos.filter((p) => view.images.has(p.image));
   const even = s.layout === "even";
+  if (s.layout === "row") {
+    const { photoRow, photosBack, photosOn } = siteWords[view.lang];
+    return (
+      <section className={space}>
+        <Slides heading={<Heading main={main} {...inLang(view.lang, s.heading)} />} label={(view.lang === "fr" && s.heading.fr) || s.heading.en || photoRow} back={photosBack} on={photosOn}>
+          {photos.map((photo, i) => (
+            <li key={`${photo.image}-${i}`}>
+              <figure>
+                <Photo view={view} id={photo.image} first={main && i < 2} sizes="(min-width: 1024px) 40vw, 80vw" className="h-[clamp(300px,64svh,660px)]! w-auto! max-w-[82vw] object-cover" />
+                {photo.caption.en && <figcaption className="mt-2.5 text-soft" {...inLang(view.lang, photo.caption)} />}
+              </figure>
+            </li>
+          ))}
+        </Slides>
+      </section>
+    );
+  }
   return (
     <section className={space}>
       <Heading main={main} className="mb-9" {...inLang(view.lang, s.heading)} />
@@ -139,7 +147,10 @@ function ModelCard({ view, model: m, row, className }: { view: View; model: Publ
   );
 }
 
-const shownModels = (view: View, s: SectionOf<"models">) => (s.show === "all" ? view.models : view.models.filter((m) => s.models.includes(m.id)));
+function shownModels(view: View, s: SectionOf<"models">) {
+  const list = s.show === "all" ? view.models : view.models.filter((m) => (s.show === "board" ? m.board === s.board : s.models.includes(m.id)));
+  return s.limit ? list.slice(0, s.limit) : list;
+}
 
 /** Plain links, so choosing a board works without JavaScript and can be shared. */
 function Boards({ view, section, boards, now }: { view: View; section: string; boards: string[]; now: string }) {
@@ -161,7 +172,7 @@ function Finder({ view, section, board }: { view: View; section: string; board: 
   return (
     <form role="search" action={`${pagePath(view.site.handle, view.slug, view.lang)}#s-${section}`} className="flex flex-wrap items-end gap-3">
       {kept.map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
-      <label className="block w-full max-w-[340px] font-semibold">{words.find}<input type="search" name="find" defaultValue={view.find} maxLength={80} className="mt-2 block min-h-13 w-full rounded-[min(var(--corner),14px)] border-2 border-ink bg-page px-4 py-3 text-[17px] font-normal text-ink" /></label>
+      <label className="block w-full max-w-[340px] font-semibold">{words.find}<input type="search" name="find" defaultValue={view.wanted.find} maxLength={80} className="mt-2 block min-h-13 w-full rounded-[min(var(--corner),14px)] border-2 border-ink bg-page px-4 py-3 text-[17px] font-normal text-ink" /></label>
       <button type="submit" className="min-h-13 rounded-[min(var(--corner),14px)] border-2 border-ink bg-ink px-6 font-semibold text-page">{words.findNow}</button>
     </form>
   );
@@ -172,9 +183,17 @@ function Models({ view, section: s, main }: Props<"models">) {
   if (!all.length) return null;
   const boards = [...new Set(all.map((m) => m.board).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   // An address with a board that is gone shows everyone.
-  const board = boards.length > 1 && boards.includes(view.board) ? view.board : "";
+  const board = boards.length > 1 && boards.includes(view.wanted.board) ? view.wanted.board : "";
+  const { find } = view.wanted;
+  const onBoard = all.filter((m) => !board || m.board === board);
+  // The choices come from the whole list, so they stay the same whichever board is open.
+  const offered = s.filters ? choices(all) : null;
   const findable = all.length >= FINDABLE;
-  const models = all.filter((m) => (!board || m.board === board) && (!findable || !view.find || nameHas(m.name, view.find)));
+  const kept = offered && matching(all, view.wanted);
+  const models = kept ? onBoard.filter((m) => kept.includes(m)) : onBoard.filter((m) => !findable || !find || nameHas(m.name, find));
+  const { hair, eyes, from, to } = view.wanted;
+  const byName = find && !hair && !eyes && from === null && to === null;
+  const filtering = offered && (offered.name || offered.heights.length + offered.hair.length + offered.eyes.length > 0);
   const rows = cardRows(models.length).flatMap((row) => Array<number>(row).fill(row));
   return (
     <section id={`s-${s.id}`} className={cn(space, "scroll-mt-4")}>
@@ -182,9 +201,9 @@ function Models({ view, section: s, main }: Props<"models">) {
         <Heading main={main} {...inLang(view.lang, s.heading)} />
         <Words view={view} text={s.intro} className={lead} />
         {boards.length > 1 && <Boards view={view} section={s.id} boards={boards} now={board} />}
-        {findable && <Finder view={view} section={s.id} board={board} />}
+        {filtering ? <Filters view={view} section={s.id} board={board} offered={offered} count={models.length} /> : findable && <Finder view={view} section={s.id} board={board} />}
       </div>
-      {!models.length && <p role="status" className={lead}>{siteWords[view.lang].nobody} <a href={`${pagePath(view.site.handle, view.slug, view.lang)}${view.preview}#s-${s.id}`} className="font-semibold underline underline-offset-4">{siteWords[view.lang].showAll}</a></p>}
+      {!models.length && <p role="status" className={lead}>{filtering && !byName ? siteWords[view.lang].nobodyFits : siteWords[view.lang].nobody} <a href={`${pagePath(view.site.handle, view.slug, view.lang)}${view.preview}#s-${s.id}`} className="font-semibold underline underline-offset-4">{siteWords[view.lang].showAll}</a></p>}
       {models.some((m) => m.photo) ? (
         <ul className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-12 lg:gap-y-14">{models.map((m, i) => <ModelCard key={m.id} view={view} model={m} row={rows[i]} className={i === 0 && models.length % 2 ? "max-lg:col-span-2" : undefined} />)}</ul>
       ) : (
@@ -192,6 +211,7 @@ function Models({ view, section: s, main }: Props<"models">) {
           {models.map((m) => <li key={m.id} className="site-heading font-display text-[clamp(34px,4vw,56px)] break-words">{m.name}<ModelFacts view={view} model={m} /></li>)}
         </ul>
       )}
+      {s.button && <div className="mt-14 empty:hidden"><LinkButton view={view} button={s.button} /></div>}
     </section>
   );
 }
@@ -290,5 +310,14 @@ export function SiteSection({ view, section, main }: { view: View; section: Sect
     case "quotes": return <Quotes view={view} section={section} main={main} />;
     case "contact": return <Contact view={view} section={section} main={main} />;
     case "action": return <Action view={view} section={section} main={main} />;
+    case "statement": return <Statement view={view} section={section} main={main} />;
+    case "split": return <Split view={view} section={section} main={main} />;
+    case "services": return <Services view={view} section={section} main={main} />;
+    case "steps": return <Steps view={view} section={section} main={main} />;
+    case "team": return <Team view={view} section={section} main={main} />;
+    case "clients": return <Clients view={view} section={section} main={main} />;
+    case "hours": return <Hours view={view} section={section} main={main} />;
+    case "news": return <NewsSection view={view} section={section} main={main} />;
+    case "calls": return <CallsSection view={view} section={section} main={main} />;
   }
 }

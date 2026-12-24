@@ -5,6 +5,7 @@ import { newId } from "../secrets";
 import type { Member } from "../types";
 import { chosenModels, clash, getDraft, insertPage, listImages, toDoc, touched } from "./data";
 import { most, pageImages, problems, withoutLost } from "./rules";
+import { applySettings } from "../models/applications";
 import type { SiteDoc } from "./types";
 
 const MAX_BYTES = 1_500_000; // A database row holds 2 MB.
@@ -21,11 +22,12 @@ async function getVersion(orgId: string, id: string) {
 
 export async function publish(member: Member, revision: number) {
   const { id: orgId } = member.org;
-  const [{ site, pages }, models] = await Promise.all([getDraft(orgId), chosenModels(orgId)]);
+  const [{ site, pages }, models, { open }] = await Promise.all([getDraft(orgId), chosenModels(orgId), applySettings(orgId)]);
   if (site.revision !== revision) throw new Refuse(409, "The website changed since you opened this page. Look at it again, then publish.");
   if (site.live_revision === revision) throw new Refuse(409, "Nothing has changed since it was last published.");
   const doc = toDoc(site.settings, pages);
-  const [first] = problems(doc, models.filter((m) => m.status === "active").length);
+  const active = models.filter((m) => m.status === "active");
+  const [first] = problems(doc, active.length, { applying: open, boards: active.map((m) => m.board) });
   if (first) throw new Refuse(400, `Finish this first. ${first.text}`);
   const json = JSON.stringify(doc);
   if (new TextEncoder().encode(json).length > MAX_BYTES) throw new Refuse(413, "The website has too much text to publish. Shorten some pages.");
@@ -68,7 +70,7 @@ export async function copyToDraft(member: Member, versionId: string) {
   const { id: orgId } = member.org;
   const [version, images] = await Promise.all([getVersion(orgId, versionId), listImages(orgId)]);
   const known = new Set(images.map((i) => i.id));
-  const pages = version.doc.pages.map((page) => ({ ...page, sections: page.sections.map((s) => withoutLost(s, (image) => known.has(image))) }));
+  const pages = version.doc.pages.map(({ share = "", ...page }) => ({ ...page, ...(known.has(share) && { share }), sections: page.sections.map((s) => withoutLost(s, (image) => known.has(image))) }));
   const { logo = "", ...settings } = version.doc.settings;
   await env.DB.batch([
     env.DB.prepare("DELETE FROM site_pages WHERE org_id = ?").bind(orgId),

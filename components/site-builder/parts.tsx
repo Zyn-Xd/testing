@@ -2,9 +2,23 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 import { linkHref, modelSlug, pagePath } from "@/lib/platform/site/rules";
 import type { PublicModel } from "@/lib/platform/site/public";
-import type { SiteButton } from "@/lib/platform/site/types";
+import type { SectionOf, SectionType, SiteButton, Tone } from "@/lib/platform/site/types";
 import { inLang } from "@/lib/platform/site/words";
+import type { Both } from "@/lib/types";
 import type { View } from "./view";
+
+export type SectionProps<T extends SectionType> = { view: View; section: SectionOf<T>; main: boolean };
+/** The empty space around a section. A theme can make it closer or airier. */
+export const space = "wide-gutter py-(--space-y,clamp(56px,8vw,120px))";
+export const tones: Record<Tone, string> = { plain: "", tinted: "bg-card", strong: "bg-(--accent) text-(--on-accent)" };
+export const lead = "text-[clamp(19px,1.7vw,24px)] leading-[1.45]";
+
+/** Blank lines in the text start a new paragraph. */
+export function Words({ view, text, className }: { view: View; text: Both; className?: string }) {
+  const { children, lang } = { lang: undefined, ...inLang(view.lang, text) };
+  if (!children) return null;
+  return <div lang={lang} className={cn("grid gap-[1em]", className)}>{children.split(/\n\s*\n/).map((part, i) => <p key={i} className="whitespace-pre-line">{part}</p>)}</div>;
+}
 
 export const imagePath = (handle: string, id: string, size: "big" | "small" = "big") => `/m/${handle}/image/${id}${size === "small" ? "-s" : ""}`;
 
@@ -30,8 +44,9 @@ export const siteButton = (strong?: boolean) => cn(buttonLook, strong ? "bg-(--o
 
 export function LinkButton({ view, button, strong }: { view: View; button: SiteButton; strong?: boolean }) {
   const href = linkHref(button.to, view.site.handle, view.site.doc.pages, view.lang);
-  if (!href || !button.label.en) return null;
-  return <a href={button.to.startsWith("page:") ? href + view.preview : href} className={cn(siteButton(strong), "justify-self-start")} {...inLang(view.lang, button.label)} />;
+  // The form to join isn’t there while it is closed, so neither is a button to it.
+  if (!href || !button.label.en || (button.to === "site:apply" && !view.applying)) return null;
+  return <a href={/^(page|site):/.test(button.to) ? href + view.preview : href} className={cn(siteButton(strong), "justify-self-start")} {...inLang(view.lang, button.label)} />;
 }
 
 export const Heading = ({ main, className, ...rest }: ComponentProps<"h2"> & { main: boolean }) => {

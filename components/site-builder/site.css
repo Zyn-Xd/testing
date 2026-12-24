@@ -56,3 +56,14 @@
 @keyframes site-rise { from { translate: 0 var(--from, 48px); } }
 @keyframes site-settle { from { scale: 1.12; } }
 @keyframes site-open { from { clip-path: inset(100% 0 0); translate: 0 40px; } }
+
+/* Photos in a row that slides sideways. It reaches the edge of the screen, so it is plain there is more. */
+#site .slides { --edge: max(5vw, 20px, calc(50vw - 620px)); margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
+#site .slides:focus-visible { outline-offset: -3px; }
+#site .slides ul { display: flex; gap: 16px; width: max-content; padding-bottom: 18px; }
+#site .slides li { flex: none; scroll-snap-align: start; }
+
+/* Beside the editor a page is drawn again after each change, so nothing should arrive twice. */
+#site.still, #site.still * { animation: none !important; transition: none !important; }
+#site.still [data-section] > * { cursor: pointer; }
+#site.still [data-section]:hover > * { outline: 2px dashed currentColor; outline-offset: -6px; }

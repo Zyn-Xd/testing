@@ -7,7 +7,7 @@ type PageRow = { id: string; kind: PageKind; slug: string; data: string; revisio
 export type DraftPage = SitePage & { revision: number; updatedAt: number };
 
 export const readPage = ({ id, kind, slug, data, revision, updated_at }: PageRow): DraftPage => ({ id, kind, slug, ...(JSON.parse(data) as PageData), revision, updatedAt: updated_at });
-export const pageJson = ({ inMenu, name, title, description, sections }: PageData) => JSON.stringify({ inMenu, name, title, description, sections } satisfies PageData);
+export const pageJson = ({ inMenu, name, title, description, sections, share, noindex }: PageData) => JSON.stringify({ inMenu, name, title, description, sections, share, noindex } satisfies PageData);
 
 /** Null until someone starts the site. */
 export async function findDraft(orgId: string) {

@@ -1,4 +1,7 @@
 import type { ModelAbout } from "@/lib/platform/models/about";
+import type { OpenCall } from "@/lib/platform/castings/calls";
+import type { Wanted } from "@/lib/platform/site/filter";
+import type { PostLine } from "@/lib/platform/site/posts";
 import type { PublicModel, PublicSite } from "@/lib/platform/site/public";
 import type { SiteImage, SitePage } from "@/lib/platform/site/types";
 import type { Lang } from "@/lib/types";
@@ -27,10 +30,13 @@ export type View = {
   news: boolean;
   /** Whether there are roles to apply for. */
   casting: boolean;
-  /** The board a visitor chose to look at. Empty for everyone. */
-  board: string;
-  /** The name a visitor is looking for. */
-  find: string;
+  /** What the sections for news and castings show. */
+  posts: PostLine[];
+  roles: OpenCall[];
+  /** What a visitor asked to see in a list of models. */
+  wanted: Wanted;
+  /** Drawn beside the editor: each section can be found by its id, and nothing moves. */
+  editing: boolean;
   /** What happened to a message sent without JavaScript. */
   sent: "yes" | "no" | null;
 };
