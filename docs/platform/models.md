@@ -12,12 +12,13 @@ The roster: who the workspace represents, their measurements, photos and dates.
 - **Compare** (`/models/compare?m=<id>&m=<id>`): up to four models side by side.
 - **Earlier work** (`/models/<id>/past`): past bookings and dates, a page at a time.
 - **Import and export** (`/models/import`, `GET .../models/export`): a spreadsheet, checked before anything is saved. The headings are the same both ways. Dates with slashes are read day first.
-- **Their own page** (`/s/models/<token>`): a model sees their options and confirmed work and adds dates they can't work. No fees, private notes or staff reasons. Options show their days only. A model can only take off dates with `by_model = 1`.
+- **Their own page** (`/s/models/<token>`): a model sees their options and confirmed work and adds dates they can't work. No private notes or staff reasons, and no fees except in a deal memo or an image question written for them. Options show their days only. A model can only take off dates with `by_model = 1`.
 - **Applications** (`/models/applications`): people who applied on the agency's website. Off until a manager opens the form. Under-18s must name a parent or guardian, and the form never takes photos. Accepting makes one model, even if two people accept at once.
 
 - **Answers**: on their own page a model says yes or no to an option or booking (`answers.ts`, `job_replies`). An answer belongs to the dates it was given for, so it lapses when they change.
 - **Biography and work** (`about.ts`): a biography, an Instagram name and past work. Visitors see them only on a public page that staff gave the model, so never for under-18s.
 - **Checks** (`checks.ts`): that ID, right to work, a guardian's consent or a child licence was seen, by whom, and until when. It is the agency's own note. Nothing is verified by the platform.
+- **Image permissions** (`/models/<id>/consents`, `consents.ts`): asking a model before anyone makes a digital copy of them or uses AI on their pictures. They answer on their own page, and can take a yes back. Only the state `yes` means it may be done today. It is a record, not legal advice.
 - **Saved searches** (`searches.ts`) are shared by the team. **Change several** (`several.ts`) adds or takes off a tag, or changes the status, for the models on one page.
 
 ## Rules
@@ -33,7 +34,7 @@ The roster: who the workspace represents, their measurements, photos and dates.
 `model_details`, `model_measurements`, `model_labels` (tags and skills), `model_dates` (unavailable and travel), `model_photos` (order), `model_photo_files` (the pictures, two sizes each).
 A model added by another module may have no `model_details` row, so join it with LEFT JOIN.
 
-Later: `applications` (its `role_id` is set when they applied for a casting), `job_replies` (0097), `model_about` and `model_credits` (0099), `model_checks` (0101), `model_searches` (0104), `card_links` (0117).
+Later: `applications` (its `role_id` is set when they applied for a casting), `job_replies` (0097), `model_about` and `model_credits` (0099), `model_checks` (0101), `model_searches` (0104), `card_links` (0117), `model_consents` (0126).
 
 ## Routes, under `/api/studio/<handle>/models`
 
@@ -49,6 +50,7 @@ Later: `applications` (its `role_id` is set when they applied for a casting), `j
 | POST `/<id>/card-links`, DELETE `/<id>/card-links/<link>` | Make or cancel a comp card link |
 | PUT `/<id>/about` | The biography and work, all at once |
 | PUT, DELETE `/<id>/checks/<kind>` | Note or remove a check |
+| POST `/<id>/consents`, DELETE `/<id>/consents/<consent>` | Ask about an image use; take back an unanswered question |
 | PUT `/several` | One change for many models, all or nothing |
 | POST `/searches`, DELETE `/searches/<id>` | Saved searches |
 

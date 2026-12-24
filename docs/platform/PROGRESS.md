@@ -39,6 +39,16 @@ All of these only add tables, columns, indexes and one replaced trigger (0118). 
 | Everywhere | Tab titles that name the record, error pages for visitors, a skip link, `/api/health` | none |
 | Tests | Who may use every address, form checks, the migrations run on an empty database, `npm run test:quick` | none |
 
+## Added in the fourth round
+
+| Area | What | Migration |
+| --- | --- | --- |
+| Bookings | Deal memos a model reads and accepts, hours and overtime with a draft invoice | 0121, 0122 |
+| Money | Advances and costs taken off what a model is owed, mother agencies and their share, a price list | 0123 to 0125 |
+| Models | Permission before an image is copied or changed with AI | 0126 |
+
+These add tables, indexes, a view and triggers. 0123 replaces one trigger so that payments to a model count advances and costs. None changes or removes saved data.
+
 ## Left out, and why
 
 - **Sending email, taking card payments, reminders at a set time.** They need an account with another company, or something that runs by itself. Until then links are copied, and what's due shows on To do.

@@ -18,17 +18,21 @@ Adds, plans and tracks jobs from first enquiry to done. Uses the shared `jobs` a
 - **Travel.** `travel.ts` keeps journeys and stays, for one model or everyone. Models see their own on their page, with the reference. The call sheet shows them without it. Copied bookings start without any.
 - **Fees.** Only read from the database for people with the `money` permission. The history says a fee changed, not the amount.
 - **Call sheet.** `loadSheet` reads only what may be shown, for the print page and the private link alike. A contact's phone and email are on it only if someone ticked the box.
+- **Deal memos.** `memos.ts` copies the job, the pay and the terms into `deal_memos` as they are when it's written, so a later change to the booking can't change what was agreed. `memoChanges` says what is different now.
+  A model answers once, on their own page. A new memo closes the unanswered one before it. They show fees, so staff need `money`.
+- **Hours.** `hours.ts` has the sums and `timesheet.ts` the rest. One line for each model and day. Overtime is worth the fee shared over all the full days, times the overtime rate, rounded once.
+  A booking has one live invoice for overtime at a time: `job_hour_rules.claims` is set to NULL when there already is one, which the database refuses.
 - **Copying.** `copy.ts` makes a new enquiry from a booking, with its schedule moved to the new dates. Options, history and links stay behind, and so do fees when the person copying can't see them.
 - **Calendar link.** `feed.ts` serves options and confirmed work at `/api/s/calendar/<token>`, for a calendar app to follow. It belongs to one person and stops when they leave the workspace.
 
 ## Tables
 
-`booking_details`, `booking_schedule`, `booking_contacts`, `booking_items` (wardrobe and packing), `booking_options`, `booking_history`, `booking_shares`. All in `migrations/0030_bookings.sql`, and `booking_travel` in 0107.
+`booking_details`, `booking_schedule`, `booking_contacts`, `booking_items` (wardrobe and packing), `booking_options`, `booking_history`, `booking_shares`. All in `migrations/0030_bookings.sql`, `booking_travel` in 0107, `deal_memos` in 0121, `job_hours` and `job_hour_rules` in 0122.
 A job made by another module may have no `booking_details` row; everything copes with that.
 
 ## Pages
 
-`/studio/<org>/bookings`, `/board`, `/calendar`, `/free`, `/new`, `/<id>`, `/<id>/edit`, `/<id>/sheet`, and `/s/bookings/<token>` for the private call sheet.
+`/studio/<org>/bookings`, `/board`, `/calendar`, `/free`, `/new`, `/<id>`, `/<id>/edit`, `/<id>/sheet`, `/<id>/memos`, `/<id>/hours`, and `/s/bookings/<token>` for the private call sheet.
 
 ## API, under `/api/studio/<org>/bookings`
 
@@ -44,6 +48,9 @@ A job made by another module may have no `booking_details` row; everything copes
 | `POST` /`<id>`/options/first | Put a model's option ahead of the others for some days |
 | `PUT` /`<id>`/travel, `PUT` /`<id>`/schedule, `PUT` /`<id>`/contacts | Save the whole list |
 | `POST` /`<id>`/checklist, `PUT`, `DELETE` /`<id>`/checklist/`<item>` | Checklist items |
+| `GET`, `POST` /`<id>`/memos, `DELETE` /`<id>`/memos/`<memo>` | Read, write and take back deal memos |
+| `GET`, `POST`, `PUT` /`<id>`/hours, `DELETE` /`<id>`/hours/`<line>` | Hours, and what counts as overtime (`PUT`) |
+| `POST` /`<id>`/hours/invoice, `GET` /`<id>`/hours/export | A draft invoice for the overtime, the hours as a spreadsheet |
 | `POST` /`<id>`/share, `DELETE` /`<id>`/share/`<link>` | Make and cancel private links |
 
 `GET /api/s/bookings/<token>` is the calendar file for someone with a private link.
@@ -53,3 +60,5 @@ A job made by another module may have no `booking_details` row; everything copes
 - A clash is refused, with no way to override it. Two half-day jobs on one day for one model can't both be confirmed.
 - When an option runs out, the bookings behind move up but get no line in their history, because nothing runs at that moment.
 - Nothing is sent: links and calendar files are copied or downloaded by hand.
+- Extra hours are charged to the client. A model’s own agreement may price them differently, so check the invoice line before issuing it.
+- Models don’t type their own hours in.

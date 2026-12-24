@@ -17,7 +17,10 @@ It lives in `lib/platform/money/sums.ts`, and the database checks it too. Quanti
 - A booking or an accepted quote can have one invoice at a time. Voiding it, or deleting the draft, allows another.
 - Status comes from the sums and the day: draft, issued, part paid, paid, overdue, void. An invoice credited in full is called "credited".
 - A payment can't be more than is owed, and refunds can't be more than was paid. One entered by mistake can be deleted, which is noted in the history.
-- Commission comes out of the model's fee. Their share counts from the day the invoice is issued, before tax and after credits. Payments to a model can't be more than they're owed, so advances can't be recorded.
+- Commission comes out of the model's fee. Their share counts from the day the invoice is issued, before tax and after credits. Payments to a model can't be more than they're owed.
+- Advances and costs (`charges.ts`) come off what a model is owed. They can go below zero, because an advance comes first. An advance counts as paid out in the monthly figures. A cost doesn't, because the agency's own expense was already recorded.
+- Mother agencies (`mothers.ts`) get a share of the fee or of the commission, on invoices issued while their agreement runs. It comes out of the agency's side, and never changes the model's share. The view `mother_earnings` does the sums. Reports say how much of the commission goes to them.
+- Rates (`rates.ts`) are a price list. `rate-lines.ts` turns one into a line. A percentage is worked out from the lines at that moment and doesn't follow later changes.
 - A client's statement (`client-statement.ts`) lists issued invoices, credit notes, payments and refunds with a running balance, one for each currency. It includes clients merged into this one. Void invoices are left out.
 - Who owes what (`/money/owed`) adds up issued invoices by client and by how late they are.
 - A late invoice offers a reminder (`reminder.ts`) to change and send from your own mail app. It gets firmer after 30 days, and never mentions charges or the law.
@@ -27,13 +30,13 @@ It lives in `lib/platform/money/sums.ts`, and the database checks it too. Quanti
 
 ## Tables (`migrations/0050_money.sql`)
 
-`money_settings`, `money_documents` (all three kinds), `money_lines`, `money_payments`, `money_expenses`, `money_payouts`, `money_links`, and `money_repeats` (0115).
+`money_settings`, `money_documents` (all three kinds), `money_lines`, `money_payments`, `money_expenses`, `money_payouts`, `money_links`, `money_repeats` (0115), `money_charges` (0123), `mother_agencies`, `mother_models` and `mother_payouts` (0124), and `money_rates` (0125).
 Two views, `money_invoices` (paid, credited, balance) and `money_earnings` (each model's share), do the sums.
 Triggers keep the rules that two requests at once could break. Their messages become words in `lib/platform/money/change.ts`.
 
 ## Addresses
 
-Pages under `/studio/<handle>/money`: overview, `invoices`, `quotes`, `documents/<id>`, `expenses`, `owed`, `models`, `models/<id>`, `settings`. Shared documents are at `/s/money/<token>`.
+Pages under `/studio/<handle>/money`: overview, `invoices`, `quotes`, `documents/<id>`, `expenses`, `owed`, `models`, `models/<id>`, `mothers`, `mothers/<id>`, `rates`, `settings`. Shared documents are at `/s/money/<token>`.
 
 API under `/api/studio/<handle>/money`:
 
@@ -46,8 +49,13 @@ API under `/api/studio/<handle>/money`:
 | `DELETE payments/<id>`, `links/<id>`, `payouts/<id>` | Take one away |
 | `POST expenses`, `PUT`, `DELETE expenses/<id>` | Expenses |
 | `POST payouts` | A payment to a model |
+| `POST charges`, `DELETE charges/<id>` | An advance to a model, or a cost taken off what they're owed |
+| `POST mothers`, `PUT`, `DELETE mothers/<id>` | Mother agencies |
+| `POST mothers/<id>/models`, `PUT mothers/<id>/models/<link>` | Which models, and the last day of an agreement |
+| `POST mothers/<id>/payouts`, `DELETE mothers/<id>/payouts/<payout>` | Payments to them |
+| `POST rates`, `PUT`, `DELETE rates/<id>` | The price list |
 | `PUT settings` | Settings |
-| `GET export/<sheet>?year=` | CSV: `invoices`, `credits`, `payments`, `expenses`, `payouts` |
+| `GET export/<sheet>?year=` | CSV: `invoices`, `credits`, `payments`, `expenses`, `payouts`, `charges`, `mothers` |
 
 A client answers a quote with `POST /api/s/money/<token>`.
 
