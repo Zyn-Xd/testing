@@ -16,6 +16,16 @@ How it stays right:
 - The database only lets a run become "paid" when every line has its payment, and won't change or delete a paid run.
 - A payment deleted by itself afterwards shows as "Deleted since".
 
+## A second person (`approval.ts`, `/money/runs/approval`)
+
+Off to begin with. An owner or manager turns it on, and there have to be two of them. Then someone other than whoever saved a run last has to approve it, before it can be marked as paid or its bank spreadsheet downloaded.
+
+- An approval is for one version of the run. Saving it again, undoing it, or new bank details for anyone on it takes another.
+- The database refuses to mark a run as paid without it (`payrun:unapproved`, `payrun:bank`), so new code can't forget. The spreadsheet is only held back in the code.
+- Anyone with `money` can take an approval back.
+- Turning the rule on or off tells everyone else with `money` and is written in the history. One person can still turn it off alone, so it shows what happened but can't prevent it.
+- It doesn't cover payments recorded by hand on a model's page.
+
 ## Bank details (`bank.ts`, `bank-rules.ts`)
 
 - In a table of their own, `pay_details`: a name, and either a UK sort code and account number or an IBAN. An IBAN has to pass its built-in check.
@@ -48,7 +58,7 @@ A client can have a limit, be "on stop" with a reason, or both. It warns before 
 
 ## Tables
 
-`0150_pay_runs.sql`: `pay_details`, `pay_runs`, `pay_run_lines`. `0151_money_terms.sql`: `client_credit`, `money_numbers`, and two columns on `money_lines`.
+`0150_pay_runs.sql`: `pay_details`, `pay_runs`, `pay_run_lines`. `0191_pay_approval.sql`: `pay_rules`, and who saved and approved a run. `0151_money_terms.sql`: `client_credit`, `money_numbers`, and two columns on `money_lines`.
 
 ## API, under `/api/studio/<handle>/money`
 
@@ -56,6 +66,8 @@ A client can have a limit, be "on stop" with a reason, or both. It warns before 
 | --- | --- |
 | `POST runs`, `PUT`, `DELETE runs/<id>` | A draft run |
 | `POST runs/<id>/pay`, `POST runs/<id>/undo` | Mark as paid, or take it back |
+| `POST`, `DELETE runs/<id>/approve` | Approve a run, or take that back |
+| `PUT runs/approval` | Whether runs need a second person (`needed`) |
 | `GET runs/<id>/export` | The spreadsheet for the bank |
 | `POST`, `DELETE bank/<model>`, `POST bank/<model>/show` | Bank details |
 | `GET tax?from=&to=` | The tax summary as a spreadsheet |
@@ -70,7 +82,7 @@ A model uses `POST` and `DELETE /api/studio/me/<model>/bank`.
 - A bank's own upload format, such as BACS or SEPA files. The spreadsheet has the details, but banks differ in how they want them. Excel can also drop zeros at the start of an account number if the file is opened and saved.
 - Bank accounts that need something else, such as a US routing number.
 - Encrypting bank details separately from the rest of the database.
-- A second person's approval of a run.
+- A second person's approval of payments recorded by hand.
 - Tax on expenses, tax by when money was received, and tax on a model's own share.
 - Money off in pounds, or off a whole invoice at once.
 - The share of a model who was erased no longer shows in what a booking made, because their name was taken off the line. What's left then looks too high.

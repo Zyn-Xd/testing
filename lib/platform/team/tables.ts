@@ -5,7 +5,7 @@ export const backedUp = [
   "jobs", "job_models", "job_replies", "booking_details", "booking_days", "booking_schedule", "booking_travel", "booking_contacts", "booking_items", "booking_options", "booking_history", "deal_memos", "model_consents", "job_hours", "job_hour_rules", "sent_hours", "shoot_marks",
   "appointments", "apartments", "apartment_stays", "scouted", "scouted_log", "creatives", "test_shoots", "test_shoot_models", "test_shoot_creatives",
   "castings", "casting_roles", "casting_people", "casting_scores", "casting_invites", "casting_calls", "casting_notes", "casting_slots", "packages", "package_models", "package_answers",
-  "money_settings", "money_numbers", "money_documents", "money_lines", "money_payments", "money_expenses", "model_claims", "money_payouts", "pay_runs", "pay_run_lines", "money_charges", "mother_agencies", "mother_models", "mother_payouts", "money_rates", "money_repeats",
+  "money_settings", "money_numbers", "money_documents", "money_lines", "money_payments", "money_expenses", "model_claims", "money_payouts", "pay_rules", "pay_runs", "pay_run_lines", "money_charges", "mother_agencies", "mother_models", "mother_payouts", "money_rates", "money_repeats",
   "contract_templates", "contract_template_versions", "contract_documents", "contract_signers", "contract_events",
   "sites", "site_pages", "site_versions", "site_images", "site_models", "site_messages", "site_enquiries", "site_moves", "site_posts", "site_visits",
   "training_guides", "training_lessons", "training_blocks", "training_questions", "training_answers", "training_given", "training_done", "training_ticks", "training_plans", "training_goals", "training_notes", "training_levels", "training_feedback",

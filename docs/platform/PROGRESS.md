@@ -110,6 +110,16 @@ See `client-accounts.md` and `talks.md`. These add tables, triggers and one colu
 
 See `site.md`, `shoots.md`, `pay-runs.md`, `connections.md` and `training.md`. None changes or removes saved data.
 
+## Added in the ninth round
+
+| Area | What | Migration |
+| --- | --- | --- |
+| Bookings | A call time and place of its own for any day of a booking | 0190 |
+| Shoots | Finishing a shoot that runs past midnight | none |
+| Money | A second person's approval before a pay run is paid | 0191 |
+
+See `bookings.md`, `shoots.md` and `pay-runs.md`. None changes or removes saved data.
+
 ## Left out, and why
 
 - **Sending email, taking card payments, reminders at a set time.** They need an account with another company, or something that runs by itself. Until then links are copied, and what's due shows on To do.

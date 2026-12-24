@@ -29,6 +29,8 @@ const reasons: Record<string, string> = {
   "stay:beds": "More people than that are booked to stay there. Move someone first.",
   "payrun:locked": "This pay run is marked as paid, so it can’t be changed. Undo it first.",
   "payrun:unpaid": "Not every payment on this run could be recorded, so none were. Reload the page and check it.",
+  "payrun:unapproved": "A second person has to approve this pay run first. Reload the page to see where it stands.",
+  "payrun:bank": "Someone’s bank details changed after this was approved. Check them, then approve it again.",
   team_nothing_changed: "Someone else has just changed this, or it was already done. Reload the page to see where it stands.",
   "job_hour_rules.claims": "The overtime on this booking already has an invoice.",
   "money_documents.from_job_id": "This booking already has an invoice.",

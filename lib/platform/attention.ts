@@ -90,6 +90,12 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: about(row, datesText(row.day, row.day_to)), path: `bookings/${row.id}`, late: false }),
   },
   {
+    key: "runs", needs: "money", title: "Pay runs to approve", why: "Someone other than the person who saved it has to look before it’s paid.",
+    sql: `SELECT ${columns({ id: "r.id", name: "r.reference", note: "'saved by ' || coalesce(u.name, 'someone who has left')" })} FROM pay_runs r JOIN pay_rules p ON p.org_id = r.org_id AND p.second_person = 1 LEFT JOIN users u ON u.id = r.saved_by
+      WHERE r.org_id = ?1 AND r.state = 'draft' AND r.approved_version IS NOT r.version AND EXISTS (SELECT 1 FROM pay_run_lines l WHERE l.run_id = r.id) ORDER BY r.updated_at, r.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: row.note ?? "", path: `money/runs/${row.id}`, late: false }),
+  },
+  {
     key: "signing", needs: "read", title: "Contracts waiting to be signed", why: `The day to sign by is within ${SIGNING_DAYS} days, or has passed.`, until: SIGNING_DAYS,
     sql: `SELECT ${columns({ id: "id", name: "title", day: "sign_by" })} FROM contract_documents WHERE org_id = ?1 AND (fees = 0 OR ?4 = 1) AND status = 'sent' AND sign_by <= ?3 ORDER BY sign_by, id`,
     read: (row, today) => ({ id: row.id, name: row.name, note: `Sign by ${shortDay(row.day!)}`, path: `contracts/${row.id}`, late: row.day! < today }),
