@@ -2,7 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 import type { Branch } from "@/lib/platform/branches";
-import { Pick } from "./bookings/pick";
+import { Pick } from "./pick";
 import { Button, Input, Problem } from "./ui";
 import { useSend } from "./use-send";
 

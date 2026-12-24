@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Choose } from "@/components/studio/castings/parts";
+import { Pick } from "@/components/studio/pick";
 import { PageLinks } from "@/components/studio/castings/page-links";
 import { Badge, Button, ButtonLink, Empty, Input, PageHead, Table } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
@@ -31,8 +31,8 @@ export default async function Page({ params, searchParams }: Props) {
       </PageHead>
       <form className="mb-6 grid items-end gap-4 sm:grid-cols-[1fr_180px_220px_auto]">
         <Input label="Search titles" name="search" type="search" defaultValue={search} maxLength={120} />
-        <Choose label="Status" name="status" none="Any" choices={statuses.map((s) => ({ id: s, name: statusNames[s] }))} defaultValue={status} />
-        <Choose label="Client" name="client" none="Any" choices={clients.map(({ id, name }) => ({ id, name }))} defaultValue={client} />
+        <Pick label="Status" name="status" empty="Any" options={statuses.map((s) => ({ id: s, name: statusNames[s] }))} defaultValue={status} />
+        <Pick label="Client" name="client" empty="Any" options={clients.map(({ id, name }) => ({ id, name }))} defaultValue={client} />
         <Button type="submit" look="quiet" className="justify-center">Show</Button>
       </form>
       {castings.length ? (

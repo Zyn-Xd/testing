@@ -6,7 +6,8 @@ import type { Faces } from "@/lib/platform/models/faces";
 import { Face } from "../face";
 import { Area, Button, ButtonLink, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
-import { Choose, ModelPicker } from "./parts";
+import { ModelPicker } from "./parts";
+import { Pick } from "../pick";
 
 type Start = Omit<PackageRow, "id" | "client_name" | "casting_title"> & { id?: string };
 type Props = { handle: string; start: Start; items: PackageItem[]; models: Named[]; faces: Faces; clients: Named[]; castings: Named[]; answered?: string[] };
@@ -31,8 +32,8 @@ export function PackageForm({ handle, start, items, models, faces, clients, cast
       <Input label="Title (the client sees this)" name="title" defaultValue={start.title} maxLength={120} required />
       <Area label="Message to the client" name="intro" defaultValue={start.intro} rows={4} maxLength={2000} />
       <div className="grid gap-5 sm:grid-cols-2">
-        <Choose label="Client" name="client_id" choices={clients} none="No client" defaultValue={start.client_id ?? ""} />
-        <Choose label="Casting" name="casting_id" choices={castings} none="No casting" defaultValue={start.casting_id ?? ""} />
+        <Pick label="Client" name="client_id" options={clients} empty="No client" defaultValue={start.client_id ?? ""} />
+        <Pick label="Casting" name="casting_id" options={castings} empty="No casting" defaultValue={start.casting_id ?? ""} />
       </div>
       <h2 className="mt-3 text-3xl">Models, in order</h2>
       {!list.length && <p className="text-soft">Nobody yet. Tick some names below.</p>}

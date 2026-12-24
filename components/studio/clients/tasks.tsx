@@ -7,7 +7,8 @@ import { Badge, Button, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
 import { AskFirst } from "./ask-first";
 import { typed } from "./form";
-import { Pick, TextLink } from "./parts";
+import { TextLink } from "./parts";
+import { Pick } from "../pick";
 
 type Place = { org: string; canWrite: boolean; people: Person[]; today: string };
 const pathOf = (org: string, clientId: string) => `${org}/clients/${clientId}/tasks`;

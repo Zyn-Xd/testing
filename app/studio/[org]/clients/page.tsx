@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Pager, Pick, TextLink } from "@/components/studio/clients/parts";
+import { Pager, TextLink } from "@/components/studio/clients/parts";
+import { Pick } from "@/components/studio/pick";
 import { Badge, Button, ButtonLink, Empty, Input, PageHead, Table } from "@/components/studio/ui";
 import { dayName } from "@/lib/format";
 import { PAGE, pageNumber, readFilters, searchClients, tagsInUse, todayIn } from "@/lib/platform/clients/queries";

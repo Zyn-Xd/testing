@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Figures, linkStyle } from "@/components/studio/money/parts";
+import { Pick } from "@/components/studio/pick";
 import { Card, PageHead, Table } from "@/components/studio/ui";
 import { monthName, monthOf } from "@/lib/format";
 import { ages, getOverview } from "@/lib/platform/money/overview";
@@ -53,7 +54,7 @@ export default async function Page({ params }: { params: Promise<{ org: string }
         </section>
         <Card title="Download for a spreadsheet">
           <form className="flex flex-wrap items-end gap-3" method="get">
-            <label className="block font-semibold">Year<select name="year" className="mt-1.5 block min-h-12 rounded-[14px] border-2 border-line bg-page px-3.5 py-2 font-normal"><option value="">All years</option>{[0, 1, 2, 3, 4, 5].map((n) => <option key={n}>{year - n}</option>)}</select></label>
+            <Pick label="Year" name="year" empty="All years" options={[0, 1, 2, 3, 4, 5].map((n) => [String(year - n), String(year - n)] as const)} />
             {sheets.map(([sheet, name]) => <button key={sheet} type="submit" formAction={`/api/studio/${org.handle}/money/export/${sheet}`} className="min-h-12 rounded-full border-2 border-line px-[18px] font-semibold hover:border-ink">{name}</button>)}
           </form>
         </Card>

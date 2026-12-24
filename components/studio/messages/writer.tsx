@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { fill, LONG_LINK, mailLink, type Template } from "@/lib/platform/messages/words";
 import type { Writing } from "@/lib/platform/messages/writing";
-import { Pick } from "../bookings/pick";
+import { Pick } from "../pick";
 import { Area, Button, ButtonLink, Input, Problem } from "../ui";
 import { useSend } from "../use-send";
 

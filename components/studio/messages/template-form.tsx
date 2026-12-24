@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { gapsFor, type Subject, subjectNames, subjects, type Template } from "@/lib/platform/messages/words";
-import { Pick } from "../bookings/pick";
+import { Pick } from "../pick";
 import { Area, Button, ButtonLink, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
 

@@ -23,9 +23,9 @@ export async function EditorFor({ org, kind, doc, lines = [], expense }: { org: 
       start={start}
       lines={first ? [{ description: first.description, quantity: 100, unit_price: first.amount, tax_rate: settings.tax_rate, model_id: null, commission: 0, expense_id: first.id }] : lines}
       defaults={{ tax_rate: settings.tax_rate, commission: settings.commission, due_days: settings.due_days }}
-      clients={clients.filter((c) => c.status === "active" || c.id === start.client_id).map((c) => ({ value: c.id, label: c.name }))}
-      jobs={jobs.filter((j) => j.status !== "cancelled" || j.id === start.job_id).map((j) => ({ value: j.id, label: j.title, client: j.client_id }))}
-      models={models.filter((m) => m.status !== "archived" || used.has(m.id)).map((m) => ({ value: m.id, label: m.name }))}
+      clients={clients.filter((c) => c.status === "active" || c.id === start.client_id).map((c) => ({ value: c.id, name: c.name }))}
+      jobs={jobs.filter((j) => j.status !== "cancelled" || j.id === start.job_id).map((j) => ({ value: j.id, name: j.title, client: j.client_id }))}
+      models={models.filter((m) => m.status !== "archived" || used.has(m.id)).map((m) => ({ value: m.id, name: m.name }))}
       expenses={rebills.map(({ id, client_id, description, amount }) => ({ id, client_id, description, amount }))}
     />
   );

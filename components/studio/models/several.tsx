@@ -3,7 +3,7 @@
 import { type FormEvent, useState } from "react";
 import type { Branch } from "@/lib/platform/branches";
 import type { ListedModel } from "@/lib/platform/models/types";
-import { Pick } from "../bookings/pick";
+import { Pick } from "../pick";
 import { Button, Card, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
 import { ModelBadges } from "./badges";

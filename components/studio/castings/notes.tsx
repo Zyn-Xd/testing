@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import type { Named, Note } from "@/lib/platform/castings/types";
 import { Area, Button, Card, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
-import { Choose } from "./parts";
+import { Pick } from "../pick";
 
 type Props = { path: string; notes: (Note & { when: string; mine: boolean })[]; people: Named[]; canWrite: boolean };
 
@@ -21,7 +21,7 @@ export function Notes({ path, notes, people, canWrite }: Props) {
       {canWrite && (
         <form onSubmit={add} className="mt-4 grid gap-4">
           <Area label="New note" name="body" rows={3} maxLength={2000} required />
-          {people.length > 0 && <Choose label="About" name="person_id" choices={people} none="The whole casting" />}
+          {people.length > 0 && <Pick label="About" name="person_id" options={people} empty="The whole casting" />}
           <Button type="submit" small look="red" disabled={busy} className="justify-self-start">Add note</Button>
         </form>
       )}

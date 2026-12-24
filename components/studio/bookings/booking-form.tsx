@@ -5,7 +5,7 @@ import type { BookingFields } from "@/lib/platform/bookings/types";
 import { Area, Button, ButtonLink, Card, Input, Problem } from "../ui";
 import { useSend } from "../use-send";
 import { useUnsaved } from "../use-unsaved";
-import { Pick } from "./pick";
+import { Pick } from "../pick";
 
 type Props = { handle: string; id?: string; seen?: string; start: Partial<BookingFields>; clients: { value: string; name: string }[] };
 

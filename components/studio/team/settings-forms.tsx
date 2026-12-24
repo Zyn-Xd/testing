@@ -5,7 +5,7 @@ import { currencyChoices } from "@/lib/platform/team/currencies";
 import type { Org } from "@/lib/platform/types";
 import { Button, Input, Problem } from "../ui";
 import { useSend } from "../use-send";
-import { Pick } from "./pick";
+import { Pick } from "../pick";
 
 const values = (event: FormEvent<HTMLFormElement>) => {
   event.preventDefault();
@@ -19,9 +19,9 @@ export function SettingsForm({ org, timezones }: { org: Org; timezones: string[]
   return (
     <form onSubmit={submit} onChange={() => setSaved(false)} className="grid gap-4">
       <Input label="Workspace name" name="name" defaultValue={org.name} maxLength={80} required />
-      <Pick label="Currency" name="currency" defaultValue={org.currency} choices={currencyChoices} aria-describedby="currency-note" />
+      <Pick label="Currency" name="currency" defaultValue={org.currency} options={currencyChoices} aria-describedby="currency-note" />
       <p id="currency-note" className="text-soft">Changing the currency doesn’t convert amounts you’ve already entered. £100 would become €100.</p>
-      <Pick label="Timezone" name="timezone" defaultValue={org.timezone} choices={timezones.map((zone) => [zone, zone.replaceAll("_", " ")])} />
+      <Pick label="Timezone" name="timezone" defaultValue={org.timezone} options={timezones.map((zone) => [zone, zone.replaceAll("_", " ")])} />
       <Problem>{problem}</Problem>
       <div className="flex items-center gap-3"><Button type="submit" look="red" disabled={busy}>Save</Button><span role="status">{saved && "Saved."}</span></div>
     </form>

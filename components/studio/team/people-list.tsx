@@ -5,7 +5,7 @@ import { type Person, rolesToGive, whyNotChange, whyNotRemove } from "@/lib/plat
 import type { Role } from "@/lib/platform/types";
 import { Badge, Button, Problem } from "../ui";
 import { useSend } from "../use-send";
-import { Pick } from "./pick";
+import { Pick } from "../pick";
 
 export type ShownPerson = Person & { name: string; email?: string; since: string };
 
@@ -38,7 +38,7 @@ function Row({ handle, me, person, owners }: { handle: string; me: Person; perso
         </div>
         <div className="flex flex-wrap items-end gap-3">
           {choices.length > 1 ? (
-            <Pick label={`Role of ${person.name}`} choices={choices.map((role) => [role, roleNames[role]])} value={person.role} disabled={busy} onChange={(e) => change(e.target.value as Role)} />
+            <Pick label={`Role of ${person.name}`} options={choices.map((role) => [role, roleNames[role]])} value={person.role} disabled={busy} onChange={(e) => change(e.target.value as Role)} />
           ) : (
             <Badge>{roleNames[person.role]}</Badge>
           )}

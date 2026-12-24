@@ -6,7 +6,7 @@ import type { Repeat } from "@/lib/platform/money/repeats";
 import { turnNames, turns } from "@/lib/platform/money/turns";
 import { Button, Card, Input, Problem } from "../ui";
 import { useSend } from "../use-send";
-import { Choice } from "./parts";
+import { Pick } from "../pick";
 
 /** Opens the draft that a button has just made. */
 function useMade(handle: string) {
@@ -47,7 +47,7 @@ export function RepeatCard({ handle, id, repeat, today }: { handle: string; id: 
     <Card title="Repeat it">
       <form onSubmit={save} className="grid gap-4">
         <p className="text-soft">On the day, it shows in your To do list. One press then makes a draft with the same lines for you to check and issue.</p>
-        <Choice label="How often" name="every" options={turns.map((months) => ({ value: String(months), label: turnNames[months] }))} />
+        <Pick label="How often" name="every" options={turns.map((months) => ({ value: String(months), name: turnNames[months] }))} />
         <Input label="Next one on" name="next_on" type="date" min={today} required />
         <Problem>{problem}</Problem>
         <Button type="submit" look="quiet" small disabled={busy} className="justify-self-start">Repeat</Button>

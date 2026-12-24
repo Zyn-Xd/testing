@@ -1,16 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
 
-/** A menu whose choices show one thing and send another, such as a person's name and id. */
-export const Pick = ({ label, options, ...rest }: ComponentProps<"select"> & { label: string; options: readonly (readonly [value: string, label: string])[] }) => (
-  <label className="block font-semibold">
-    {label}
-    <select className="mt-1.5 block min-h-12 w-full rounded-[14px] border-2 border-line bg-page px-3.5 py-2 font-normal focus:border-ink focus:outline-none" {...rest}>
-      {options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-    </select>
-  </label>
-);
-
 export const TextLink = ({ className = "", ...rest }: ComponentProps<typeof Link>) => <Link className={`inline-flex min-h-11 items-center font-semibold underline underline-offset-4 ${className}`} {...rest} />;
 
 /** Links to the pages either side. `query` is everything else in the address, so filters stay as they were. */

@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { type Travel, travelKinds, travelNames } from "@/lib/platform/bookings/travel-words";
 import { Button, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
-import { Pick } from "./pick";
+import { Pick } from "../pick";
 import { useRows } from "./use-rows";
 
 type Props = { path: string; start: Travel[]; firstDay: string; models: { value: string; name: string }[] };

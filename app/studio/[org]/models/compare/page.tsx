@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Pick } from "@/components/studio/bookings/pick";
+import { Pick } from "@/components/studio/pick";
 import { photoSrc } from "@/components/studio/models/badges";
 import { Badge, Button, Empty, PageHead } from "@/components/studio/ui";
 import { shortDay } from "@/lib/platform/bookings/days";

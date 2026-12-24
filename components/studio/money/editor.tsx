@@ -6,14 +6,14 @@ import type { DocumentRow, DraftLine, ExpenseRow } from "@/lib/platform/money/ty
 import { moneyText, readMoney } from "@/lib/platform/money";
 import { Area, Button, Card, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
-import { Choice, type Option } from "./parts";
+import { type Named, Pick } from "../pick";
 
 export type DraftFields = Pick<DocumentRow, "client_id" | "job_id" | "bill_name" | "bill_details" | "reference" | "due_on" | "notes" | "terms">;
 type Defaults = { tax_rate: number; commission: number; due_days: number };
 type Line = { key: number; description: string; quantity: string; price: string; tax: string; model_id: string; commission: string; expense_id: string | null };
 type Props = {
   handle: string; currency: string; kind: "quote" | "invoice"; id?: string; version?: number; start: DraftFields; lines: DraftLine[]; defaults: Defaults;
-  clients: Option[]; jobs: (Option & { client: string | null })[]; models: Option[]; expenses: Pick<ExpenseRow, "id" | "client_id" | "description" | "amount">[];
+  clients: Named[]; jobs: (Named & { client: string | null })[]; models: Named[]; expenses: Pick<ExpenseRow, "id" | "client_id" | "description" | "amount">[];
 };
 
 const toLine = (line: DraftLine, key: number): Line => ({ key, description: line.description, quantity: hundredths(line.quantity), price: (line.unit_price / 100).toFixed(2), tax: hundredths(line.tax_rate), model_id: line.model_id ?? "", commission: hundredths(line.commission), expense_id: line.expense_id });
@@ -73,12 +73,12 @@ export function Editor({ handle, currency, kind, id, version: startVersion = 1, 
     <form onSubmit={submit} className="grid gap-5">
       <Card title="Who it’s for">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Choice label="Client" required empty="Choose a client" options={clients} value={fields.client_id ?? ""} onChange={(e) => {
+          <Pick label="Client" required empty="Choose a client" options={clients} value={fields.client_id ?? ""} onChange={(e) => {
             const client = clients.find((c) => c.value === e.target.value);
-            set({ client_id: e.target.value || null, bill_name: client?.label ?? "" });
+            set({ client_id: e.target.value || null, bill_name: client?.name ?? "" });
             setLines((now) => now.filter((line) => !line.expense_id)); // Expenses belong to one client.
           }} />
-          <Choice label="Booking (optional)" empty="None" options={jobs.filter((job) => !fields.client_id || !job.client || job.client === fields.client_id)} value={fields.job_id ?? ""} onChange={(e) => set({ job_id: e.target.value || null })} />
+          <Pick label="Booking (optional)" empty="None" options={jobs.filter((job) => !fields.client_id || !job.client || job.client === fields.client_id)} value={fields.job_id ?? ""} onChange={(e) => set({ job_id: e.target.value || null })} />
           <Input label="Name to bill" maxLength={160} value={fields.bill_name} onChange={(e) => set({ bill_name: e.target.value })} />
           <Input label="Their reference or order number (optional)" maxLength={80} value={fields.reference} onChange={(e) => set({ reference: e.target.value })} />
           <Area label="Billing address (optional)" rows={3} maxLength={500} value={fields.bill_details} onChange={(e) => set({ bill_details: e.target.value })} />
@@ -99,7 +99,7 @@ export function Editor({ handle, currency, kind, id, version: startVersion = 1, 
                   <Input label="Quantity" inputMode="decimal" required value={line.quantity} onChange={(e) => setLine(line.key, { quantity: e.target.value })} />
                   <Input label="Price each" inputMode="decimal" required placeholder="0.00" value={line.price} onChange={(e) => setLine(line.key, { price: e.target.value })} />
                   <Input label="Tax %" inputMode="decimal" value={line.tax} onChange={(e) => setLine(line.key, { tax: e.target.value })} />
-                  {models.length > 0 && !line.expense_id && <Choice label="Model this fee is for" className="col-span-2 sm:col-span-1" empty="None" options={models} value={line.model_id} onChange={(e) => setLine(line.key, { model_id: e.target.value })} />}
+                  {models.length > 0 && !line.expense_id && <Pick label="Model this fee is for" className="col-span-2 sm:col-span-1" empty="None" options={models} value={line.model_id} onChange={(e) => setLine(line.key, { model_id: e.target.value })} />}
                   {line.model_id && <Input label="Your commission %" className="col-span-2" inputMode="decimal" value={line.commission} onChange={(e) => setLine(line.key, { commission: e.target.value })} />}
                 </fieldset>
                 <div className="flex flex-wrap items-center justify-between gap-3">

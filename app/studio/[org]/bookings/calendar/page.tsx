@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LinkMaker } from "@/components/studio/link-maker";
-import { Pick } from "@/components/studio/bookings/pick";
+import { Pick } from "@/components/studio/pick";
 import { Faces } from "@/components/studio/face";
 import { Views } from "@/components/studio/bookings/views";
 import { Button, ButtonLink, PageHead, tab } from "@/components/studio/ui";

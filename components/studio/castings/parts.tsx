@@ -1,21 +1,10 @@
 "use client";
 
-import { type ComponentProps, useState } from "react";
+import { useState } from "react";
 import type { Named } from "@/lib/platform/castings/types";
 import type { Faces } from "@/lib/platform/models/faces";
 import { Face } from "../face";
 import { Input } from "../ui";
-
-/** A menu whose choices have a value and a name. */
-export const Choose = ({ label, choices, none, ...rest }: ComponentProps<"select"> & { label: string; choices: readonly Named[]; none?: string }) => (
-  <label className="block font-semibold">
-    {label}
-    <select className="mt-1.5 block min-h-12 w-full rounded-[14px] border-2 border-line bg-page px-3.5 py-2 font-normal focus:border-ink focus:outline-none" {...rest}>
-      {none !== undefined && <option value="">{none}</option>}
-      {choices.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-    </select>
-  </label>
-);
 
 const SHOWN = 100;
 /** A list of models to tick, with a box to narrow it down. */

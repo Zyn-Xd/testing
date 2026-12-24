@@ -5,7 +5,7 @@ import type { Casting, Named, Role } from "@/lib/platform/castings/types";
 import { Area, Button, ButtonLink, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
 import { useUnsaved } from "../use-unsaved";
-import { Choose } from "./parts";
+import { Pick } from "../pick";
 
 type RoleDraft = { key: number; id?: string; name: string; wanted: string; needs: string };
 
@@ -28,7 +28,7 @@ export function CastingForm({ handle, clients, casting, roles = [] }: { handle: 
   return (
     <form onSubmit={submit} onInput={unsaved.touch} className="grid max-w-[820px] gap-5">
       <Input label="Title" name="title" defaultValue={casting?.title} maxLength={120} required />
-      <Choose label="Client" name="client_id" choices={clients} none="No client yet" defaultValue={casting?.client_id ?? ""} />
+      <Pick label="Client" name="client_id" options={clients} empty="No client yet" defaultValue={casting?.client_id ?? ""} />
       <Area label="Description" name="brief" defaultValue={casting?.brief} rows={6} maxLength={5000} />
       <Input label="Location" name="location" defaultValue={casting?.location} maxLength={200} />
       <div className="grid gap-5 sm:grid-cols-3">

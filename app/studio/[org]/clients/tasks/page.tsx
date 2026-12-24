@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Pager, Pick } from "@/components/studio/clients/parts";
+import { Pager } from "@/components/studio/clients/parts";
+import { Pick } from "@/components/studio/pick";
 import { TaskList } from "@/components/studio/clients/tasks";
 import { Button, Empty, PageHead } from "@/components/studio/ui";
 import { openTasks, PAGE, pageNumber, peopleIn, todayIn } from "@/lib/platform/clients/queries";

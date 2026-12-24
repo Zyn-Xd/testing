@@ -1,20 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
-import { cn } from "@/lib/cn";
 import { numberText, type Status, statusOf } from "@/lib/platform/money/sums";
 import type { DocumentRow } from "@/lib/platform/money/types";
 import { Badge } from "../ui";
-
-export type Option = { value: string; label: string };
-/** A menu whose choices have a value apart from their name. */
-export const Choice = ({ label, options, empty, className, ...rest }: ComponentProps<"select"> & { label: string; options: readonly Option[]; empty?: string }) => (
-  <label className={cn("block font-semibold", className)}>
-    {label}
-    <select className="mt-1.5 block min-h-12 w-full rounded-[14px] border-2 border-line bg-page px-3.5 py-2 font-normal focus:border-ink focus:outline-none" {...rest}>
-      {empty !== undefined && <option value="">{empty}</option>}
-      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-    </select>
-  </label>
-);
 
 const tones: Record<Status, ComponentProps<typeof Badge>["tone"]> = { draft: "plain", sent: "plain", "part paid": "warn", paid: "good", overdue: "bad", credited: "plain", void: "plain", accepted: "good", declined: "bad", expired: "warn" };
 /** "sent" means it was issued. This site doesn't send anything itself, so it reads "issued" here. */

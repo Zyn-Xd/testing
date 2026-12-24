@@ -4,7 +4,8 @@ import { Icon, type IconName } from "../ui/icon";
 
 /* The studio's own controls: calmer and tighter than the public site's, because people use them all day. */
 
-const box = "mt-1 block w-full rounded-[10px] border border-line bg-field px-3 py-2 font-normal transition-colors hover:border-soft focus:border-ink focus:outline-2 focus:outline-offset-0 focus:outline-ink/15 disabled:opacity-50";
+/** The look of anything you type or choose in. */
+export const box = "mt-1 block w-full rounded-[10px] border border-line bg-field px-3 py-2 font-normal transition-colors hover:border-soft focus:border-ink focus:outline-2 focus:outline-offset-0 focus:outline-ink/15 disabled:opacity-50";
 type Field = { label: string };
 export const Input = ({ label, className, ...rest }: ComponentProps<"input"> & Field) => (
   <label className={cn("block text-sm font-semibold", className)}>{label}<input className={cn(box, "min-h-11 text-base")} {...rest} /></label>

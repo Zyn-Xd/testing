@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { Button, Input, Problem } from "@/components/studio/ui";
 import { useSend } from "@/components/studio/use-send";
-import { Pick } from "./parts";
+import { Pick } from "../pick";
 
 type Choice = { id: string; name: string };
 const none = (name: string): Choice => ({ id: "", name });

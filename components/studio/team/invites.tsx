@@ -6,7 +6,7 @@ import { mayGive, roleNotes, rolesToGive } from "@/lib/platform/team/rules";
 import type { Role } from "@/lib/platform/types";
 import { Button, Input, Problem } from "../ui";
 import { useSend } from "../use-send";
-import { Pick } from "./pick";
+import { Pick } from "../pick";
 
 export function InviteForm({ handle, myRole }: { handle: string; myRole: Role }) {
   const { send, busy, problem } = useSend();
@@ -35,7 +35,7 @@ export function InviteForm({ handle, myRole }: { handle: string; myRole: Role })
             </label>
           ))}
         </fieldset>
-        <Pick label="The link works for" name="days" defaultValue="7" choices={[["1", "1 day"], ["3", "3 days"], ["7", "7 days"], ["14", "14 days"], ["30", "30 days"]]} />
+        <Pick label="The link works for" name="days" defaultValue="7" options={[["1", "1 day"], ["3", "3 days"], ["7", "7 days"], ["14", "14 days"], ["30", "30 days"]]} />
         <Problem>{problem}</Problem>
         <Button type="submit" look="red" disabled={busy} className="justify-self-start">Make an invite link</Button>
       </form>

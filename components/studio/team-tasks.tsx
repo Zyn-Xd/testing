@@ -3,7 +3,7 @@
 import { type FormEvent, useState } from "react";
 import { shortDay } from "@/lib/platform/bookings/days";
 import type { Task, TaskList } from "@/lib/platform/tasks";
-import { Pick } from "./bookings/pick";
+import { Pick } from "./pick";
 import { AskButton } from "./models/ask-button";
 import { Badge, Button, Card, Chip, Input, Problem, TextButton } from "./ui";
 import { useSend } from "./use-send";

@@ -3,7 +3,7 @@
 import { type FormEvent, useState } from "react";
 import type { Application, ApplySettings } from "@/lib/platform/models/applications";
 import { applicationStageNames, applicationStages } from "@/lib/platform/models/application-stages";
-import { Pick } from "../bookings/pick";
+import { Pick } from "../pick";
 import { Area, Badge, Button, ButtonLink, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
 

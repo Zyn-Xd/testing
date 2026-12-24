@@ -14,9 +14,6 @@ export const Note = ({ children }: { children: ReactNode }) => <p className="max
 export const StarterNote = () => <Note>{starterNote}</Note>;
 
 /** A menu whose choices show a name but send an id. */
-export const Pick = ({ label, options, ...rest }: ComponentProps<"select"> & { label: string; options: { id: string; name: string }[] }) => (
-  <label className="block font-semibold">{label}<select className="mt-1.5 block min-h-12 w-full rounded-[14px] border-2 border-line bg-page px-3.5 py-2 font-normal focus:border-ink focus:outline-none" {...rest}>{options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
-);
 export const Tick = ({ children, ...rest }: ComponentProps<"input"> & { children: ReactNode }) => (
   <label className="flex min-h-11 items-start gap-3 py-2"><input type="checkbox" className="mt-0.5 size-6 flex-none accent-red" {...rest} /><span>{children}</span></label>
 );

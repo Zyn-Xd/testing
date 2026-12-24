@@ -1,6 +1,6 @@
 import { type Filters, sorts } from "@/lib/platform/models/read";
 import { sizes } from "@/lib/platform/models/rules";
-import { Pick } from "../bookings/pick";
+import { Pick } from "../pick";
 import { Button, Input, Select } from "../ui";
 
 /** A plain form, so every search has its own address and works before the page's scripts load. */

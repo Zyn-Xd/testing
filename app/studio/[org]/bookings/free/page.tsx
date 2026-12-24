@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Pick } from "@/components/studio/bookings/pick";
+import { Pick } from "@/components/studio/pick";
 import { Views } from "@/components/studio/bookings/views";
 import { Face } from "@/components/studio/face";
 import { Button, Empty, Input, PageHead, tab } from "@/components/studio/ui";

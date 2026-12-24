@@ -3,7 +3,7 @@
 import type { FormEvent } from "react";
 import { Button, Input, Problem } from "../ui";
 import { useSend } from "../use-send";
-import { Pick } from "./pick";
+import { Pick } from "../pick";
 
 export function HandOver({ handle, people }: { handle: string; people: { id: string; name: string }[] }) {
   const { send, busy, problem } = useSend();
@@ -17,7 +17,7 @@ export function HandOver({ handle, people }: { handle: string; people: { id: str
   return (
     <form onSubmit={submit} className="grid gap-4">
       <p>They become an owner and you become a manager.</p>
-      <Pick label="New owner" name="person" choices={people.map((p) => [p.id, p.name])} />
+      <Pick label="New owner" name="person" options={people.map((p) => [p.id, p.name])} />
       <Input label="Your password" name="password" type="password" autoComplete="current-password" required />
       <Problem>{problem}</Problem>
       <Button type="submit" disabled={busy} className="justify-self-start">Hand over</Button>

@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import type { ContractDocument } from "@/lib/platform/contracts/types";
 import { Button, Card, Problem } from "../ui";
 import { useSend } from "../use-send";
-import { Pick } from "./parts";
+import { Pick } from "../pick";
 
 export type Records = Record<"clients" | "models" | "jobs", { id: string; name: string }[]>;
 

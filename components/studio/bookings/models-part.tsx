@@ -9,7 +9,7 @@ import type { JobStatus } from "@/lib/platform/types";
 import { Face } from "../face";
 import { Badge, Button, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
-import { Pick } from "./pick";
+import { Pick } from "../pick";
 
 type Props = {
   path: string; status: JobStatus; today: string; currency: string; canWrite: boolean; canMoney: boolean;

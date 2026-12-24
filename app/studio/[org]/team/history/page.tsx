@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Pages } from "@/components/studio/team/pages";
-import { Pick } from "@/components/studio/team/pick";
+import { Pick } from "@/components/studio/pick";
 import { Button, ButtonLink, Empty, Input, PageHead, Table } from "@/components/studio/ui";
 import { pageMember } from "@/lib/platform/session";
 import { historyChoices, LINES_A_PAGE, readFilter, readHistory } from "@/lib/platform/team/history";
@@ -23,8 +23,8 @@ export default async function Page({ params, searchParams }: Props) {
         {total > 0 && <ButtonLink look="quiet" href={`/api/studio/${org.handle}/team/history/export?${new URLSearchParams(chosen.map(([key, value]) => [key, String(value)]))}`} download>Download as a spreadsheet</ButtonLink>}
       </PageHead>
       <form action={base} className="mb-6 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Pick label="Person" name="person" defaultValue={filter.person} choices={[["", "Everyone"], ...people]} />
-        <Pick label="What happened" name="action" defaultValue={filter.action} choices={[["", "Anything"], ...actions.map((a) => [a, a] as const)]} />
+        <Pick label="Person" name="person" defaultValue={filter.person} options={[["", "Everyone"], ...people]} />
+        <Pick label="What happened" name="action" defaultValue={filter.action} options={[["", "Anything"], ...actions.map((a) => [a, a] as const)]} />
         <Input label="About" name="words" defaultValue={filter.words} maxLength={100} />
         <Input label="From" name="from" type="date" defaultValue={filter.from} />
         <Input label="To" name="to" type="date" defaultValue={filter.to} />

@@ -7,7 +7,7 @@ import { Area, Badge, Button, Input, Problem, TextButton } from "../ui";
 import { useSend } from "../use-send";
 import { AskFirst } from "./ask-first";
 import { typed } from "./form";
-import { Pick } from "./parts";
+import { Pick } from "../pick";
 
 type Place = { path: string; canWrite: boolean; today: string };
 

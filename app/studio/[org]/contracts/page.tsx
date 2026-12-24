@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DocumentTable } from "@/components/studio/contracts/document-table";
-import { Pages, Pick, SubMenu } from "@/components/studio/contracts/parts";
+import { Pages, SubMenu } from "@/components/studio/contracts/parts";
+import { Pick } from "@/components/studio/pick";
 import { Button, ButtonLink, Empty, Input, PageHead } from "@/components/studio/ui";
 import { feesOk, readSearch } from "@/lib/platform/contracts/access";
 import { todayIn } from "@/lib/platform/contracts/dates";

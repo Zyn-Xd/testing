@@ -5,9 +5,9 @@ import { type ExpenseRow, expenseCategories } from "@/lib/platform/money/types";
 import { readMoney } from "@/lib/platform/money";
 import { Button, Input, Problem, Select, TextButton } from "../ui";
 import { useSend } from "../use-send";
-import { Choice, type Option } from "./parts";
+import { type Choice, Pick } from "../pick";
 
-export function ExpenseForm({ handle, clients, jobs, today, expense, onDone }: { handle: string; clients: Option[]; jobs: Option[]; today: string; expense?: ExpenseRow; onDone?: () => void }) {
+export function ExpenseForm({ handle, clients, jobs, today, expense, onDone }: { handle: string; clients: Choice[]; jobs: Choice[]; today: string; expense?: ExpenseRow; onDone?: () => void }) {
   const { send, busy, problem, setProblem } = useSend();
   const [round, setRound] = useState(0);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -25,8 +25,8 @@ export function ExpenseForm({ handle, clients, jobs, today, expense, onDone }: {
       <Input label="Date" name="spent_on" type="date" required defaultValue={expense?.spent_on ?? today} />
       <Select label="Category" name="category" options={expenseCategories} defaultValue={expense?.category} />
       <Input label="Paid to (optional)" name="supplier" maxLength={120} defaultValue={expense?.supplier} />
-      <Choice label="Booking (optional)" name="job_id" empty="None" options={jobs} defaultValue={expense?.job_id ?? ""} />
-      <Choice label="Client (optional)" name="client_id" empty="None" options={clients} defaultValue={expense?.client_id ?? ""} />
+      <Pick label="Booking (optional)" name="job_id" empty="None" options={jobs} defaultValue={expense?.job_id ?? ""} />
+      <Pick label="Client (optional)" name="client_id" empty="None" options={clients} defaultValue={expense?.client_id ?? ""} />
       <label className="flex min-h-12 items-center gap-2.5 self-end font-semibold"><input type="checkbox" name="rebill" defaultChecked={Boolean(expense?.rebill)} className="size-5 accent-red" />Charge this to the client</label>
       <Problem className="font-semibold text-error empty:hidden sm:col-span-2">{problem}</Problem>
       <div className="flex gap-3"><Button type="submit" small disabled={busy}>{expense ? "Save" : "Add expense"}</Button>{onDone && <TextButton onClick={onDone}>Close</TextButton>}</div>
@@ -35,7 +35,7 @@ export function ExpenseForm({ handle, clients, jobs, today, expense, onDone }: {
 }
 
 /** The change and delete buttons on one expense. Once it's on an invoice it stays as it is. */
-export function ExpenseActions(props: { handle: string; clients: Option[]; jobs: Option[]; today: string; expense: ExpenseRow }) {
+export function ExpenseActions(props: { handle: string; clients: Choice[]; jobs: Choice[]; today: string; expense: ExpenseRow }) {
   const { send, busy, problem } = useSend();
   const [open, setOpen] = useState(false);
   const { handle, expense } = props;

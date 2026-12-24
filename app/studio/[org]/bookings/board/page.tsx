@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Board } from "@/components/studio/bookings/board";
-import { Pick } from "@/components/studio/bookings/pick";
+import { Pick } from "@/components/studio/pick";
 import { Views } from "@/components/studio/bookings/views";
 import { Button, ButtonLink, Empty, PageHead } from "@/components/studio/ui";
 import { readFilters } from "@/lib/platform/bookings/input";

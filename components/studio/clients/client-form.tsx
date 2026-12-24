@@ -7,7 +7,7 @@ import { Area, Button, ButtonLink, Input, Problem } from "../ui";
 import { useSend } from "../use-send";
 import { useUnsaved } from "../use-unsaved";
 import { typed } from "./form";
-import { Pick } from "./parts";
+import { Pick } from "../pick";
 
 /** Adds a client, or changes one. `seen` marks how it looked when the page opened. */
 export function ClientForm({ org, client, seen, tags = [], tagsInUse }: { org: string; client?: Client; seen?: string; tags?: string[]; tagsInUse: string[] }) {

@@ -7,7 +7,7 @@ import { type LinkRow, type PaymentRow, paymentMethods } from "@/lib/platform/mo
 import { moneyText, readMoney } from "@/lib/platform/money";
 import { Button, Card, Input, Problem, Select, TextButton } from "../ui";
 import { useSend } from "../use-send";
-import { Choice } from "./parts";
+import { Pick } from "../pick";
 
 const formValues = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); return Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>; };
 const badAmount = "The amount can’t be read. Use figures like 250 or 250.00.";
@@ -16,7 +16,7 @@ export function Payments({ handle, id, currency, balance, paid, payments, today,
   const { send, busy, problem, setProblem } = useSend();
   const [round, setRound] = useState(0); // Empties the form after each one.
   const money = (amount: number) => moneyText(amount, currency);
-  const choices = [...(balance > 0 ? [{ value: "payment", label: "Payment from the client" }] : []), ...(paid > 0 ? [{ value: "refund", label: "Refund to the client" }] : [])];
+  const choices = [...(balance > 0 ? [{ value: "payment", name: "Payment from the client" }] : []), ...(paid > 0 ? [{ value: "refund", name: "Refund to the client" }] : [])];
   async function submit(event: FormEvent<HTMLFormElement>) {
     const form = formValues(event);
     const amount = readMoney(form.amount);
@@ -33,7 +33,7 @@ export function Payments({ handle, id, currency, balance, paid, payments, today,
       ) : <p className="mb-5">Nothing has been recorded yet.</p>}
       {open && choices.length > 0 && (
         <form key={round} onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-          <Choice label="What happened" name="kind" options={choices} />
+          <Pick label="What happened" name="kind" options={choices} />
           <Input label="Amount" name="amount" inputMode="decimal" required defaultValue={(Math.abs(balance || paid) / 100).toFixed(2)} />
           <Input label="Date" name="paid_on" type="date" required max={today} defaultValue={today} />
           <Select label="How" name="method" options={paymentMethods} />
@@ -101,7 +101,7 @@ export function AnswerForm({ handle, id }: { handle: string; id: string }) {
   return (
     <form onSubmit={submit} className="grid gap-4">
       <p>If the client answered by phone or email, record it here.</p>
-      <Choice label="Their answer" name="answer" options={[{ value: "accepted", label: "Accepted" }, { value: "declined", label: "Declined" }]} />
+      <Pick label="Their answer" name="answer" options={[{ value: "accepted", name: "Accepted" }, { value: "declined", name: "Declined" }]} />
       <Input label="Who answered" name="name" required maxLength={80} />
       <Problem>{problem}</Problem>
       <Button type="submit" small disabled={busy} className="justify-self-start">Record the answer</Button>
@@ -122,7 +122,7 @@ export function ShareLinks({ handle, id, links }: { handle: string; id: string; 
     <Card title="Private link">
       <p className="mb-4">Anyone with the link can see this document. Nothing is sent for you: copy it into your own email or message.</p>
       <form onSubmit={create} className="flex flex-wrap items-end gap-3">
-        <Choice label="Works for" name="days" defaultValue="30" options={[7, 30, 90, 365].map((n) => ({ value: String(n), label: `${n} days` }))} />
+        <Pick label="Works for" name="days" defaultValue="30" options={[7, 30, 90, 365].map((n) => ({ value: String(n), name: `${n} days` }))} />
         <Button type="submit" small disabled={busy}>Make a link</Button>
       </form>
       {made && (

@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import type { SiteButton } from "@/lib/platform/site/types";
 import type { Both } from "@/lib/types";
+import { Pick as Menu } from "../pick";
 import { Area, Input } from "../ui";
 
 /** Whether the site has French, so French boxes only show when they're used. */
@@ -15,15 +16,8 @@ export function BothField({ label, value, onChange, max, area, required }: { lab
   return french ? <div className="grid gap-3 sm:grid-cols-2">{field("en", `${label} (English)`)}{field("fr", `${label} (French)`)}</div> : field("en", label);
 }
 
-export function Pick<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (value: T) => void }) {
-  return (
-    <label className="block font-semibold">{label}
-      <select value={value} onChange={(e) => onChange(e.target.value as T)} className="mt-1.5 block min-h-12 w-full rounded-[14px] border-2 border-line bg-page px-3.5 py-2 font-normal focus:border-ink focus:outline-none">
-        {options.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-      </select>
-    </label>
-  );
-}
+/** The shared menu, for forms that keep their values in one object. */
+export const Pick = <T extends string>({ onChange, ...rest }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (value: T) => void }) => <Menu {...rest} onChange={(e) => onChange(e.target.value as T)} />;
 
 export const Tick = ({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) => (
   <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="size-5 flex-none accent-red" />{label}</label>

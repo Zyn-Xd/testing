@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Pick } from "@/components/studio/bookings/pick";
+import { Pick } from "@/components/studio/pick";
 import { Faces } from "@/components/studio/face";
 import { StatusBadge } from "@/components/studio/bookings/status-badge";
 import { Views } from "@/components/studio/bookings/views";
