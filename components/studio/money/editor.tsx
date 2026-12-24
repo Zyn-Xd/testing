@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 import { hundredths, lineSums, totals } from "@/lib/platform/money/sums";
+import { lineFromRate, type Rate, rateText } from "@/lib/platform/money/rate-lines";
 import type { DocumentRow, DraftLine, ExpenseRow } from "@/lib/platform/money/types";
 import { moneyText, readMoney } from "@/lib/platform/money";
 import { Area, Button, Card, Input, Problem, TextButton } from "../ui";
@@ -13,7 +14,7 @@ type Defaults = { tax_rate: number; commission: number; due_days: number };
 type Line = { key: number; description: string; quantity: string; price: string; tax: string; model_id: string; commission: string; expense_id: string | null };
 type Props = {
   handle: string; currency: string; kind: "quote" | "invoice"; id?: string; version?: number; start: DraftFields; lines: DraftLine[]; defaults: Defaults;
-  clients: Named[]; jobs: (Named & { client: string | null })[]; models: Named[]; expenses: Pick<ExpenseRow, "id" | "client_id" | "description" | "amount">[];
+  clients: Named[]; jobs: (Named & { client: string | null })[]; models: Named[]; expenses: Pick<ExpenseRow, "id" | "client_id" | "description" | "amount">[]; rates: Rate[];
 };
 
 const toLine = (line: DraftLine, key: number): Line => ({ key, description: line.description, quantity: hundredths(line.quantity), price: (line.unit_price / 100).toFixed(2), tax: hundredths(line.tax_rate), model_id: line.model_id ?? "", commission: hundredths(line.commission), expense_id: line.expense_id });
@@ -24,7 +25,7 @@ function fromLine(line: Line) {
 }
 
 /** Writes and changes a draft quote or invoice. */
-export function Editor({ handle, currency, kind, id, version: startVersion = 1, start, lines: startLines, defaults, clients, jobs, models, expenses }: Props) {
+export function Editor({ handle, currency, kind, id, version: startVersion = 1, start, lines: startLines, defaults, clients, jobs, models, expenses, rates }: Props) {
   const { send, busy, problem, setProblem } = useSend();
   const [version, setVersion] = useState(startVersion);
   const [fields, setFields] = useState(start);
@@ -37,6 +38,15 @@ export function Editor({ handle, currency, kind, id, version: startVersion = 1, 
   const setLine = (key: number, part: Partial<Line>) => { setSaved(false); setLines((now) => now.map((line) => (line.key === key ? { ...line, ...part } : line))); };
   const add = (part: Partial<Line> = {}) => { setSaved(false); setLines((now) => [...now, { ...blank(nextKey), ...part }]); setNextKey(nextKey + 1); };
   const remove = (key: number) => { setSaved(false); setLines((now) => now.filter((line) => line.key !== key)); };
+
+  // A line nobody has typed in yet is replaced, so a new quote doesn't keep an empty first line.
+  const addRate = (rate: Rate) => {
+    const { description, unit_price } = lineFromRate(rate, sums.net, currency);
+    if (!unit_price) return setProblem("Add the lines it’s a percentage of first.");
+    setProblem("");
+    setLines((now) => now.filter((line) => line.description || line.price || line.model_id));
+    add({ description, price: (unit_price / 100).toFixed(2) });
+  };
 
   const read = lines.map(fromLine);
   const sums = totals(read.flatMap((line) => (line ? [lineSums(line)] : [])));
@@ -111,6 +121,14 @@ export function Editor({ handle, currency, kind, id, version: startVersion = 1, 
           })}
         </ol>
         <Button className="mt-5" look="quiet" small disabled={lines.length >= 100} onClick={() => add()}>Add a line</Button>
+        {rates.length > 0 && (
+          <div className="mt-6">
+            <h3 className="mb-2">Add from your rates</h3>
+            <ul className="flex flex-wrap gap-2">
+              {rates.map((rate) => <li key={rate.id} className="min-w-0"><Button look="quiet" small disabled={lines.length >= 100} onClick={() => addRate(rate)}>{rate.name}, {rateText(rate, currency)}</Button></li>)}
+            </ul>
+          </div>
+        )}
         {kind === "invoice" && rebills.length > 0 && (
           <div className="mt-6">
             <h3 className="mb-2">Expenses to charge to this client</h3>
