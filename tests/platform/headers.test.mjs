@@ -31,3 +31,10 @@ test("a site's own tab icon is its first letter, never code", () => {
   assert.match(decodeURIComponent(letterIcon("<script>")), />S</);
   assert.match(decodeURIComponent(letterIcon("!!")), />•</);
 });
+
+test("anyone can ask whether the site and its database are up, and learns nothing else", async () => {
+  const { status, headers, data } = await visitor()("GET", "/api/health");
+  assert.equal(status, 200);
+  assert.deepEqual(data, { ok: true });
+  assert.match(headers.get("cache-control"), /no-store/);
+});
