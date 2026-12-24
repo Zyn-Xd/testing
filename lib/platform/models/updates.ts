@@ -1,5 +1,6 @@
 import { env, type Statement } from "../../server/env";
 import { Refuse } from "../../server/http";
+import { shortDay } from "../bookings/days";
 import { loggedIfChanged } from "../castings/save";
 import { type Input, oneOf, text } from "../input";
 import { tellModel } from "../me/news";
@@ -21,7 +22,7 @@ export async function waitingUpdates(orgId: string) {
     env.DB.prepare(`SELECT x.id, x.model_id, m.name AS model, x.note, x.created_at FROM model_offers x JOIN models m ON m.id = x.model_id WHERE x.org_id = ? ORDER BY m.name, x.model_id, x.created_at, x.id LIMIT ${ROWS}`).bind(orgId),
     env.DB.prepare(
       `SELECT x.id, x.model_id, m.name AS model, x.kind, x.changes, x.created_at, m.email, coalesce(d.phone, '') AS phone, coalesce(d.pronouns, '') AS pronouns, coalesce(d.city, '') AS city, coalesce(d.languages, '') AS languages,
-       (SELECT json_object('height', s.height, 'chest', s.chest, 'waist', s.waist, 'hips', s.hips, 'inseam', s.inseam, 'shoe', s.shoe, 'hair', s.hair, 'eyes', s.eyes) FROM model_measurements s WHERE s.model_id = m.id ORDER BY s.taken_on DESC LIMIT 1) AS latest
+       (SELECT json_object('takenOn', s.taken_on, 'height', s.height, 'chest', s.chest, 'waist', s.waist, 'hips', s.hips, 'inseam', s.inseam, 'shoe', s.shoe, 'hair', s.hair, 'eyes', s.eyes) FROM model_measurements s WHERE s.model_id = m.id ORDER BY s.taken_on DESC LIMIT 1) AS latest
        FROM model_updates x JOIN models m ON m.id = x.model_id LEFT JOIN model_details d ON d.model_id = m.id WHERE x.org_id = ? ORDER BY x.created_at, x.id LIMIT ${ROWS}`,
     ).bind(orgId),
   ]);
@@ -41,7 +42,7 @@ function sizeLines(now: DatedMeasurements | null, next: DatedMeasurements) {
   const words = (value: string | number | null | undefined) => String(value ?? "");
   const all = [...sizes.map(({ key, name }) => ({ name, key })), { name: "Hair", key: "hair" as const }, { name: "Eyes", key: "eyes" as const }];
   const lines = all.map(({ name, key }) => ({ name, now: words(now?.[key]), next: words(next[key]) })).filter((line) => line.now !== line.next);
-  return [{ name: "Measured on", now: "", next: next.takenOn }, ...lines];
+  return [{ name: "Measured on", now: now ? shortDay(now.takenOn) : "", next: shortDay(next.takenOn) }, ...lines];
 }
 
 export const offeredPicture = (orgId: string, id: string, size: PhotoSize) =>

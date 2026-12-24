@@ -33,7 +33,7 @@ export default async function Page({ params }: { params: Promise<{ model: string
         <h2 className="mt-3 text-3xl">Work</h2>
         {earnings.length ? (
           <Table label="Work" head={["Date", "Work", "Fee", "Commission", "Yours", "Client has paid"]}>
-            {earnings.map((e) => <tr key={e.id}><td className="whitespace-nowrap">{shortDay(e.issued_on)}</td><td className="wrap-anywhere">{e.description}<span className="block text-soft">{e.bill_name}</span></td><td className="tabular-nums">{money(e.net)}</td><td className="whitespace-nowrap tabular-nums">{money(e.fee)} ({hundredths(e.commission)}%)</td><td className="font-semibold tabular-nums">{money(e.share)}</td><td>{e.settled ? "Yes" : "Not yet"}</td></tr>)}
+            {earnings.map((e) => <tr key={e.id}><td className="whitespace-nowrap">{shortDay(e.issued_on)}</td><td className="min-w-[160px] wrap-anywhere">{e.description}<span className="block text-soft">{e.bill_name}</span></td><td className="tabular-nums">{money(e.net)}</td><td className="whitespace-nowrap tabular-nums">{money(e.fee)} ({hundredths(e.commission)}%)</td><td className="font-semibold tabular-nums">{money(e.share)}</td><td>{e.settled ? "Yes" : "Not yet"}</td></tr>)}
           </Table>
         ) : <Empty>Work shows here once {visit.org} has invoiced the client.</Empty>}
         {payouts.length > 0 && (

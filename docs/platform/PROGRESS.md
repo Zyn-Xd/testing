@@ -60,6 +60,20 @@ These add tables, indexes, a view and triggers. 0123 replaces one trigger so tha
 
 See `development.md`. These only add tables, indexes and triggers.
 
+## Added in the sixth round: models' own accounts
+
+| Part | What | Migration |
+| --- | --- | --- |
+| Accounts and invites | A login for a model or a parent, for any number of agencies | 0131 |
+| Calendar | Their month, and a feed for their phone | 0132 |
+| Pay | Their statement, when the agency shows it | 0133 |
+| Files | Shared both ways, and the contracts they signed | 0134 |
+| News | What's new since they last looked | 0135 |
+| Costs | Asking for money back, with receipts | 0136 |
+| Profile | New photos, details and measurements, saved after a yes | 0137 |
+
+See `model-accounts.md`. 0134 also adds columns to files and accounts. None changes or removes saved data.
+
 ## Left out, and why
 
 - **Sending email, taking card payments, reminders at a set time.** They need an account with another company, or something that runs by itself. Until then links are copied, and what's due shows on To do.

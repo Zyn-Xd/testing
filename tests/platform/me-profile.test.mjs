@@ -97,7 +97,7 @@ test("measurements a model sends show beside the old ones, and join the history"
   await mine.send(400, "PUT", "measurements", { ...set, takenOn: "2999-01-01" });
   await mine.send(200, "PUT", "measurements", { ...set, takenOn: "2026-03-04", waist: 63 });
   const page = await expect(200, me.call, "GET", me.page("models/updates"));
-  assert.ok(page.includes("61.5") && page.includes("63") && page.includes("2026-03-04") && !page.includes("Copper"), "only what differs");
+  assert.ok(page.includes("61.5") && page.includes("63") && page.includes("4 Mar 2026") && page.includes("2 Jan 2026") && !page.includes("Copper"), "only what differs");
   await me.send(200, "PUT", `models/updates/${updateOf(ada, "measurements")}`, { answer: "yes" });
   assert.deepEqual((await profile(me, ada)).measurements, [{ ...set, takenOn: "2026-03-04", waist: 63 }, set]);
   await mine.send(200, "PUT", "measurements", { ...set, takenOn: "2026-03-05" });

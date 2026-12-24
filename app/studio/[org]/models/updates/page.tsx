@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Press, SaveForm } from "@/components/studio/save-form";
+import { Fold, Press, SaveForm } from "@/components/studio/save-form";
 import { ButtonLink, Card, Empty, Input, PageHead, Table } from "@/components/studio/ui";
 import { bookNames, books } from "@/lib/platform/models/rules";
 import { waitingUpdates } from "@/lib/platform/models/updates";
@@ -26,12 +26,14 @@ export default async function Page({ params }: { params: Promise<{ org: string }
             <Table label={`New ${update.kind} for ${update.model}`} head={["What", "Now", "New"]}>
               {update.lines.map((line) => <tr key={line.name}><td>{line.name}</td><td className="wrap-anywhere text-soft">{line.now || "–"}</td><td className="font-semibold wrap-anywhere">{line.next || "Empty"}</td></tr>)}
             </Table>
-            <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
-              <Press path={`${api}/${update.id}`} method="PUT" body={{ answer: "yes" }} about={`${update.kind} for ${update.model}`}>Save them</Press>
-              <SaveForm path={`${api}/${update.id}`} method="PUT" button="Turn down" className="flex flex-wrap items-end gap-3">
-                <input type="hidden" name="answer" value="no" />
-                <Input label="Why not (optional, they see it)" name="reply" maxLength={200} />
-              </SaveForm>
+            <div className="mt-4 grid gap-2">
+              <SaveForm path={`${api}/${update.id}`} method="PUT" button="Save them"><input type="hidden" name="answer" value="yes" /></SaveForm>
+              <Fold title="Turn them down">
+                <SaveForm path={`${api}/${update.id}`} method="PUT" button="Turn down" className="flex flex-wrap items-end gap-3">
+                  <input type="hidden" name="answer" value="no" />
+                  <Input label="Why not (optional, they see it)" name="reply" maxLength={200} />
+                </SaveForm>
+              </Fold>
             </div>
           </Card>
         ))}
