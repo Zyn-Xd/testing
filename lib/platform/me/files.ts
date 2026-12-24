@@ -11,8 +11,9 @@ import type { AccountVisit } from "./visit";
 
 export type OwnFile = Pick<StoredFile, "id" | "name" | "kind" | "size" | "expires_on" | "by_model" | "created_at">;
 const THEIRS = "org_id = ? AND model_id = ? AND (shared = 1 OR by_model = 1)";
+/** Receipts are left out, because they are on the Costs page. */
 export const ownFiles = async ({ org_id, model_id }: AccountVisit) =>
-  (await env.DB.prepare(`SELECT id, name, kind, size, expires_on, by_model, created_at FROM files WHERE ${THEIRS} ORDER BY created_at DESC, id`).bind(org_id, model_id).all<OwnFile>()).results;
+  (await env.DB.prepare(`SELECT id, name, kind, size, expires_on, by_model, created_at FROM files WHERE ${THEIRS} AND NOT (by_model = 1 AND money = 1) ORDER BY created_at DESC, id`).bind(org_id, model_id).all<OwnFile>()).results;
 
 export async function openOwnFile({ org_id, model_id }: AccountVisit, id: string) {
   const file = await env.DB.prepare(`SELECT name, type FROM files WHERE ${THEIRS} AND id = ?`).bind(org_id, model_id, id).first<{ name: string; type: string }>();
@@ -35,7 +36,7 @@ export async function sendFile(visit: AccountVisit, form: FormData) {
 /** How long a model can take back something they sent by mistake. After that the agency may be relying on it. */
 export const TAKE_BACK = 24 * 3_600_000;
 export async function takeBackFile(visit: AccountVisit, id: string) {
-  const file = await env.DB.prepare("SELECT created_at FROM files WHERE id = ? AND org_id = ? AND model_id = ? AND by_model = 1").bind(id, visit.org_id, visit.model_id).first<{ created_at: number }>();
+  const file = await env.DB.prepare("SELECT created_at FROM files WHERE id = ? AND org_id = ? AND model_id = ? AND by_model = 1 AND money = 0").bind(id, visit.org_id, visit.model_id).first<{ created_at: number }>();
   if (!file) throw new Refuse(404, "Only files you sent can be taken back.");
   if (file.created_at < Date.now() - TAKE_BACK) throw new Refuse(409, "You sent this more than a day ago. Ask your agency to delete it.");
   await env.DB.batch([env.DB.prepare("DELETE FROM files WHERE id = ? AND org_id = ? AND by_model = 1").bind(id, visit.org_id), history(visit, "took back a file they sent as")]);

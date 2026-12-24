@@ -12,6 +12,9 @@ import { fileKinds, fileType, MAX_FILE, type StoredFile, tidyName } from "./type
 const PIECE = 1_200_000; // Letters of base64 in one row. A multiple of four, so each piece can be read by itself.
 const MOST_HERE = 40;
 const MOST_BY_MODEL = 25;
+const MOST_RECEIPTS = 200;
+// Receipts a model sent with a cost. They have their own limit, so a busy year can't fill the room for passports and permits.
+const RECEIPT = "by_model = 1 AND money = 1";
 const MOST_BYTES = 300_000_000;
 // Files can be passports, so only people who change records see them. Ones marked as money need that permission too.
 const seen = (member: Member) => (can(member.role, "money") ? 1 : 0);
@@ -43,11 +46,12 @@ export async function storeFile({ orgId, column, recordId, userId, money, byMode
   const body = Buffer.from(bytes).toString("base64");
   const pieces = Array.from({ length: Math.ceil(body.length / PIECE) }, (_, i) => body.slice(i * PIECE, (i + 1) * PIECE));
   const id = newId();
+  const here = `(SELECT count(*) FROM files WHERE org_id = ?2 AND ${column} = ?3 AND`;
   // The limits are in the statement itself, so uploads at the same time can't go past them. A model's own files can't fill all the room.
   const [made] = await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO files (id, org_id, ${column}, name, kind, type, size, expires_on, money, user_id, created_at, by_model) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
-       WHERE (SELECT count(*) FROM files WHERE org_id = ?2 AND ${column} = ?3) < ${MOST_HERE} AND (?12 = 0 OR (SELECT count(*) FROM files WHERE org_id = ?2 AND ${column} = ?3 AND by_model = 1) < ${MOST_BY_MODEL})
+       WHERE ${byModel && money ? `${here} ${RECEIPT}) < ${MOST_RECEIPTS}` : `${here} NOT (${RECEIPT})) < ${MOST_HERE} AND (?12 = 0 OR ${here} by_model = 1 AND money = 0) < ${MOST_BY_MODEL})`}
        AND (SELECT coalesce(sum(size), 0) FROM files WHERE org_id = ?2) + ?7 <= ${MOST_BYTES} RETURNING id`,
     ).bind(id, orgId, recordId, tidyName(file.name, real.ending), kind, real.type, file.size, expires, money, userId, Date.now(), byModel),
     ...pieces.map((piece, i) => env.DB.prepare("INSERT INTO file_parts (file_id, org_id, part, body) SELECT id, org_id, ?, ? FROM files WHERE id = ?").bind(i, piece, id)),

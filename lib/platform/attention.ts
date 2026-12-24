@@ -54,6 +54,16 @@ const rules: Rule[] = [
     read: (row) => ({ id: row.id, name: row.name, note: about(row, `ends ${shortDay(row.day!)}`), path: `models/${row.client_id}/consents`, late: false }),
   },
   {
+    key: "claims", needs: "money", title: "Models’ costs to answer", why: "They paid for something and ask you to pay it back.",
+    sql: `SELECT ${columns({ id: "x.id", name: "m.name", note: "x.what", day: "x.spent_on" })} FROM model_claims x JOIN models m ON m.id = x.model_id WHERE x.org_id = ?1 AND x.state = 'waiting' ORDER BY x.spent_on, x.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: about(row, shortDay(row.day!)), path: "money/claims", late: false }),
+  },
+  {
+    key: "repay", needs: "money", title: "Models to pay back", why: "You agreed to pay these costs back, and they aren’t marked as paid.",
+    sql: `SELECT ${columns({ id: "x.id", name: "m.name", note: "x.what", day: "x.spent_on" })} FROM model_claims x JOIN models m ON m.id = x.model_id WHERE x.org_id = ?1 AND x.state = 'agreed' ORDER BY x.spent_on, x.id`,
+    read: (row) => ({ id: row.id, name: row.name, note: about(row, shortDay(row.day!)), path: "money/claims?state=agreed", late: false }),
+  },
+  {
     key: "stays", needs: "money", title: "Stays without the price told", why: "They begin within 7 days. Tell the model what a night costs before they arrive, then note the day.", until: 7,
     sql: `SELECT ${columns({ id: "s.id", name: "m.name", note: "a.name", day: "s.from_on", client_id: "a.id" })} FROM apartment_stays s JOIN apartments a ON a.id = s.apartment_id JOIN models m ON m.id = s.model_id WHERE s.org_id = ?1 AND s.told_on IS NULL AND s.night_price > 0 AND s.from_on BETWEEN ?2 AND ?3 ORDER BY s.from_on, m.name`,
     read: (row) => ({ id: row.id, name: row.name, note: about(row, `from ${shortDay(row.day!)}`), path: `apartments/${row.client_id}`, late: false }),

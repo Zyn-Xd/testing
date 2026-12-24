@@ -5,7 +5,7 @@ export const backedUp = [
   "jobs", "job_models", "job_replies", "booking_details", "booking_schedule", "booking_travel", "booking_contacts", "booking_items", "booking_options", "booking_history", "deal_memos", "model_consents", "job_hours", "job_hour_rules",
   "appointments", "apartments", "apartment_stays", "scouted", "scouted_log", "creatives", "test_shoots", "test_shoot_models", "test_shoot_creatives",
   "castings", "casting_roles", "casting_people", "casting_scores", "casting_invites", "casting_calls", "casting_notes", "casting_slots", "packages", "package_models", "package_answers",
-  "money_settings", "money_documents", "money_lines", "money_payments", "money_expenses", "money_payouts", "money_charges", "mother_agencies", "mother_models", "mother_payouts", "money_rates", "money_repeats",
+  "money_settings", "money_documents", "money_lines", "money_payments", "money_expenses", "model_claims", "money_payouts", "money_charges", "mother_agencies", "mother_models", "mother_payouts", "money_rates", "money_repeats",
   "contract_templates", "contract_template_versions", "contract_documents", "contract_signers", "contract_events",
   "sites", "site_pages", "site_versions", "site_images", "site_models", "site_messages", "site_enquiries", "site_moves", "site_posts", "site_visits",
   "message_templates", "team_announcements", "team_notice_off", "team_tasks", "activity",
