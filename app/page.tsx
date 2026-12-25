@@ -46,6 +46,7 @@ export default async function Page() {
         <nav aria-label="Main" className="flex flex-wrap items-center gap-x-5 font-semibold">
           <a href="#how" className="inline-flex min-h-11 items-center hover:underline max-sm:hidden">How it works</a>
           <a href="/demo" className="inline-flex min-h-11 items-center hover:underline max-sm:hidden">Example site</a>
+          <a href="/play" className="inline-flex min-h-11 items-center hover:underline max-sm:hidden">Play</a>
           {!user && <a href="/enter" className="inline-flex min-h-11 items-center hover:underline">Sign in</a>}
           <span className="max-sm:hidden">{start}</span>
         </nav>
@@ -125,7 +126,7 @@ export default async function Page() {
           </div>
         </section>
       </main>
-      <footer className={`${wide} flex flex-wrap justify-between gap-4 py-8 text-soft`}><p>{NAME}</p><a href="/demo" className="underline underline-offset-4">Example site</a></footer>
+      <footer className={`${wide} flex flex-wrap justify-between gap-4 py-8 text-soft`}><p>{NAME}</p><nav aria-label="More" className="flex flex-wrap gap-x-6"><a href="/play" className="underline underline-offset-4">Play: dress and walk</a><a href="/demo" className="underline underline-offset-4">Example site</a></nav></footer>
     </div>
   );
 }

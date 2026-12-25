@@ -39,6 +39,7 @@ If a test says the database is locked, run that file again on its own.
 | `app/` | Pages and the server's addresses |
 | `components/studio/` | The agency's workspace |
 | `components/me/`, `components/client/` | Models' and clients' own accounts |
+| `components/game/`, `lib/game/` | The dress-up and catwalk game at `/play` |
 | `components/site-builder/` | Agencies' own websites |
 | `components/site/`, `components/admin/` | The sample site and its private page |
 | `components/ui/` | Buttons, icons, form fields and motion |

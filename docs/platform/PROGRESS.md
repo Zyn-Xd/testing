@@ -117,8 +117,9 @@ See `site.md`, `shoots.md`, `pay-runs.md`, `connections.md` and `training.md`. N
 | Bookings | A call time and place of its own for any day of a booking | 0190 |
 | Shoots | Finishing a shoot that runs past midnight | none |
 | Money | A second person's approval before a pay run is paid | 0191 |
+| Game | Dress and walk, at `/play`: dress a model for a show and walk them to a beat | none |
 
-See `bookings.md`, `shoots.md` and `pay-runs.md`. None changes or removes saved data.
+See `bookings.md`, `shoots.md`, `pay-runs.md` and `game.md`. None changes or removes saved data.
 
 ## Left out, and why
 
