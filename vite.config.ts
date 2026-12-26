@@ -3,6 +3,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { nitro } from "nitro/vite";
 import vinext from "vinext";
 import { defineConfig } from "vite";
+import { devRegistry } from "./scripts/dev-registry.ts";
 
 const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -13,5 +14,5 @@ const server = { watch: { ignored: ["**/.output/**", "**/dist/**", "**/.vercel/*
 export default defineConfig(
   process.env.VERCEL
     ? { plugins: [vinext(), nitro()], resolve: { alias: { "cloudflare:workers": file("./lib/server/vercel.ts") } } }
-    : { server, plugins: [vinext(), cloudflare({ viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] } })] },
+    : { server, plugins: [devRegistry(), vinext(), cloudflare({ viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] } })] },
 );
