@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { colourIds, items, patternIds, slots } from "../../lib/game/clothes.ts";
 import { judge, MOST_DRESS, MOST_WALK, starsOf, sum, totalOf } from "../../lib/game/judge.ts";
-import { firstLook, missing, readLook, surprise, takeOff, wear, writeLook } from "../../lib/game/look.ts";
+import { firstLook, missing, readLook, surprise, takeOff, wear, withBasics, writeLook } from "../../lib/game/look.ts";
 import { emptySave, readSaved } from "../../lib/game/saved.ts";
-import { armOf, frameOf, legOf, poseFor, standing, stepping } from "../../lib/game/shape.ts";
 import { showOfDay, shows } from "../../lib/game/shows.ts";
 import { beatAt, countOf, lastsFor, moves, newScore, paces, passBy, planWalk, press, walkPoints } from "../../lib/game/walk.ts";
 
@@ -30,6 +29,10 @@ test("a dress takes the place of a top and bottom, and the other way round", () 
   assert.equal(missing(on(on(look, "tee"), "heels")), "");
   assert.deepEqual(takeOff(look, "bottom").wears, {});
   assert.equal(on(firstLook, "nothing"), firstLook);
+  // The stage fills in for what's missing, without touching what was chosen.
+  assert.deepEqual(Object.keys(withBasics(firstLook).wears).sort(), ["bottom", "top"]);
+  assert.equal(withBasics(look).wears.bottom, look.wears.bottom);
+  assert.equal(withBasics(on(firstLook, "slip")).wears.top, undefined);
 });
 
 test("a look survives being written down, and nonsense is left out", () => {
@@ -39,8 +42,8 @@ test("a look survives being written down, and nonsense is left out", () => {
     assert.equal(missing(look), "", "a chance outfit is always ready to go");
     assert.deepEqual(readLook(writeLook(look)), look);
   }
-  assert.deepEqual(readLook("3.1.0.1~tee.black.plain~cape.black.plain~jeans.beige.plain~heels.red.tartan~x").wears, { top: { id: "tee", colour: "black", pattern: "plain" } });
-  for (const bad of ["", "tee.black.plain", "9.1.0.1", "3.1.0", "-1.0.0.0", "1.5.0.x", null, 4, "3.1.0.1~".repeat(200)]) assert.equal(readLook(bad), null, String(bad));
+  assert.deepEqual(readLook("1.3.4.0.1~tee.black.plain~cape.black.plain~jeans.beige.plain~heels.red.tartan~x").wears, { top: { id: "tee", colour: "black", pattern: "plain" } });
+  for (const bad of ["", "tee.black.plain", "8.1.0.1.0", "3.1.0.1", "-1.0.0.0.0", "1.5.0.0.x", "1.5.0.0.4", null, 4, "1.3.0.0.1~".repeat(200)]) assert.equal(readLook(bad), null, String(bad));
 });
 
 test("every show can be won, and none is won by accident", () => {
@@ -106,22 +109,12 @@ test("late, wrong and missing steps cost points, and hammering the button doesn'
   assert.ok(walkPoints(score) < 10, `${walkPoints(score)} for hammering`);
 });
 
-test("the figure stays on its feet in every pose and build", () => {
-  for (const build of [0.92, 1, 1.28]) for (const pose of [standing, poseFor("hip"), poseFor("out"), poseFor("up"), ...Array.from({ length: 9 }, (_, i) => stepping(i / 4))]) {
-    const frame = frameOf(build);
-    assert.ok(Math.min(...pose.lift) === 0, "one foot is always down");
-    const feet = [0, 1].map((which) => legOf(pose, frame, which)[2]);
-    assert.ok(Math.max(...feet.map(([, y]) => y)) > 800 && feet.every(([x]) => x > 130 && x < 270));
-    assert.ok([0, 1].flatMap((which) => armOf(pose, frame, which)).flat().every(Number.isFinite));
-  }
-});
-
 test("what's saved is read back, whatever state it's in", () => {
   for (const bad of [null, "", "{", "[]", "4", "null", '{"best":4,"book":{},"pace":"mad"}']) assert.deepEqual(readSaved(bad), emptySave, String(bad));
   const look = writeLook(surprise(firstLook, chance(2)));
-  const book = [{ id: "1", name: "Mine", look, show: "rain", total: 80 }, { id: "2", name: "Old", look: "gone", show: null, total: null }, { id: "3", name: "x".repeat(90), look, show: "gone", total: 900 }, null];
+  const book = [{ id: "1", name: "Mine", look, show: "rain", total: 80, photo: "data:image/jpeg;base64,AA==" }, { id: "2", name: "Old", look: "gone", show: null, total: null }, { id: "3", photo: "javascript:alert(1)", name: "x".repeat(90), look, show: "gone", total: 900 }, null];
   const saved = readSaved(JSON.stringify({ best: { rain: 70, gone: 90, snow: 101 }, book, pace: "quick", sound: false, last: look }));
-  assert.deepEqual({ ...saved, book: saved.book.map(({ id, show, total, name }) => [id, show, total, name.length]) }, { best: { rain: 70 }, book: [["1", "rain", 80, 4], ["3", null, null, 40]], pace: "quick", sound: false, last: look });
+  assert.deepEqual({ ...saved, book: saved.book.map(({ id, show, total, name, photo }) => [id, show, total, name.length, photo]) }, { best: { rain: 70 }, book: [["1", "rain", 80, 4, "data:image/jpeg;base64,AA=="], ["3", null, null, 40, ""]], pace: "quick", sound: false, last: look });
 });
 
 test("everyone gets the same show on the same day, and a new one the next", () => {

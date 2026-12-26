@@ -1,105 +1,97 @@
-/* The wardrobe. `cut` is what the drawing needs; warm and dressy (0 to 3) are what the client judges. */
+import type { Fabric } from "./body/fabric.ts";
 
-export type Neck = "crew" | "v" | "square" | "high" | "collar" | "strap" | "off";
-export type TopCut = { neck: Neck; sleeve: number; loose: number; hem: number; tuck?: boolean; puff?: boolean; flare?: number; detail?: "buttons" | "ribs" | "bow" | "pocket" | "logo" | "wrap" };
-export type LegCut = { kind: "legs"; length: number; thigh: number; knee: number; end: number; detail?: "crease" | "pockets" | "cuff" };
-export type SkirtCut = { kind: "skirt"; hem: number; flare: number; detail?: "pleats" | "tiers" | "slit" | "buttons" };
-export type CoatCut = { hem: number; loose: number; flare: number; gap: number; sleeve: number; collar: "lapel" | "stand" | "hood" | "fur" | "none"; detail?: "quilt" | "zip" | "buttons" | "belt" | "studs" };
-export type ShoeCut = { shaft: number; sole: number; toe: "round" | "point"; heel?: boolean; open?: boolean; detail?: "laces" | "bar" | "band" };
-export type BagCut = "tote" | "clutch" | "cross" | "bucket" | "case" | "back";
-export type HatCut = "beret" | "bucket" | "brim" | "beanie" | "cap" | "scarf";
-export type ExtraCut = "sunglasses" | "glasses" | "scarf" | "pearls" | "tie" | "gloves" | "hoops" | "belt";
+/* The wardrobe. Warm and dressy (0 to 3) are what the client judges. */
 
-type Base = { id: string; name: string; warm: number; dressy: number; dry?: boolean; tags?: readonly Tag[] };
+export type Slot = "dress" | "top" | "bottom" | "coat" | "shoes" | "bag" | "hat" | "extra";
 export type Tag = "sport" | "denim" | "knit" | "tailored" | "long" | "flat" | "sun" | "shine" | "vintage";
-type Pieces = { dress: { top: TopCut; skirt: SkirtCut }; top: TopCut; bottom: LegCut | SkirtCut; coat: CoatCut; shoes: ShoeCut; bag: BagCut; hat: HatCut; extra: ExtraCut };
-export type Slot = keyof Pieces;
-export type Item<S extends Slot = Slot> = S extends Slot ? Base & { slot: S; cut: Pieces[S] } : never;
+/** `fabric` is what it's made of. `folds` and `shade` name pictures of its folds and seams in `public/play/wear`. `heel` is how high it holds the heel, as an angle. `flows` hangs loose round the legs. `held` is carried in the hand and made in code. */
+export type Item = {
+  slot: Slot; id: string; name: string; warm: number; dressy: number; dry?: boolean; tags?: readonly Tag[];
+  fabric: Fabric; first: Colour; folds?: string; shade?: string; heel?: number; tuck?: boolean; slim?: boolean; tall?: boolean; held?: boolean; flows?: boolean;
+};
 
 export const slots: readonly Slot[] = ["dress", "top", "bottom", "coat", "shoes", "bag", "hat", "extra"];
 export const slotNames: Record<Slot, string> = { dress: "Dresses", top: "Tops", bottom: "Bottoms", coat: "Coats and jackets", shoes: "Shoes", bag: "Bags", hat: "Hats", extra: "Extras" };
 
-const WAIST = 336;
 export const items: readonly Item[] = [
-  { slot: "dress", id: "slip", name: "Slip dress", warm: 0, dressy: 3, tags: ["shine", "long"], cut: { top: { neck: "strap", sleeve: 0, loose: 2, hem: WAIST }, skirt: { kind: "skirt", hem: 700, flare: 14, detail: "slit" } } },
-  { slot: "dress", id: "sundress", name: "Sundress", warm: 0, dressy: 1, tags: ["sun"], cut: { top: { neck: "square", sleeve: 0, loose: 1, hem: WAIST }, skirt: { kind: "skirt", hem: 590, flare: 62, detail: "tiers" } } },
-  { slot: "dress", id: "shirt-dress", name: "Shirt dress", warm: 1, dressy: 1, cut: { top: { neck: "collar", sleeve: 0.45, loose: 6, hem: WAIST, detail: "buttons" }, skirt: { kind: "skirt", hem: 640, flare: 26, detail: "buttons" } } },
-  { slot: "dress", id: "wrap", name: "Wrap dress", warm: 1, dressy: 2, cut: { top: { neck: "v", sleeve: 0.72, loose: 3, hem: WAIST, detail: "wrap" }, skirt: { kind: "skirt", hem: 660, flare: 36 } } },
-  { slot: "dress", id: "gown", name: "Ball gown", warm: 1, dressy: 3, tags: ["long", "shine"], cut: { top: { neck: "off", sleeve: 0, loose: 0, hem: WAIST }, skirt: { kind: "skirt", hem: 836, flare: 104, detail: "tiers" } } },
-  { slot: "dress", id: "column", name: "High-neck column", warm: 2, dressy: 3, tags: ["long"], cut: { top: { neck: "high", sleeve: 1, loose: 2, hem: WAIST }, skirt: { kind: "skirt", hem: 800, flare: 6, detail: "slit" } } },
-  { slot: "dress", id: "sixties", name: "Sixties shift", warm: 1, dressy: 2, tags: ["vintage"], cut: { top: { neck: "crew", sleeve: 0.3, loose: 8, hem: WAIST }, skirt: { kind: "skirt", hem: 540, flare: 24 } } },
-  { slot: "dress", id: "jumper-dress", name: "Jumper dress", warm: 3, dressy: 1, tags: ["knit"], cut: { top: { neck: "high", sleeve: 1, loose: 10, hem: WAIST, detail: "ribs" }, skirt: { kind: "skirt", hem: 580, flare: 8 } } },
+  { slot: "dress", id: "slip", name: "Satin slip dress", warm: 0, dressy: 3, tags: ["shine", "long"], fabric: "satin", first: "teal", flows: true },
+  { slot: "dress", id: "sundress", name: "Sundress", warm: 0, dressy: 1, tags: ["sun"], fabric: "cotton", first: "yellow", flows: true },
+  { slot: "dress", id: "gown", name: "Evening gown", warm: 1, dressy: 3, tags: ["long", "shine"], fabric: "satin", first: "red", flows: true },
+  { slot: "dress", id: "tiered", name: "Tiered dress", warm: 0, dressy: 2, tags: ["sun", "long"], fabric: "cotton", first: "white", flows: true },
+  { slot: "dress", id: "flapper", name: "Twenties dress", warm: 1, dressy: 2, tags: ["vintage"], fabric: "satin", first: "green", flows: true },
+  { slot: "dress", id: "sixties", name: "Shift dress", warm: 1, dressy: 2, tags: ["vintage"], fabric: "wool", first: "orange", flows: true },
+  { slot: "dress", id: "keyhole", name: "Gathered dress", warm: 1, dressy: 2, fabric: "cotton", first: "blue", flows: true },
+  { slot: "dress", id: "ruffle", name: "Ruffle dress", warm: 0, dressy: 2, tags: ["sun"], fabric: "cotton", first: "pink", flows: true },
+  { slot: "dress", id: "party", name: "Party dress", warm: 0, dressy: 3, tags: ["shine", "vintage"], fabric: "satin", first: "lilac", flows: true },
 
-  { slot: "top", id: "tee", name: "T-shirt", warm: 0, dressy: 0, tags: ["sport"], cut: { neck: "crew", sleeve: 0.36, loose: 7, hem: 402 } },
-  { slot: "top", id: "vest", name: "Vest top", warm: 0, dressy: 0, tags: ["sport"], cut: { neck: "square", sleeve: 0, loose: 1, hem: 396 } },
-  { slot: "top", id: "shirt", name: "Crisp shirt", warm: 1, dressy: 2, tags: ["tailored"], cut: { neck: "collar", sleeve: 1, loose: 5, hem: 400, tuck: true, detail: "buttons" } },
-  { slot: "top", id: "blouse", name: "Bow blouse", warm: 1, dressy: 2, tags: ["vintage"], cut: { neck: "crew", sleeve: 0.95, loose: 6, hem: 400, tuck: true, puff: true, detail: "bow" } },
-  { slot: "top", id: "roll-neck", name: "Roll-neck", warm: 2, dressy: 1, tags: ["knit"], cut: { neck: "high", sleeve: 1, loose: 1, hem: 400, tuck: true } },
-  { slot: "top", id: "jumper", name: "Chunky jumper", warm: 3, dressy: 0, tags: ["knit"], cut: { neck: "crew", sleeve: 1, loose: 14, hem: 418, detail: "ribs" } },
-  { slot: "top", id: "cami", name: "Satin camisole", warm: 0, dressy: 3, tags: ["shine"], cut: { neck: "strap", sleeve: 0, loose: 2, hem: 400, tuck: true } },
-  { slot: "top", id: "sweatshirt", name: "Sweatshirt", warm: 2, dressy: 0, tags: ["sport"], cut: { neck: "crew", sleeve: 1, loose: 12, hem: 412, detail: "logo" } },
-  { slot: "top", id: "crop", name: "Short knit", warm: 1, dressy: 1, tags: ["knit"], cut: { neck: "v", sleeve: 0.7, loose: 3, hem: 332, detail: "ribs" } },
-  { slot: "top", id: "bardot", name: "Off-shoulder top", warm: 0, dressy: 2, tags: ["sun"], cut: { neck: "off", sleeve: 0.5, loose: 2, hem: 396, tuck: true, puff: true } },
+  { slot: "top", id: "tee", name: "T-shirt", warm: 0, dressy: 0, tags: ["sport"], fabric: "cotton", first: "white", folds: "casual" },
+  { slot: "top", id: "tucked", name: "Tucked-in tee", warm: 0, dressy: 1, tags: ["vintage"], fabric: "cotton", first: "stone", tuck: true },
+  { slot: "top", id: "polo", name: "Polo shirt", warm: 0, dressy: 1, tags: ["sport"], fabric: "cotton", first: "navy", folds: "polo" },
+  { slot: "top", id: "shirt", name: "Fitted shirt", warm: 1, dressy: 2, tags: ["tailored"], fabric: "cotton", first: "white", folds: "elegant" },
+  { slot: "top", id: "big-shirt", name: "Easy shirt", warm: 1, dressy: 1, fabric: "cotton", first: "sky", folds: "big-shirt" },
+  { slot: "top", id: "roll-neck", name: "Roll-neck", warm: 2, dressy: 1, tags: ["knit"], fabric: "rib", first: "black", tuck: true },
+  { slot: "top", id: "jumper", name: "Fisherman jumper", warm: 3, dressy: 0, tags: ["knit"], fabric: "knit", first: "stone", folds: "jumper" },
+  { slot: "top", id: "cami", name: "Satin camisole", warm: 0, dressy: 3, tags: ["shine"], fabric: "satin", first: "stone" },
+  { slot: "top", id: "halter", name: "High-neck top", warm: 0, dressy: 2, tags: ["sun"], fabric: "rib", first: "orange" },
+  { slot: "top", id: "keyhole-top", name: "Vest top", warm: 0, dressy: 0, tags: ["sun", "sport"], fabric: "cotton", first: "mint" },
 
-  { slot: "bottom", id: "jeans", name: "Straight jeans", warm: 1, dressy: 0, tags: ["denim"], cut: { kind: "legs", length: 0.97, thigh: 31, knee: 22, end: 20, detail: "pockets" } },
-  { slot: "bottom", id: "wide-jeans", name: "Wide jeans", warm: 1, dressy: 0, tags: ["denim", "vintage"], cut: { kind: "legs", length: 1.05, thigh: 32, knee: 31, end: 39, detail: "pockets" } },
-  { slot: "bottom", id: "suit-trousers", name: "Suit trousers", warm: 1, dressy: 3, tags: ["tailored"], cut: { kind: "legs", length: 1.02, thigh: 32, knee: 27, end: 26, detail: "crease" } },
-  { slot: "bottom", id: "joggers", name: "Joggers", warm: 2, dressy: 0, tags: ["sport"], cut: { kind: "legs", length: 0.95, thigh: 33, knee: 25, end: 15, detail: "cuff" } },
-  { slot: "bottom", id: "cords", name: "Cord trousers", warm: 2, dressy: 1, tags: ["vintage"], cut: { kind: "legs", length: 1.03, thigh: 31, knee: 25, end: 32 } },
-  { slot: "bottom", id: "shorts", name: "Long shorts", warm: 0, dressy: 1, tags: ["sun"], cut: { kind: "legs", length: 0.42, thigh: 34, knee: 32, end: 31, detail: "crease" } },
-  { slot: "bottom", id: "cropped", name: "Cropped trousers", warm: 1, dressy: 2, tags: ["tailored"], cut: { kind: "legs", length: 0.8, thigh: 31, knee: 23, end: 19 } },
-  { slot: "bottom", id: "pleated", name: "Pleated skirt", warm: 1, dressy: 2, cut: { kind: "skirt", hem: 660, flare: 46, detail: "pleats" } },
-  { slot: "bottom", id: "pencil", name: "Pencil skirt", warm: 1, dressy: 2, tags: ["tailored"], cut: { kind: "skirt", hem: 610, flare: -6 } },
-  { slot: "bottom", id: "a-line", name: "A-line skirt", warm: 0, dressy: 1, tags: ["vintage"], cut: { kind: "skirt", hem: 550, flare: 34, detail: "buttons" } },
-  { slot: "bottom", id: "satin-skirt", name: "Long satin skirt", warm: 1, dressy: 3, tags: ["shine", "long"], cut: { kind: "skirt", hem: 778, flare: 22 } },
+  { slot: "bottom", id: "jeans", name: "Slim jeans", warm: 1, dressy: 0, tags: ["denim"], fabric: "denim", first: "blue", folds: "casual", shade: "jeans", slim: true },
+  { slot: "bottom", id: "wide-jeans", name: "Wide jeans", warm: 1, dressy: 0, tags: ["denim", "vintage"], fabric: "denim", first: "navy", folds: "casual", shade: "jeans" },
+  { slot: "bottom", id: "suit-trousers", name: "Suit trousers", warm: 1, dressy: 3, tags: ["tailored"], fabric: "wool", first: "navy", folds: "suit" },
+  { slot: "bottom", id: "wool-trousers", name: "Wool trousers", warm: 2, dressy: 2, tags: ["tailored"], fabric: "wool", first: "grey", slim: true },
+  { slot: "bottom", id: "joggers", name: "Loose joggers", warm: 2, dressy: 0, tags: ["sport"], fabric: "cotton", first: "grey" },
+  { slot: "bottom", id: "leggings", name: "Leggings", warm: 1, dressy: 0, tags: ["sport"], fabric: "nylon", first: "black", slim: true },
+  { slot: "bottom", id: "pencil", name: "Pencil skirt", warm: 1, dressy: 2, tags: ["tailored"], fabric: "wool", first: "black", folds: "elegant", flows: true },
+  { slot: "bottom", id: "lace-skirt", name: "Swing skirt", warm: 0, dressy: 1, tags: ["vintage", "sun"], fabric: "cotton", first: "red", flows: true },
+  { slot: "bottom", id: "full-skirt", name: "Long full skirt", warm: 1, dressy: 2, tags: ["long", "vintage"], fabric: "cotton", first: "green", flows: true },
+  { slot: "bottom", id: "tiered-skirt", name: "Tiered satin skirt", warm: 1, dressy: 3, tags: ["shine", "long"], fabric: "satin", first: "pink", flows: true },
 
-  { slot: "coat", id: "blazer", name: "Blazer", warm: 1, dressy: 3, tags: ["tailored"], cut: { hem: 440, loose: 11, flare: 4, gap: 14, sleeve: 1, collar: "lapel", detail: "buttons" } },
-  { slot: "coat", id: "trench", name: "Trench coat", warm: 2, dressy: 2, dry: true, tags: ["long"], cut: { hem: 660, loose: 14, flare: 26, gap: 18, sleeve: 1, collar: "lapel", detail: "belt" } },
-  { slot: "coat", id: "raincoat", name: "Raincoat", warm: 1, dressy: 0, dry: true, cut: { hem: 560, loose: 18, flare: 22, gap: 8, sleeve: 1, collar: "hood", detail: "buttons" } },
-  { slot: "coat", id: "puffer", name: "Puffer jacket", warm: 3, dressy: 0, dry: true, tags: ["sport"], cut: { hem: 424, loose: 26, flare: 0, gap: 6, sleeve: 1, collar: "stand", detail: "quilt" } },
-  { slot: "coat", id: "wool-coat", name: "Long wool coat", warm: 3, dressy: 2, tags: ["long", "tailored"], cut: { hem: 720, loose: 15, flare: 16, gap: 24, sleeve: 1, collar: "lapel" } },
-  { slot: "coat", id: "denim-jacket", name: "Denim jacket", warm: 1, dressy: 0, tags: ["denim"], cut: { hem: 372, loose: 11, flare: -2, gap: 20, sleeve: 1, collar: "lapel", detail: "buttons" } },
-  { slot: "coat", id: "biker", name: "Biker jacket", warm: 2, dressy: 1, dry: true, cut: { hem: 364, loose: 10, flare: -2, gap: 16, sleeve: 1, collar: "lapel", detail: "zip" } },
-  { slot: "coat", id: "faux-fur", name: "Fake fur coat", warm: 3, dressy: 3, tags: ["vintage"], cut: { hem: 540, loose: 28, flare: 10, gap: 22, sleeve: 1, collar: "fur" } },
-  { slot: "coat", id: "cardigan", name: "Long cardigan", warm: 2, dressy: 0, tags: ["knit"], cut: { hem: 520, loose: 11, flare: 6, gap: 30, sleeve: 1, collar: "none", detail: "buttons" } },
+  { slot: "coat", id: "blazer", name: "Blazer", warm: 1, dressy: 3, tags: ["tailored"], fabric: "wool", first: "navy", folds: "suit", shade: "suit", flows: true },
+  { slot: "coat", id: "double", name: "Double-breasted jacket", warm: 1, dressy: 3, tags: ["tailored", "vintage"], fabric: "wool", first: "grey", folds: "double", flows: true },
+  { slot: "coat", id: "dinner", name: "Dinner jacket", warm: 1, dressy: 3, tags: ["tailored", "shine"], fabric: "satin", first: "white", folds: "dinner", flows: true },
+  { slot: "coat", id: "denim-jacket", name: "Denim jacket", warm: 1, dressy: 0, tags: ["denim"], fabric: "denim", first: "blue", folds: "field", shade: "field" },
+  { slot: "coat", id: "biker", name: "Leather jacket", warm: 2, dressy: 1, dry: true, tags: ["vintage"], fabric: "leather", first: "black", folds: "field", shade: "field" },
+  { slot: "coat", id: "puffer", name: "Puffer jacket", warm: 3, dressy: 0, dry: true, tags: ["sport"], fabric: "nylon", first: "red" },
+  { slot: "coat", id: "raincoat", name: "Raincoat", warm: 1, dressy: 0, dry: true, fabric: "rubber", first: "yellow", flows: true },
+  { slot: "coat", id: "long-coat", name: "Long wool coat", warm: 3, dressy: 2, tags: ["long", "tailored"], fabric: "wool", first: "stone", flows: true },
+  { slot: "coat", id: "robe", name: "Wrap coat", warm: 2, dressy: 2, tags: ["long", "vintage"], fabric: "wool", first: "pink", folds: "robe", flows: true },
 
-  { slot: "shoes", id: "trainers", name: "Trainers", warm: 0, dressy: 0, tags: ["sport", "flat"], cut: { shaft: 0, sole: 8, toe: "round", detail: "laces" } },
-  { slot: "shoes", id: "heels", name: "High heels", warm: 0, dressy: 3, cut: { shaft: 0, sole: 0, toe: "point", heel: true } },
-  { slot: "shoes", id: "loafers", name: "Loafers", warm: 0, dressy: 2, tags: ["tailored", "flat"], cut: { shaft: 0, sole: 3, toe: "round", detail: "bar" } },
-  { slot: "shoes", id: "ankle-boots", name: "Ankle boots", warm: 1, dressy: 1, dry: true, cut: { shaft: 46, sole: 4, toe: "point", heel: true } },
-  { slot: "shoes", id: "knee-boots", name: "Knee boots", warm: 1, dressy: 2, dry: true, tags: ["vintage"], cut: { shaft: 166, sole: 3, toe: "point", heel: true } },
-  { slot: "shoes", id: "wellies", name: "Wellies", warm: 1, dressy: 0, dry: true, tags: ["flat"], cut: { shaft: 140, sole: 8, toe: "round", detail: "band" } },
-  { slot: "shoes", id: "walking-boots", name: "Walking boots", warm: 1, dressy: 0, dry: true, tags: ["sport", "flat"], cut: { shaft: 50, sole: 10, toe: "round", detail: "laces" } },
-  { slot: "shoes", id: "sandals", name: "Sandals", warm: 0, dressy: 1, tags: ["sun", "flat"], cut: { shaft: 0, sole: 4, toe: "round", open: true } },
-  { slot: "shoes", id: "platforms", name: "Platforms", warm: 0, dressy: 2, tags: ["vintage"], cut: { shaft: 0, sole: 18, toe: "round", heel: true, detail: "bar" } },
+  { slot: "shoes", id: "trainers", name: "Trainers", warm: 0, dressy: 0, tags: ["sport", "flat"], fabric: "leather", first: "white", shade: "trainers" },
+  { slot: "shoes", id: "heels", name: "Heeled booties", warm: 0, dressy: 3, fabric: "leather", first: "black", heel: 0.42 },
+  { slot: "shoes", id: "loafers", name: "Loafers", warm: 0, dressy: 2, tags: ["tailored", "flat"], fabric: "leather", first: "brown", folds: "loafers", shade: "loafers" },
+  { slot: "shoes", id: "flats", name: "Ballet flats", warm: 0, dressy: 2, tags: ["flat"], fabric: "leather", first: "red" },
+  { slot: "shoes", id: "bow-flats", name: "Flats with a bow", warm: 0, dressy: 2, tags: ["flat", "vintage"], fabric: "satin", first: "pink" },
+  { slot: "shoes", id: "ankle-boots", name: "Ankle boots", warm: 1, dressy: 1, dry: true, fabric: "leather", first: "brown" },
+  { slot: "shoes", id: "knee-boots", name: "Tall boots", warm: 1, dressy: 2, dry: true, tags: ["vintage"], fabric: "leather", first: "black", tall: true },
+  { slot: "shoes", id: "wellies", name: "Wellies", warm: 1, dressy: 0, dry: true, tags: ["flat"], fabric: "rubber", first: "green", tall: true },
+  { slot: "shoes", id: "walking-boots", name: "Walking boots", warm: 1, dressy: 0, dry: true, tags: ["sport", "flat"], fabric: "leather", first: "black", shade: "walking-boots" },
 
-  { slot: "bag", id: "tote", name: "Tote", warm: 0, dressy: 0, cut: "tote" },
-  { slot: "bag", id: "clutch", name: "Clutch", warm: 0, dressy: 3, cut: "clutch" },
-  { slot: "bag", id: "cross-body", name: "Cross-body bag", warm: 0, dressy: 1, cut: "cross" },
-  { slot: "bag", id: "bucket-bag", name: "Bucket bag", warm: 0, dressy: 1, cut: "bucket" },
-  { slot: "bag", id: "suitcase", name: "Small suitcase", warm: 0, dressy: 1, tags: ["vintage"], cut: "case" },
-  { slot: "bag", id: "backpack", name: "Backpack", warm: 0, dressy: 0, tags: ["sport"], cut: "back" },
+  { slot: "bag", id: "tote", name: "Tote", warm: 0, dressy: 0, fabric: "leather", first: "orange", held: true },
+  { slot: "bag", id: "clutch", name: "Clutch", warm: 0, dressy: 3, fabric: "satin", first: "black", held: true },
+  { slot: "bag", id: "bucket-bag", name: "Bucket bag", warm: 0, dressy: 1, fabric: "leather", first: "red", held: true },
+  { slot: "bag", id: "suitcase", name: "Small suitcase", warm: 0, dressy: 1, tags: ["vintage"], fabric: "leather", first: "brown", held: true },
+  { slot: "bag", id: "cross-body", name: "Cross-body bag", warm: 0, dressy: 1, fabric: "leather", first: "stone" },
+  { slot: "bag", id: "backpack", name: "Backpack", warm: 0, dressy: 0, tags: ["sport"], fabric: "nylon", first: "navy" },
 
-  { slot: "hat", id: "beret", name: "Beret", warm: 1, dressy: 2, tags: ["vintage"], cut: "beret" },
-  { slot: "hat", id: "bucket-hat", name: "Bucket hat", warm: 0, dressy: 0, dry: true, tags: ["sun"], cut: "bucket" },
-  { slot: "hat", id: "wide-hat", name: "Wide straw hat", warm: 0, dressy: 2, tags: ["sun"], cut: "brim" },
-  { slot: "hat", id: "beanie", name: "Beanie", warm: 1, dressy: 0, tags: ["knit"], cut: "beanie" },
-  { slot: "hat", id: "cap", name: "Cap", warm: 0, dressy: 0, tags: ["sport", "sun"], cut: "cap" },
-  { slot: "hat", id: "headscarf", name: "Headscarf", warm: 0, dressy: 1, tags: ["vintage", "sun"], cut: "scarf" },
+  { slot: "hat", id: "beret", name: "Beret", warm: 1, dressy: 2, tags: ["vintage"], fabric: "wool", first: "red" },
+  { slot: "hat", id: "fedora", name: "Fedora", warm: 0, dressy: 2, tags: ["vintage"], fabric: "wool", first: "grey" },
+  { slot: "hat", id: "cloche", name: "Cloche", warm: 1, dressy: 2, tags: ["vintage"], fabric: "wool", first: "green" },
+  { slot: "hat", id: "wide-hat", name: "Wide straw hat", warm: 0, dressy: 2, tags: ["sun"], fabric: "straw", first: "stone" },
+  { slot: "hat", id: "bucket-hat", name: "Bucket hat", warm: 0, dressy: 0, dry: true, tags: ["sun"], fabric: "nylon", first: "yellow" },
+  { slot: "hat", id: "beanie", name: "Beanie", warm: 1, dressy: 0, tags: ["knit"], fabric: "rib", first: "orange" },
 
-  { slot: "extra", id: "sunglasses", name: "Sunglasses", warm: 0, dressy: 1, tags: ["sun"], cut: "sunglasses" },
-  { slot: "extra", id: "glasses", name: "Round glasses", warm: 0, dressy: 1, tags: ["vintage"], cut: "glasses" },
-  { slot: "extra", id: "wool-scarf", name: "Wool scarf", warm: 1, dressy: 0, tags: ["knit"], cut: "scarf" },
-  { slot: "extra", id: "pearls", name: "Pearls", warm: 0, dressy: 3, tags: ["shine", "vintage"], cut: "pearls" },
-  { slot: "extra", id: "tie", name: "Tie", warm: 0, dressy: 3, tags: ["tailored"], cut: "tie" },
-  { slot: "extra", id: "long-gloves", name: "Long gloves", warm: 1, dressy: 3, tags: ["vintage"], cut: "gloves" },
-  { slot: "extra", id: "hoops", name: "Hoop earrings", warm: 0, dressy: 1, tags: ["shine"], cut: "hoops" },
-  { slot: "extra", id: "waist-belt", name: "Waist belt", warm: 0, dressy: 1, cut: "belt" },
+  { slot: "extra", id: "sunglasses", name: "Sunglasses", warm: 0, dressy: 1, tags: ["sun"], fabric: "pearl", first: "black" },
+  { slot: "extra", id: "glasses", name: "Glasses", warm: 0, dressy: 1, tags: ["vintage"], fabric: "pearl", first: "black" },
+  { slot: "extra", id: "wool-scarf", name: "Wool scarf", warm: 1, dressy: 0, tags: ["knit"], fabric: "knit", first: "red" },
+  { slot: "extra", id: "pearls", name: "Pearls", warm: 0, dressy: 3, tags: ["shine", "vintage"], fabric: "pearl", first: "white" },
+  { slot: "extra", id: "long-gloves", name: "Long gloves", warm: 1, dressy: 3, tags: ["vintage"], fabric: "satin", first: "black" },
+  { slot: "extra", id: "hoops", name: "Hoop earrings", warm: 0, dressy: 1, tags: ["shine"], fabric: "metal", first: "yellow" },
+  { slot: "extra", id: "waist-belt", name: "Waist belt", warm: 0, dressy: 1, fabric: "leather", first: "brown" },
 ];
 export const itemOf = (id: string) => items.find((item) => item.id === id);
 
 export type Family = "neutral" | "warm" | "cool" | "soft";
-/** `on` is what stripes, dots and stitching are drawn in. */
+/** `on` is what stripes, dots and flowers are in. */
 export const colours = {
   white: { name: "White", hex: "#f4f3f0", on: "#23262b", family: "neutral" },
   stone: { name: "Stone", hex: "#c9bda9", on: "#4a4034", family: "neutral" },

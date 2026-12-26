@@ -1,29 +1,34 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { poseFor } from "@/lib/game/body/pose";
 import { EACH, judge, MOST_DRESS, MOST_WALK, starsOf, sum, totalOf, verdict } from "@/lib/game/judge";
 import { type Look, writeLook } from "@/lib/game/look";
-import { savePicture } from "@/lib/game/picture";
-import { poseFor } from "@/lib/game/shape";
 import type { Show } from "@/lib/game/shows";
+import type { Theatre } from "@/lib/game/stage/theatre";
+import { views } from "@/lib/game/stage/views";
 import { countOf, type Score, walkPoints } from "@/lib/game/walk";
 import { Button, TextButton } from "../studio/ui";
-import { Figure } from "./figure";
-import { onSpot, Stage } from "./stage";
+import { Live } from "./live";
 
-type Props = { show: Show | null; look: Look; score: Score | null; before: number | undefined; onKeep: () => void; onDress: () => void; onWalk: () => void; onShows: () => void };
+type Props = { show: Show | null; look: Look; score: Score | null; before: number | undefined; onKeep: (photo: string) => void; onDress: () => void; onWalk: () => void; onShows: () => void };
 
 /** What the client thought, with a reason for every mark. */
 export function Result({ show, look, score, before, onKeep, onDress, onWalk, onShows }: Props) {
-  const drawing = useRef<SVGSVGElement>(null);
+  const [stage, setStage] = useState<Theatre | null>(null);
+  useEffect(() => { if (!stage) return; stage.face(); stage.pose(poseFor("hip")); stage.look(views.all, true); }, [stage]);
   const [kept, setKept] = useState(false);
   const [said, setSaid] = useState("");
   const marks = show ? judge(look, show) : [];
   const dress = sum(marks);
   const walk = score && walkPoints(score);
   const total = totalOf(dress, walk);
-  const picture = async () => {
-    try { await savePicture(drawing.current!, show?.name ?? "My look"); setSaid("Your picture is in your downloads."); } catch { setSaid("Your browser couldn’t make the picture. Take a screenshot instead."); }
+  const picture = () => {
+    const link = document.createElement("a");
+    link.href = stage!.picture(1200, 1600, "image/jpeg", 0.92);
+    link.download = `${(show?.name ?? "My look").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.jpg`;
+    link.click();
+    setSaid("Your picture is in your downloads.");
   };
   const share = async () => {
     const link = `${location.origin}/play?look=${encodeURIComponent(writeLook(look))}${show ? `&show=${show.id}` : ""}`;
@@ -31,9 +36,7 @@ export function Result({ show, look, score, before, onKeep, onDress, onWalk, onS
   };
   return (
     <div className="grid items-start gap-x-12 gap-y-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <svg ref={drawing} viewBox="0 0 600 800" role="img" aria-label="The look at the end of the catwalk" className="w-full rounded-[14px]">
-        <Stage set={show?.set ?? "gallery"} prefix="end-set"><g transform={onSpot(1)}><Figure look={look} pose={poseFor("hip")} prefix="end-fig" /></g></Stage>
-      </svg>
+      <Live look={look} set={show?.set ?? "gallery"} label="The look at the end of the catwalk. Drag to turn them." onStage={setStage} onTurn={(by) => stage?.turn(by)} className="aspect-3/4 max-h-[84svh] w-full rounded-[14px]" />
       <div>
         {show ? (
           <>
@@ -54,8 +57,8 @@ export function Result({ show, look, score, before, onKeep, onDress, onWalk, onS
           <Button look="quiet" onClick={onWalk}>Walk again</Button>
         </div>
         <div className="mt-3 flex flex-wrap gap-x-2">
-          <TextButton disabled={kept} onClick={() => { onKeep(); setKept(true); }}>{kept ? "In your lookbook" : "Keep in the lookbook"}</TextButton>
-          <TextButton onClick={() => void picture()}>Save as a picture</TextButton>
+          <TextButton disabled={kept} onClick={() => { onKeep(stage?.photo() ?? ""); setKept(true); }}>{kept ? "In your lookbook" : "Keep in the lookbook"}</TextButton>
+          <TextButton disabled={!stage} onClick={picture}>Save as a picture</TextButton>
           <TextButton onClick={() => void share()}>Copy a link to this look</TextButton>
         </div>
         <p role="status" className="mt-2 wrap-anywhere text-soft empty:hidden">{said}</p>

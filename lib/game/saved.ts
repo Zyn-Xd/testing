@@ -4,10 +4,12 @@ import { type Pace, paces } from "./walk.ts";
 
 /* What the game remembers, on this device only. Nothing is sent anywhere. */
 
-export type Kept = { id: string; name: string; look: string; show: string | null; total: number | null };
+export type Kept = { id: string; name: string; look: string; show: string | null; total: number | null; photo: string };
 export type Saved = { best: Record<string, number>; book: Kept[]; pace: Pace; sound: boolean; last: string };
 export const emptySave: Saved = { best: {}, book: [], pace: "steady", sound: true, last: "" };
 export const MOST_KEPT = 30;
+/** Thirty photos this size still fit in what a browser gives one site. */
+const MOST_PHOTO = 60_000;
 const KEY = "dress-and-walk";
 
 const score = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100;
@@ -21,7 +23,7 @@ export function readSaved(text: string | null): Saved {
     best: Object.fromEntries(Object.entries(best && typeof best === "object" ? best : {}).filter(([id, total]) => showOf(id) && score(total))),
     book: (Array.isArray(book) ? book : []).flatMap((one): Kept[] => {
       if (!one || typeof one !== "object" || typeof one.id !== "string" || typeof one.name !== "string" || !readLook(one.look)) return [];
-      return [{ id: one.id, name: one.name.slice(0, 40), look: one.look, show: typeof one.show === "string" && showOf(one.show) ? one.show : null, total: score(one.total) ? one.total : null }];
+      return [{ id: one.id, name: one.name.slice(0, 40), look: one.look, show: typeof one.show === "string" && showOf(one.show) ? one.show : null, total: score(one.total) ? one.total : null, photo: typeof one.photo === "string" && one.photo.startsWith("data:image/") && one.photo.length < MOST_PHOTO ? one.photo : "" }];
     }).slice(0, MOST_KEPT),
     pace: typeof pace === "string" && pace in paces ? (pace as Pace) : emptySave.pace,
     sound: sound !== false,

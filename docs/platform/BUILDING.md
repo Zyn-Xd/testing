@@ -40,7 +40,7 @@ Never edit shared files or another module's files. If you need a shared change, 
    put them at `/s/<module>/<token>` with their API at `/api/s/<module>/<token>`, and use `limit()` on anything they can send.
    Never put private data (emails, phone numbers, fees, notes) on them unless it's their purpose. Pages say noindex.
 8. Money is whole pence or cents (`lib/platform/money.ts`). Days are `YYYY-MM-DD` text. Times are `Date.now()` numbers.
-9. No outside services, no new packages, no secrets, no made-up customers, reviews or numbers. Where email or payment would be sent,
+9. No outside services, no new packages (three.js, for the game only, is the one exception), no secrets, no made-up customers, reviews or numbers. Where email or payment would be sent,
    show the text or a link to copy, and say plainly in the screen that nothing was sent.
 
 ## Style
